@@ -59,7 +59,7 @@ describe("HTML + grid → shadow layout", () => {
     const l2 = root.shadowRoot!.querySelector(
       '.links-layer g[data-link-id="l2"] path[data-connection-path]',
     )!;
-    // l2 runs along content-row top edge (yi=2 → y=32) from xi=5→6.
+    // l2: gutter seam above content row 1 (y=32) between a1 and c1 columns.
     expect(l2.getAttribute("d")).toBe("M296 32 L360 32");
 
     const objects = root.shadowRoot!.querySelector(".objects-layer") as HTMLElement;
