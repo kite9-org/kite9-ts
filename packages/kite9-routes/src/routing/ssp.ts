@@ -39,8 +39,9 @@ function neighbours(
 }
 
 /**
- * Shortest path from any start hub intersection to any end hub intersection.
- * Returns null if unreachable.
+ * Shortest path from any start hub **terminal** (glyph-edge) intersection to
+ * any end hub terminal. Seeds/goals are {@link HubTerminal.terminalIntersection};
+ * the facing T-junction is a normal graph neighbour along the stub.
  */
 export function shortestPath(
   starts: HubTerminal[],
@@ -48,7 +49,9 @@ export function shortestPath(
 ): { steps: RouteStep[]; start: HubTerminal; end: HubTerminal } | null {
   if (starts.length === 0 || ends.length === 0) return null;
 
-  const endSet = new Map(ends.map((e) => [e.intersection.id, e]));
+  const endSet = new Map(
+    ends.map((e) => [e.terminalIntersection.id, e]),
+  );
 
   type Node = {
     ix: Intersection;
@@ -63,14 +66,14 @@ export function shortestPath(
 
   for (const s of starts) {
     const n: Node = {
-      ix: s.intersection,
+      ix: s.terminalIntersection,
       cost: 0,
       prev: null,
       via: null,
       start: s,
     };
     queue.push(n);
-    best.set(`${s.id}|${s.intersection.id}`, 0);
+    best.set(`${s.id}|${s.terminalIntersection.id}`, 0);
   }
 
   let found: Node | null = null;
@@ -125,6 +128,26 @@ function facingTrack(hub: HubTerminal, ix: Intersection): Track {
   return isHorizontalDirection(hub.edge) ? ix.v : ix.h;
 }
 
+/** First path step that is not the glyph-side terminal (usually the facing junction). */
+function firstNonTerminalStep(
+  steps: RouteStep[],
+  hub: HubTerminal,
+): RouteStep | undefined {
+  return steps.find((s) => s.intersection !== hub.terminalIntersection);
+}
+
+/** Last path step that is not the glyph-side terminal. */
+function lastNonTerminalStep(
+  steps: RouteStep[],
+  hub: HubTerminal,
+): RouteStep | undefined {
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const s = steps[i]!;
+    if (s.intersection !== hub.terminalIntersection) return s;
+  }
+  return undefined;
+}
+
 /** Mark tracks used by a routed path (travelled + stubs + facing seams). */
 export function markTracksUsed(
   steps: RouteStep[],
@@ -138,10 +161,14 @@ export function markTracksUsed(
   start.stub.usedBy.add(connectionId);
   end.stub.usedBy.add(connectionId);
   if (steps.length === 0) return;
-  facingTrack(start, steps[0]!.intersection).usedBy.add(connectionId);
-  facingTrack(end, steps[steps.length - 1]!.intersection).usedBy.add(
-    connectionId,
-  );
+  const startFace = firstNonTerminalStep(steps, start);
+  const endFace = lastNonTerminalStep(steps, end);
+  if (startFace) {
+    facingTrack(start, startFace.intersection).usedBy.add(connectionId);
+  }
+  if (endFace) {
+    facingTrack(end, endFace.intersection).usedBy.add(connectionId);
+  }
 }
 
 export type { Direction, Path };

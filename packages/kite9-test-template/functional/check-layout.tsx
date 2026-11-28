@@ -20,7 +20,7 @@ import {
   outputsDir,
   writeLayoutArtifacts,
   type ArtifactPaths,
-} from "./write-artifacts.ts";
+} from "./write-artifacts.tsx";
 
 export type CheckLayoutOptions = {
   /** Required: package that owns outputs/ and expected/. */
@@ -103,6 +103,24 @@ function loadExpected(dir: string, file: string): LayoutData {
     throw new Error(`checkLayout: expected layout missing: ${full}`);
   }
   return JSON.parse(readFileSync(full, "utf8")) as LayoutData;
+}
+
+/** Drop optional route `track` debug labels before equality (compaction ids). */
+function stripRouteTrackLabels(layout: LayoutData): LayoutData {
+  if (!layout.routes) return layout;
+  const routes: LayoutData["routes"] = {};
+  for (const [id, r] of Object.entries(layout.routes)) {
+    routes[id] = {
+      ...r,
+      route: r.route.map((v) => {
+        if ("xi" in v && typeof v.xi === "number") {
+          return { xi: v.xi };
+        }
+        return { yi: (v as { yi: number }).yi };
+      }),
+    };
+  }
+  return { ...layout, routes };
 }
 
 async function runInBrowser(
@@ -210,7 +228,9 @@ function registerLayoutTest(
             `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/expected/${name}.json`,
           );
         }
-        expect(layoutData).toEqual(loadExpected(expectedRoot, `${name}.json`));
+        expect(stripRouteTrackLabels(layoutData)).toEqual(
+          stripRouteTrackLabels(loadExpected(expectedRoot, `${name}.json`)),
+        );
       }
       writeTestResult(dir, kind, suite, name, "passed", undefined, metrics);
     } catch (e) {

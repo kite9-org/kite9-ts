@@ -255,19 +255,28 @@
       "endId": "g2__hub__left",
       "route": [
         {
-          "xi": 5
+          "yi": 4,
+          "track": "h4s:g1.r"
         },
         {
-          "xi": 7
+          "xi": 5,
+          "track": "v5"
         },
         {
-          "xi": 8
+          "xi": 7,
+          "track": "v6"
         },
         {
-          "xi": 9
+          "xi": 8,
+          "track": "v7"
         },
         {
-          "xi": 10
+          "xi": 9,
+          "track": "v8"
+        },
+        {
+          "xi": 10,
+          "track": "v9"
         }
       ]
     }

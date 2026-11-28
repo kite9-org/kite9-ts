@@ -165,7 +165,12 @@
       "endId": "in",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:left.r"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
         }
       ]
     },
@@ -174,7 +179,12 @@
       "endId": "right__hub__left",
       "route": [
         {
-          "xi": 3
+          "yi": 0,
+          "track": "h0s:g.r"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
         }
       ]
     }

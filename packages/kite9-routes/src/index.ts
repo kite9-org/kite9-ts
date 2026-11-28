@@ -23,6 +23,8 @@ export {
 } from "./track-graph.js";
 export {
   inflateLayout,
+  stubContentTrackIndex,
+  trackDebugLabel,
   DEFAULT_LANE_PX,
   type RoutedConnection,
   type SeamRemap,

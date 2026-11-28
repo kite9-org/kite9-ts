@@ -30,6 +30,11 @@ export type DrawTrack = {
   after?: number;
   used?: boolean;
   kind?: string;
+  /**
+   * Extra label suffix for stubs that share `after` (e.g. hub owner `one` / `b1`).
+   * Drawn as `h2s:one` so compaction PNGs distinguish coalesced stub ids.
+   */
+  labelTag?: string;
 };
 
 export type DrawIntersection = {
@@ -174,7 +179,8 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
   }
 
   // Tracks — always dotted; clip to alongFrom/alongTo when provided so strokes
-  // meet intersection dots (full grid span otherwise).
+  // meet intersection dots (full grid span otherwise). Label `after` (track id)
+  // at both ends so compaction PNGs are easier to discuss.
   for (const t of tracks) {
     const used = t.used === true;
     ctx.strokeStyle = used
@@ -190,6 +196,8 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
     ctx.lineWidth = used ? (t.kind === "stub" ? 2.25 : 2) : t.kind === "stub" ? 1.35 : 1.25;
     ctx.setLineDash([...TRACK_DASH]);
     ctx.beginPath();
+    let endA: { x: number; y: number };
+    let endB: { x: number; y: number };
     if (t.axis === "v") {
       const x =
         ox +
@@ -200,6 +208,8 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
         t.alongTo != null ? oy + t.alongTo * scale : oy + height;
       ctx.moveTo(x, y0);
       ctx.lineTo(x, y1);
+      endA = { x, y: y0 };
+      endB = { x, y: y1 };
     } else {
       const y =
         oy +
@@ -210,8 +220,34 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
         t.alongTo != null ? ox + t.alongTo * scale : ox + width;
       ctx.moveTo(x0, y);
       ctx.lineTo(x1, y);
+      endA = { x: x0, y };
+      endB = { x: x1, y };
     }
     ctx.stroke();
+
+    const base =
+      t.after != null
+        ? t.kind === "stub"
+          ? `${t.axis}${t.after}s`
+          : t.kind === "inner"
+            ? `${t.axis}${t.after}i`
+            : `${t.axis}${t.after}`
+        : t.id;
+    const label = t.labelTag ? `${base}:${t.labelTag}` : base;
+    ctx.setLineDash([]);
+    ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = used ? "rgba(20,20,20,0.85)" : "rgba(80,80,80,0.65)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (t.axis === "v") {
+      ctx.fillText(label, endA.x, endA.y - 7);
+      ctx.fillText(label, endB.x, endB.y + 7);
+    } else {
+      ctx.textAlign = "right";
+      ctx.fillText(label, endA.x - 4, endA.y);
+      ctx.textAlign = "left";
+      ctx.fillText(label, endB.x + 4, endB.y);
+    }
   }
   ctx.setLineDash([]);
 

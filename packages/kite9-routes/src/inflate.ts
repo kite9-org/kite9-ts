@@ -10,7 +10,7 @@ import {
   type RouteLayout,
 } from "@kite9/model";
 import type { RouteStep } from "./routing/ssp.js";
-import type { HubTerminal, TrackGraph } from "./track-graph.js";
+import type { HubTerminal, Track, TrackGraph } from "./track-graph.js";
 
 /**
  * Minimum inserted routing-lane width (px). Track is drawn / painted at the
@@ -86,11 +86,66 @@ function edgeCoords(sizes: readonly number[]): number[] {
 }
 
 /**
+ * Inflated content-track index for a stub corridor (column/row **centre**).
+ * Stubs do not insert lanes; paint uses the owner placement’s mid cell.
+ */
+export function stubContentTrackIndex(
+  stub: Track,
+  graph: TrackGraph,
+  inflatedLayout: LayoutData,
+): number | undefined {
+  const hub = graph.hubs.find((h) => h.stub === stub);
+  if (!hub) return undefined;
+  const p = inflatedLayout.placements.find((pl) => pl.id === hub.onId);
+  if (!p || !isRect(p)) return undefined;
+  if (stub.axis === "v") {
+    const c0 = p.col - 1;
+    const c1 = (p.colEnd ?? p.col) - 1;
+    return Math.floor((c0 + c1) / 2);
+  }
+  const r0 = p.row - 1;
+  const r1 = (p.rowEnd ?? p.row) - 1;
+  return Math.floor((r0 + r1) / 2);
+}
+
+/** Compaction-PNG style id for a track (`v3`, `h2s:one.u`, `v1i`). */
+export function trackDebugLabel(t: Track, graph: TrackGraph): string {
+  if (t.kind === "stub") {
+    const hub = graph.hubs.find((h) => h.stub === t);
+    const base = `${t.axis}${t.after}s`;
+    return hub ? `${base}:${hub.onId}.${hub.edge[0]}` : base;
+  }
+  if (t.kind === "terminal") {
+    const hub = graph.hubs.find(
+      (h) => h.terminalIntersection.h === t || h.terminalIntersection.v === t,
+    );
+    return hub ? `${t.axis}t:${hub.onId}.${hub.edge[0]}` : `${t.axis}t`;
+  }
+  if (t.kind === "inner") return `${t.axis}${t.after}i`;
+  return `${t.axis}${t.after}`;
+}
+
+/** Emit index for one axis of an intersection (undefined for terminal partner). */
+function axisEmitIndex(
+  track: Track,
+  graph: TrackGraph,
+  layout: LayoutData,
+  remapEdge: Map<number, number>,
+): number | undefined {
+  if (track.kind === "terminal") return undefined;
+  if (track.kind === "stub") {
+    return stubContentTrackIndex(track, graph, layout);
+  }
+  return remapEdge.get(track.after) ?? track.after;
+}
+
+/**
  * Insert used routing lanes into the grid (≥10px or route margin), renumber
  * placements, append hubs, write GridVertex routes.
  *
  * Each used seam inserts **one** column/row (the track channel). Paint treats
- * `{xi}`/`{yi}` as that track’s centre line.
+ * `{xi}`/`{yi}` as that track’s centre line. Stubs keep `after` ids but do not
+ * insert lanes (mid-cell corridors, not boundary splices).
  */
 export function inflateLayout(
   graph: TrackGraph,
@@ -106,8 +161,8 @@ export function inflateLayout(
 
   for (const t of graph.tracks) {
     if (t.usedBy.size === 0) continue;
-    // Stubs are short hub→seam spurs inside existing cells — never insert lanes.
-    if (t.kind === "stub" || t.after < 0) continue;
+    // Stubs/terminals run through existing cells — do not splice lanes.
+    if (t.kind === "stub" || t.kind === "terminal" || t.after < 0) continue;
     let need = DEFAULT_LANE_PX;
     for (const cid of t.usedBy) {
       const r = routed.find((x) => x.id === cid);
@@ -173,39 +228,35 @@ export function inflateLayout(
     }
 
     // Emit single-axis track targets: push {xi} / {yi} when that axis changes.
-    // Stub T-junctions only contribute the facing main-track axis (the stub
-    // itself is the orthogonal hop from the hub onto that track).
+    // Stub → owner content-cell centre; terminal partner → omit; seam → remap.
+    // Optional `track` matches compaction PNG labels (debug only).
     const vertices: GridVertex[] = [];
     let prevXi: number | undefined;
     let prevYi: number | undefined;
     for (const step of r.steps) {
       const ix = step.intersection;
-      const onStubH = ix.h.kind === "stub";
-      const onStubV = ix.v.kind === "stub";
-      const xi = onStubV
-        ? undefined
-        : (remap.vEdge.get(ix.v.after) ?? ix.v.after);
-      const yi = onStubH
-        ? undefined
-        : (remap.hEdge.get(ix.h.after) ?? ix.h.after);
+      const xi = axisEmitIndex(ix.v, graph, layout, remap.vEdge);
+      const yi = axisEmitIndex(ix.h, graph, layout, remap.hEdge);
+      const vLabel = trackDebugLabel(ix.v, graph);
+      const hLabel = trackDebugLabel(ix.h, graph);
 
       if (prevXi === undefined && prevYi === undefined) {
-        // First junction: only the facing axis — hub→junction is the stub.
+        // First junction: facing axis (+ stub mid-cell when present).
         if (xi != null) {
-          vertices.push({ xi });
+          vertices.push({ xi, track: vLabel });
           prevXi = xi;
         }
         if (yi != null) {
-          vertices.push({ yi });
+          vertices.push({ yi, track: hLabel });
           prevYi = yi;
         }
       } else {
         if (xi != null && xi !== prevXi) {
-          vertices.push({ xi });
+          vertices.push({ xi, track: vLabel });
           prevXi = xi;
         }
         if (yi != null && yi !== prevYi) {
-          vertices.push({ yi });
+          vertices.push({ yi, track: hLabel });
           prevYi = yi;
         }
       }

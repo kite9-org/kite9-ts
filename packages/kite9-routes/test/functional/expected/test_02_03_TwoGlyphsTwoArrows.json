@@ -192,13 +192,24 @@
       "endId": "One__hub__up",
       "route": [
         {
-          "yi": 0
+          "xi": 3,
+          "track": "v2s:meets.u"
         },
         {
-          "xi": 2
+          "yi": 0,
+          "track": "h0"
         },
         {
-          "xi": 1
+          "xi": 2,
+          "track": "v2"
+        },
+        {
+          "xi": 1,
+          "track": "v1s:Two.u"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:One.u"
         }
       ]
     },
@@ -207,7 +218,12 @@
       "endId": "Two__hub__right",
       "route": [
         {
-          "xi": 2
+          "yi": 1,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 2,
+          "track": "v2"
         }
       ]
     },
@@ -216,16 +232,28 @@
       "endId": "One__hub__up",
       "route": [
         {
-          "yi": 0
+          "xi": 4,
+          "track": "v3s:eats.u"
         },
         {
-          "xi": 4
+          "yi": 0,
+          "track": "h0"
         },
         {
-          "xi": 2
+          "xi": 3,
+          "track": "v2s:meets.u"
         },
         {
-          "xi": 1
+          "xi": 2,
+          "track": "v2"
+        },
+        {
+          "xi": 1,
+          "track": "v1s:Two.u"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:One.u"
         }
       ]
     },
@@ -234,13 +262,24 @@
       "endId": "Two__hub__up",
       "route": [
         {
-          "yi": 0
+          "xi": 4,
+          "track": "v3s:eats.u"
         },
         {
-          "xi": 4
+          "yi": 0,
+          "track": "h0"
         },
         {
-          "xi": 2
+          "xi": 3,
+          "track": "v2s:meets.u"
+        },
+        {
+          "xi": 2,
+          "track": "v2"
+        },
+        {
+          "xi": 1,
+          "track": "v1s:Two.u"
         }
       ]
     }

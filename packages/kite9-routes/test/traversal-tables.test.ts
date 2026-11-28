@@ -2,6 +2,7 @@ import { BorderTraversal, Direction } from "@kite9/css";
 import type { Diagram, LayoutData, Rectangular } from "@kite9/model";
 import { DiagramElementType, Layout } from "@kite9/model";
 import { describe, expect, it } from "vitest";
+import { buildTrackGraph } from "../src/track-graph.js";
 import {
   buildTraversalTables,
   canTraverseHorizontal,
@@ -125,5 +126,58 @@ describe("buildTraversalTables", () => {
     expect(canTraverseHorizontal(tables, 2, 1)).toBe(true);
     expect(canTraverseVertical(tables, 1, 1)).toBe(true);
     expect(canTraverseVertical(tables, 2, 1)).toBe(true);
+  });
+});
+
+describe("stub track ids", () => {
+  it("assigns every stub after in 0..N as floor(alongKey*)", () => {
+    const layout: LayoutData = {
+      grid: {
+        contentCols: 2,
+        contentRows: 2,
+        gutter: 0,
+        minCol: 40,
+        minRow: 40,
+        contentColSizes: [40, 40],
+        contentRowSizes: [40, 40],
+        colSizes: [40, 40],
+        rowSizes: [40, 40],
+      },
+      placements: [
+        { id: "a", col: 1, row: 1 },
+        { id: "b", col: 2, row: 2 },
+      ],
+    };
+
+    const diagram = mockDiagram([
+      mockRect("a", BorderTraversal.PREVENT),
+      mockRect("b", BorderTraversal.PREVENT),
+    ]);
+
+    const graph = buildTrackGraph(diagram, layout);
+    const { contentCols, contentRows } = layout.grid;
+
+    const stubs = graph.tracks.filter((t) => t.kind === "stub");
+    expect(stubs.length).toBeGreaterThan(0);
+
+    for (const stub of stubs) {
+      expect(stub.after).toBeGreaterThanOrEqual(0);
+      if (stub.axis === "h") {
+        expect(stub.after).toBeLessThanOrEqual(contentRows);
+      } else {
+        expect(stub.after).toBeLessThanOrEqual(contentCols);
+      }
+    }
+
+    for (const hub of graph.hubs) {
+      const stub = hub.stub;
+      if (stub.axis === "h") {
+        expect(stub.after).toBe(Math.floor(hub.intersection.alongKeyV));
+        expect(stub.after).toBeLessThanOrEqual(contentRows);
+      } else {
+        expect(stub.after).toBe(Math.floor(hub.intersection.alongKeyH));
+        expect(stub.after).toBeLessThanOrEqual(contentCols);
+      }
+    }
   });
 });

@@ -204,7 +204,12 @@
       "endId": "one__hub__right",
       "route": [
         {
-          "xi": 3
+          "yi": 3,
+          "track": "h2s:links.l"
+        },
+        {
+          "xi": 3,
+          "track": "v3"
         }
       ]
     },
@@ -213,19 +218,24 @@
       "endId": "two__hub__down",
       "route": [
         {
-          "xi": 5
+          "yi": 3,
+          "track": "h2s:links.r"
         },
         {
-          "xi": 7
+          "xi": 5,
+          "track": "v4"
         },
         {
-          "xi": 8
+          "xi": 7,
+          "track": "v5"
         },
         {
-          "yi": 3
+          "xi": 8,
+          "track": "v6"
         },
         {
-          "yi": 1
+          "yi": 1,
+          "track": "h1"
         }
       ]
     }

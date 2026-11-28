@@ -22,11 +22,12 @@ export {
 } from "./test-result.ts";
 export {
   buildViewHtml,
+  type BuildViewHtmlOpts,
   expectedDir,
   outputsDir,
   writeLayoutArtifacts,
   type ArtifactPaths,
-} from "./write-artifacts.ts";
+} from "./write-artifacts.tsx";
 export {
   createFunctionalViteConfig,
   type FunctionalViteOptions,

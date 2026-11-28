@@ -216,19 +216,28 @@
       "endId": "b__hub__left",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:a.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "yi": 1,
+          "track": "h1"
         },
         {
-          "xi": 3
+          "yi": 2,
+          "track": "h2"
         },
         {
-          "xi": 4
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 4,
+          "track": "v3"
         }
       ]
     },
@@ -237,22 +246,40 @@
       "endId": "c__hub__left",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:a.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "yi": 1,
+          "track": "h1"
         },
         {
-          "yi": 3
+          "yi": 2,
+          "track": "h2"
         },
         {
-          "xi": 3
+          "yi": 3,
+          "track": "h3"
         },
         {
-          "xi": 4
+          "yi": 2,
+          "track": "h3s:targets.l"
+        },
+        {
+          "yi": 3,
+          "track": "h3s:c.l"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 4,
+          "track": "v3"
         }
       ]
     }

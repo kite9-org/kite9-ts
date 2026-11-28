@@ -96,6 +96,13 @@ export default defineConfig({
         replacement: path.resolve(rootDir, "src/index.ts"),
       },
       {
+        find: "@kite9/test-template/functional",
+        replacement: path.resolve(
+          packages,
+          "kite9-test-template/functional",
+        ),
+      },
+      {
         find: "@kite9/test-template",
         replacement: path.resolve(
           packages,

@@ -113,16 +113,31 @@ window.__runFunctionalLayout = (
           vId: i.v.id,
         };
       }
-      // Stub×stub: both axes are stubs — place at remapped hub midlines.
-      if (i.h.kind === "stub" && i.v.kind === "stub") {
-        const hOwner = graph.hubs.find((h) => h.stub === i.h);
-        const vOwner = graph.hubs.find((h) => h.stub === i.v);
+      // Stub involved: stub axis uses the owner hub’s painted midline (inflate
+      // shifts content). Prefer hubPts over remap so paint stays on the hub band.
+      if (i.h.kind === "stub" || i.v.kind === "stub") {
+        const hOwner =
+          i.h.kind === "stub"
+            ? graph.hubs.find((h) => h.stub === i.h)
+            : undefined;
+        const vOwner =
+          i.v.kind === "stub"
+            ? graph.hubs.find((h) => h.stub === i.v)
+            : undefined;
+        const x =
+          i.v.kind === "stub"
+            ? ((vOwner && hubPts.get(vOwner.id)?.x) ?? i.x)
+            : (remap.vPx.get(i.v.after) ?? i.x);
+        const y =
+          i.h.kind === "stub"
+            ? ((hOwner && hubPts.get(hOwner.id)?.y) ?? i.y)
+            : (remap.hPx.get(i.h.after) ?? i.y);
         return {
           id: i.id,
-          x: (vOwner && hubPts.get(vOwner.id)?.x) ?? i.x,
-          y: (hOwner && hubPts.get(hOwner.id)?.y) ?? i.y,
-          vAfter: -1,
-          hAfter: -1,
+          x,
+          y,
+          vAfter: i.v.after,
+          hAfter: i.h.after,
           hId: i.h.id,
           vId: i.v.id,
         };
@@ -202,10 +217,13 @@ window.__runFunctionalLayout = (
           id: hub.stub.id,
           axis: "h" as const,
           coord: pt.y,
+          after: hub.stub.after,
           alongFrom: lo,
           alongTo: hi,
           used: hub.stub.usedBy.size > 0,
           kind: "stub",
+          // after coalesces across hubs; tag owner+edge so labels stay unique
+          labelTag: `${hub.onId}.${hub.edge[0]}`,
         },
       ];
     }
@@ -225,10 +243,12 @@ window.__runFunctionalLayout = (
         id: hub.stub.id,
         axis: "v" as const,
         coord: pt.x,
+        after: hub.stub.after,
         alongFrom: lo,
         alongTo: hi,
         used: hub.stub.usedBy.size > 0,
         kind: "stub",
+        labelTag: `${hub.onId}.${hub.edge[0]}`,
       },
     ];
   });

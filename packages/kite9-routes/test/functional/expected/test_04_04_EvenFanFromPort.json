@@ -1,7 +1,7 @@
 {
   "grid": {
-    "contentCols": 8,
-    "contentRows": 8,
+    "contentCols": 9,
+    "contentRows": 9,
     "gutter": 0,
     "minCol": 40,
     "minRow": 40,
@@ -9,6 +9,7 @@
       70,
       40,
       10,
+      40,
       12,
       40,
       60,
@@ -18,6 +19,7 @@
     "contentRowSizes": [
       73,
       12,
+      40,
       61,
       61,
       61,
@@ -29,6 +31,7 @@
       70,
       40,
       10,
+      40,
       12,
       40,
       60,
@@ -38,6 +41,7 @@
     "rowSizes": [
       73,
       12,
+      40,
       61,
       61,
       61,
@@ -60,18 +64,7 @@
     },
     {
       "id": "t0",
-      "col": 6,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
-    },
-    {
-      "id": "t1",
-      "col": 6,
+      "col": 7,
       "row": 4,
       "margin": {
         "top": 10,
@@ -81,8 +74,8 @@
       }
     },
     {
-      "id": "t2",
-      "col": 6,
+      "id": "t1",
+      "col": 7,
       "row": 5,
       "margin": {
         "top": 10,
@@ -92,8 +85,8 @@
       }
     },
     {
-      "id": "t3",
-      "col": 6,
+      "id": "t2",
+      "col": 7,
       "row": 6,
       "margin": {
         "top": 10,
@@ -103,11 +96,22 @@
       }
     },
     {
+      "id": "t3",
+      "col": 7,
+      "row": 7,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
+    },
+    {
       "id": "box",
-      "col": 4,
+      "col": 5,
       "row": 2,
-      "colEnd": 7,
-      "rowEnd": 7
+      "colEnd": 8,
+      "rowEnd": 8
     },
     {
       "id": "hub__hub__left",
@@ -288,22 +292,35 @@
   "routes": {
     "l0": {
       "startId": "p",
-      "endId": "t0__hub__left",
+      "endId": "t0__hub__up",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:hub.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "xi": 3,
+          "track": "v2"
         },
         {
-          "xi": 3
+          "xi": 5,
+          "track": "v3"
         },
         {
-          "xi": 4
+          "xi": 6,
+          "track": "v3s:t0.u"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        },
+        {
+          "yi": 2,
+          "track": "h2"
         }
       ]
     },
@@ -312,22 +329,36 @@
       "endId": "t1__hub__left",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:hub.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "xi": 3,
+          "track": "v2"
         },
         {
-          "yi": 3
+          "yi": 1,
+          "track": "h1"
         },
         {
-          "xi": 3
+          "yi": 2,
+          "track": "h2"
         },
         {
-          "xi": 4
+          "yi": 3,
+          "track": "h2s:t0.l"
+        },
+        {
+          "yi": 4,
+          "track": "h3"
+        },
+        {
+          "xi": 5,
+          "track": "v3"
         }
       ]
     },
@@ -336,25 +367,40 @@
       "endId": "t2__hub__left",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:hub.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "xi": 3,
+          "track": "v2"
         },
         {
-          "yi": 3
+          "xi": 5,
+          "track": "v3"
         },
         {
-          "yi": 4
+          "yi": 1,
+          "track": "h1"
         },
         {
-          "xi": 3
+          "yi": 2,
+          "track": "h2"
         },
         {
-          "xi": 4
+          "yi": 3,
+          "track": "h2s:t0.l"
+        },
+        {
+          "yi": 4,
+          "track": "h3"
+        },
+        {
+          "yi": 5,
+          "track": "h4"
         }
       ]
     },
@@ -363,28 +409,44 @@
       "endId": "t3__hub__left",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:hub.r"
         },
         {
-          "yi": 1
+          "xi": 1,
+          "track": "v1"
         },
         {
-          "yi": 2
+          "xi": 3,
+          "track": "v2"
         },
         {
-          "yi": 3
+          "xi": 5,
+          "track": "v3"
         },
         {
-          "yi": 4
+          "yi": 1,
+          "track": "h1"
         },
         {
-          "yi": 5
+          "yi": 2,
+          "track": "h2"
         },
         {
-          "xi": 3
+          "yi": 3,
+          "track": "h2s:t0.l"
         },
         {
-          "xi": 4
+          "yi": 4,
+          "track": "h3"
+        },
+        {
+          "yi": 5,
+          "track": "h4"
+        },
+        {
+          "yi": 6,
+          "track": "h5"
         }
       ]
     }

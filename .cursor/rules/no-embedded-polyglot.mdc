@@ -1,0 +1,22 @@
+---
+description: Do not embed large CSS/JS/HTML/etc. in another language’s source file
+alwaysApply: true
+---
+
+# No embedded polyglot blobs
+
+Do not mix languages in one file when the embedded fragment is more than about **10 lines**.
+
+Put each language in its own file with the correct extension so editors, typecheckers, and linters can handle it (`.css`, `.ts` / `.js`, `.html`, `.sql`, …).
+
+```tsx
+// ❌ BAD — CSS/JS buried in a TS string
+const css = `body { ... dozens of lines ... }`;
+const js = `import ...; /* long boot script */`;
+
+// ✅ GOOD — real files, short glue only
+import css from "./view.css"; // or readFileSync(.../view.css)
+// HTML entry script ≤ ~10 lines that imports ./view-boot.ts
+```
+
+Short one-liners or tiny templates (under ~10 lines) are fine inline. Prefer importing or reading sibling assets over template-literal programs.

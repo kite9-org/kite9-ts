@@ -45,10 +45,11 @@ export type LayoutPlacement =
  *   or `colSizes.length` for the rightmost edge
  * - `{ yi }` — row index ∈ `0..rowSizes.length-1` (paint at **row centre**),
  *   or `rowSizes.length` for the bottom edge
+ * - `{ track }` — optional debug label matching compaction PNG ids (`v3`, `h2s:one.u`)
  */
 export type GridVertex =
-  | { xi: number; yi?: never }
-  | { yi: number; xi?: never };
+  | { xi: number; yi?: never; track?: string }
+  | { yi: number; xi?: never; track?: string };
 
 /**
  * Connection route in diagram pixel space (orthogonal polyline).

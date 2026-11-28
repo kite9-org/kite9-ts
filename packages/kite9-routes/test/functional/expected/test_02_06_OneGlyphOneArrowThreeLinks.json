@@ -108,7 +108,12 @@
       "endId": "one__hub__right",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
         }
       ]
     },
@@ -117,7 +122,12 @@
       "endId": "one__hub__right",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
         }
       ]
     },
@@ -126,7 +136,12 @@
       "endId": "one__hub__right",
       "route": [
         {
-          "xi": 1
+          "yi": 0,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
         }
       ]
     }

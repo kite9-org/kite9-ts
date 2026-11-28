@@ -151,13 +151,24 @@
       "endId": "one__hub__up",
       "route": [
         {
-          "yi": 0
+          "xi": 3,
+          "track": "v2s:meets.u"
         },
         {
-          "xi": 2
+          "yi": 0,
+          "track": "h0"
         },
         {
-          "xi": 1
+          "xi": 2,
+          "track": "v2"
+        },
+        {
+          "xi": 1,
+          "track": "v1s:two.u"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:one.u"
         }
       ]
     },
@@ -166,7 +177,12 @@
       "endId": "two__hub__right",
       "route": [
         {
-          "xi": 2
+          "yi": 1,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 2,
+          "track": "v2"
         }
       ]
     }

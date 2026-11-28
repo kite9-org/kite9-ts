@@ -20,8 +20,11 @@ import {
 
 export type TrackAxis = "h" | "v";
 
-/** `stub` = short hub→main-track spur ("intersection track"). */
-export type TrackKind = "seam" | "inner" | "stub";
+/**
+ * - `stub` = short hub→main-track spur
+ * - `terminal` = glyph-side partner of a stub (forms the hub-edge intersection)
+ */
+export type TrackKind = "seam" | "inner" | "stub" | "terminal";
 
 /** Continuous run of a track between breaks. */
 export type TrackSegment = {
@@ -36,13 +39,14 @@ export type TrackSegment = {
  * - Vertical track (`axis: "v"`): runs vertically; `after` is the content col
  *   index after which it sits (0 = before col 1, contentCols = after last).
  * - Horizontal track (`axis: "h"`): runs horizontally; `after` is content row.
- * - Stub tracks use `after: -1`; span is carried by junction/hub pixels.
+ * - Stub tracks use the same `after` space (`floor(alongKey*)` through the hub
+ *   band); may coalesce with a seam/inner at the same index.
  */
 export type Track = {
   id: string;
   axis: TrackAxis;
   kind: TrackKind;
-  /** Seam after this 0-based content index (0..contentCols/Rows); `-1` for stubs. */
+  /** Content-boundary index (0..contentCols/Rows). Stubs use floor(alongKey*). */
   after: number;
   containerId?: string;
   segments: TrackSegment[];
@@ -75,6 +79,11 @@ export type HubTerminal = {
   type: "percentage";
   /** T-junction where the stub meets the facing main seam. */
   intersection: Intersection;
+  /**
+   * Glyph-edge intersection (stub × terminal track) — SSP start/end.
+   * Linked along the stub to {@link intersection}.
+   */
+  terminalIntersection: Intersection;
   /** Short spur from the hub on the content edge to {@link intersection}. */
   stub: Track;
   /** Hub pixel on the content-box edge (pre-inflate). */
@@ -466,10 +475,24 @@ export function createHub(
 
   // Always T-junction at the hub's along position on the facing seam — never
   // snap to a neighbouring H∩V (that makes paint approach along the glyph edge).
+  // H stub → row-axis slot (alongKeyV); V stub → col-axis slot (alongKeyH).
+  const stubAfter =
+    stubAxis === "h" ? Math.floor(alongKeyV) : Math.floor(alongKeyH);
+
   const stub: Track = {
     id: `${hubIdent}__stub`,
     axis: stubAxis,
     kind: "stub",
+    after: stubAfter,
+    segments: [],
+    usedBy: new Set(),
+  };
+
+  // Perpendicular partner so the glyph-edge point is a real H×V intersection.
+  const terminalTrack: Track = {
+    id: `${hubIdent}__terminal`,
+    axis: stubAxis === "h" ? "v" : "h",
+    kind: "terminal",
     after: -1,
     segments: [],
     usedBy: new Set(),
@@ -488,8 +511,40 @@ export function createHub(
     x: jx,
     y: jy,
   };
-  graph.tracks.push(stub);
-  graph.intersections.push(junction);
+
+  // alongKey on the stub axis sits on the glyph side of the facing junction so
+  // wireIntersectionNeighbours links terminal ↔ junction along the stub.
+  let termAlongKeyH = alongKeyH;
+  let termAlongKeyV = alongKeyV;
+  switch (edge) {
+    case Direction.LEFT:
+      termAlongKeyH = alongKeyH + 0.5;
+      break;
+    case Direction.RIGHT:
+      termAlongKeyH = alongKeyH - 0.5;
+      break;
+    case Direction.UP:
+      termAlongKeyV = alongKeyV + 0.5;
+      break;
+    case Direction.DOWN:
+      termAlongKeyV = alongKeyV - 0.5;
+      break;
+  }
+
+  const terminalIntersection: Intersection = {
+    id: `${hubIdent}|terminal`,
+    h: stubAxis === "h" ? stub : terminalTrack,
+    v: stubAxis === "v" ? stub : terminalTrack,
+    alongH: [],
+    alongV: [],
+    alongKeyV: termAlongKeyV,
+    alongKeyH: termAlongKeyH,
+    x: hubPt.x,
+    y: hubPt.y,
+  };
+
+  graph.tracks.push(stub, terminalTrack);
+  graph.intersections.push(junction, terminalIntersection);
 
   return {
     id: hubIdent,
@@ -498,6 +553,7 @@ export function createHub(
     along,
     type: "percentage",
     intersection: junction,
+    terminalIntersection,
     stub,
     x: hubPt.x,
     y: hubPt.y,

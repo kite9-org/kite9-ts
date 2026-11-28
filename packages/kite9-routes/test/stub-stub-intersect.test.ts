@@ -86,6 +86,14 @@ describe("intersectOrthogonalPropagatedStubs", () => {
     expect(cross).toBeTruthy();
     expect(cross!.x).toBe(bDown.x);
     expect(cross!.y).toBe(aRight.y);
+
+    const { contentCols, contentRows } = layout.grid;
+    expect(aRight.stub.after).toBeGreaterThanOrEqual(0);
+    expect(aRight.stub.after).toBeLessThanOrEqual(contentRows);
+    expect(bDown.stub.after).toBeGreaterThanOrEqual(0);
+    expect(bDown.stub.after).toBeLessThanOrEqual(contentCols);
+    expect(cross!.h.after).toBe(aRight.stub.after);
+    expect(cross!.v.after).toBe(bDown.stub.after);
   });
 
   it("does not cross when stubs miss each other’s cells", () => {

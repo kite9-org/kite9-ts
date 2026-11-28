@@ -287,11 +287,31 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
   });
 }
 
+/** Next output HTML that still needs Accept, same kind, after (suite,name). */
+function nextAcceptViewUrl(
+  kind: FunctionalKind,
+  suite: string,
+  name: string,
+): string | undefined {
+  const rows = scanResults()
+    .filter((r) => r.kind === kind && r.canAccept && r.viewUrl)
+    .sort(
+      (a, b) =>
+        a.suite.localeCompare(b.suite) || a.name.localeCompare(b.name),
+    );
+  if (rows.length === 0) return undefined;
+  const cur = `${suite}/${name}`;
+  const after = rows.find(
+    (r) => `${r.suite}/${r.name}`.localeCompare(cur) > 0,
+  );
+  return (after ?? rows[0])!.viewUrl;
+}
+
 function acceptLayout(
   kind: FunctionalKind,
   suite: string,
   name: string,
-): { ok: true } | { error: string } {
+): { ok: true; nextViewUrl?: string } | { error: string } {
   if (kind !== "display" && kind !== "grid" && kind !== "routes") {
     return { error: "Accept is only for display, grid, and routes baselines" };
   }
@@ -333,7 +353,7 @@ function acceptLayout(
     }
   }
 
-  return { ok: true };
+  return { ok: true, nextViewUrl: nextAcceptViewUrl(kind, suite, name) };
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -388,15 +408,37 @@ function mountOutputsTree(
             fixedKind === "grid" || fixedKind === "routes"
               ? `/@fs${layoutPath.split(path.sep).join("/")}`
               : `./${name}-layout.json`;
-          const { buildViewHtml } = await import(
-            "@kite9/test-template/functional/write-artifacts.ts"
+          const writeArtifactsPath = path.resolve(
+            packages,
+            "kite9-test-template/functional/write-artifacts.tsx",
           );
-          html = buildViewHtml(
-            name,
-            readFileSync(inputPath, "utf8"),
-            kind,
+          const { buildViewHtml } = (await server.ssrLoadModule(
+            writeArtifactsPath,
+          )) as {
+            buildViewHtml: (
+              name: string,
+              inputHtml: string,
+              kind: FunctionalKind,
+              opts: {
+                layoutJsonUrl: string;
+                suite: string;
+                canAccept: boolean;
+              },
+            ) => string;
+          };
+          const parts = rel.split("/").filter(Boolean);
+          // routes/grid: suite/name/name.html — layout: kind/suite/name/name.html
+          const suiteFromRel =
+            fixedKind != null
+              ? parts[0]!
+              : parts.length >= 4
+                ? parts[1]!
+                : parts[0]!;
+          html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
-          );
+            suite: suiteFromRel,
+            canAccept: canAcceptLayout(kind, suiteFromRel, name),
+          });
         } else {
           html = readFileSync(filePath, "utf8");
         }

@@ -1,0 +1,279 @@
+{
+  "grid": {
+    "contentCols": 7,
+    "contentRows": 7,
+    "gutter": 0,
+    "minCol": 40,
+    "minRow": 40,
+    "contentColSizes": [
+      54,
+      40,
+      12,
+      54,
+      55,
+      12,
+      10
+    ],
+    "contentRowSizes": [
+      10,
+      12,
+      73,
+      40,
+      12,
+      10,
+      61
+    ],
+    "colSizes": [
+      54,
+      40,
+      12,
+      54,
+      55,
+      12,
+      10
+    ],
+    "rowSizes": [
+      10,
+      12,
+      73,
+      40,
+      12,
+      10,
+      61
+    ]
+  },
+  "placements": [
+    {
+      "id": "a",
+      "col": 4,
+      "row": 3,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
+    },
+    {
+      "id": "b",
+      "col": 5,
+      "row": 3,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
+    },
+    {
+      "id": "c1",
+      "col": 3,
+      "row": 2,
+      "colEnd": 6,
+      "rowEnd": 5
+    },
+    {
+      "id": "c",
+      "col": 1,
+      "row": 7,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
+    },
+    {
+      "id": "a__hub__left",
+      "onId": "a",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__right",
+      "onId": "a",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__up",
+      "onId": "a",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__down",
+      "onId": "a",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__left",
+      "onId": "b",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__right",
+      "onId": "b",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__up",
+      "onId": "b",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__down",
+      "onId": "b",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c1__hub__left",
+      "onId": "c1",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c1__hub__right",
+      "onId": "c1",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c1__hub__up",
+      "onId": "c1",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c1__hub__down",
+      "onId": "c1",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__left",
+      "onId": "c",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__right",
+      "onId": "c",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__up",
+      "onId": "c",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down",
+      "onId": "c",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "pa",
+      "onId": "a",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "pb",
+      "onId": "b",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "routes": {
+    "l1": {
+      "startId": "pa",
+      "endId": "c__hub__right",
+      "route": [
+        {
+          "xi": 3,
+          "track": "v2s:a.d"
+        },
+        {
+          "yi": 3,
+          "track": "h3"
+        },
+        {
+          "yi": 5,
+          "track": "h4"
+        },
+        {
+          "yi": 6,
+          "track": "h5"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        }
+      ]
+    },
+    "l2": {
+      "startId": "pb",
+      "endId": "c__hub__right",
+      "route": [
+        {
+          "xi": 4,
+          "track": "v3s:b.d"
+        },
+        {
+          "yi": 3,
+          "track": "h3"
+        },
+        {
+          "yi": 5,
+          "track": "h4"
+        },
+        {
+          "yi": 6,
+          "track": "h5"
+        },
+        {
+          "xi": 3,
+          "track": "v3s:c1.d"
+        },
+        {
+          "xi": 4,
+          "track": "v3"
+        },
+        {
+          "xi": 3,
+          "track": "v2s:a.d"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        }
+      ]
+    }
+  }
+}
