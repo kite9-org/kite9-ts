@@ -56,31 +56,51 @@ export async function bootCompareView(
   }
 
   const acceptBtn = document.getElementById("accept-next");
+  const skipBtn = document.getElementById("skip-next");
   const acceptStatus = document.getElementById("accept-status");
-  if (!(acceptBtn instanceof HTMLButtonElement)) return;
 
-  acceptBtn.addEventListener("click", async () => {
-    acceptBtn.disabled = true;
+  function navPayload(btn: HTMLButtonElement) {
+    return {
+      kind: btn.dataset.kind,
+      suite: btn.dataset.suite,
+      name: btn.dataset.name,
+    };
+  }
+
+  function showNavError(e: unknown): void {
+    if (acceptStatus) {
+      acceptStatus.hidden = false;
+      acceptStatus.textContent = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function goNext(
+    endpoint: "/api/accept" | "/api/next",
+    btn: HTMLButtonElement,
+  ): Promise<void> {
+    btn.disabled = true;
+    if (acceptBtn instanceof HTMLButtonElement) acceptBtn.disabled = true;
+    if (skipBtn instanceof HTMLButtonElement) skipBtn.disabled = true;
     if (acceptStatus) {
       acceptStatus.hidden = true;
       acceptStatus.textContent = "";
     }
     try {
-      const res = await fetch("/api/accept", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: acceptBtn.dataset.kind,
-          suite: acceptBtn.dataset.suite,
-          name: acceptBtn.dataset.name,
-        }),
+        body: JSON.stringify(navPayload(btn)),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         nextViewUrl?: string;
       };
       if (!res.ok) {
-        throw new Error(body.error || res.statusText || "Accept failed");
+        throw new Error(
+          body.error ||
+            res.statusText ||
+            (endpoint === "/api/accept" ? "Accept failed" : "Next failed"),
+        );
       }
       if (body.nextViewUrl) {
         location.href = body.nextViewUrl;
@@ -88,12 +108,21 @@ export async function bootCompareView(
       }
       location.href = config.resultsUrl;
     } catch (e) {
-      acceptBtn.disabled = false;
-      if (acceptStatus) {
-        acceptStatus.hidden = false;
-        acceptStatus.textContent =
-          e instanceof Error ? e.message : String(e);
-      }
+      btn.disabled = false;
+      if (acceptBtn instanceof HTMLButtonElement) acceptBtn.disabled = false;
+      if (skipBtn instanceof HTMLButtonElement) skipBtn.disabled = false;
+      showNavError(e);
     }
-  });
+  }
+
+  if (acceptBtn instanceof HTMLButtonElement) {
+    acceptBtn.addEventListener("click", () => {
+      void goNext("/api/accept", acceptBtn);
+    });
+  }
+  if (skipBtn instanceof HTMLButtonElement) {
+    skipBtn.addEventListener("click", () => {
+      void goNext("/api/next", skipBtn);
+    });
+  }
 }

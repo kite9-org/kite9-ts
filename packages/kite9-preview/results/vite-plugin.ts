@@ -3,6 +3,7 @@
  * `/outputs` artifact serving.
  */
 
+import { spawn, type ChildProcess } from "node:child_process";
 import {
   readdirSync,
   readFileSync,
@@ -44,6 +45,79 @@ type FunctionalKind = (typeof KINDS)[number];
 
 function isKind(s: string): s is FunctionalKind {
   return (KINDS as readonly string[]).includes(s);
+}
+
+type RerunStatus = {
+  kind: FunctionalKind;
+  status: "running" | "passed" | "failed";
+  startedAt: string;
+  finishedAt?: string;
+  exitCode?: number | null;
+  /** Last ~4KB of combined stdout/stderr for the UI. */
+  logTail: string;
+};
+
+let rerunChild: ChildProcess | null = null;
+let rerunState: RerunStatus | null = null;
+
+function appendRerunLog(chunk: string): void {
+  if (!rerunState) return;
+  const next = `${rerunState.logTail}${chunk}`;
+  rerunState.logTail =
+    next.length > 4096 ? next.slice(next.length - 4096) : next;
+}
+
+function startSuiteRerun(
+  kind: FunctionalKind,
+): { ok: true; rerun: RerunStatus } | { error: string } {
+  if (rerunChild && rerunState?.status === "running") {
+    return {
+      error: `Already running ${rerunState.kind} (started ${rerunState.startedAt})`,
+    };
+  }
+
+  const startedAt = new Date().toISOString();
+  rerunState = {
+    kind,
+    status: "running",
+    startedAt,
+    logTail: "",
+  };
+
+  const child = spawn(
+    "pnpm",
+    ["exec", "playwright", "test", `--project=${kind}`],
+    {
+      cwd: previewRoot,
+      env: { ...process.env, FORCE_COLOR: "0" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  rerunChild = child;
+
+  child.stdout?.setEncoding("utf8");
+  child.stderr?.setEncoding("utf8");
+  child.stdout?.on("data", (c: string) => appendRerunLog(c));
+  child.stderr?.on("data", (c: string) => appendRerunLog(c));
+  child.on("error", (err) => {
+    appendRerunLog(`\n${err.message}\n`);
+    if (rerunState?.startedAt === startedAt) {
+      rerunState.status = "failed";
+      rerunState.finishedAt = new Date().toISOString();
+      rerunState.exitCode = 1;
+    }
+    if (rerunChild === child) rerunChild = null;
+  });
+  child.on("close", (code) => {
+    if (rerunState?.startedAt === startedAt) {
+      rerunState.status = code === 0 ? "passed" : "failed";
+      rerunState.finishedAt = new Date().toISOString();
+      rerunState.exitCode = code;
+    }
+    if (rerunChild === child) rerunChild = null;
+  });
+
+  return { ok: true, rerun: { ...rerunState } };
 }
 
 function expectedRootFor(kind: FunctionalKind): string {
@@ -276,7 +350,10 @@ function nextAcceptViewUrl(
   const after = rows.find(
     (r) => `${r.suite}/${r.name}`.localeCompare(cur) > 0,
   );
-  return (after ?? rows[0])!.viewUrl;
+  if (after) return after.viewUrl;
+  // Wrap, but never return the current page (Next without Accept).
+  const firstOther = rows.find((r) => `${r.suite}/${r.name}` !== cur);
+  return firstOther?.viewUrl;
 }
 
 function acceptLayout(
@@ -570,6 +647,64 @@ export function kite9ResultsPlugin(): Plugin {
               const result = acceptLayout(kind, suite, name);
               if ("error" in result) {
                 sendJson(res, 400, result);
+                return;
+              }
+              sendJson(res, 200, result);
+            })
+            .catch((e) => {
+              sendJson(res, 400, {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            });
+          return;
+        }
+
+        if (url === "/api/next" && req.method === "POST") {
+          void readJsonBody(req)
+            .then((body) => {
+              const { kind, suite, name } = (body ?? {}) as {
+                kind?: string;
+                suite?: string;
+                name?: string;
+              };
+              if (!kind || !suite || !name || !isKind(kind)) {
+                sendJson(res, 400, {
+                  error: "kind, suite and name required",
+                });
+                return;
+              }
+              if (!isSafeSegment(suite) || !isSafeSegment(name)) {
+                sendJson(res, 400, { error: "Invalid suite or name" });
+                return;
+              }
+              sendJson(res, 200, {
+                nextViewUrl: nextAcceptViewUrl(kind, suite, name),
+              });
+            })
+            .catch((e) => {
+              sendJson(res, 400, {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            });
+          return;
+        }
+
+        if (url === "/api/rerun" && req.method === "GET") {
+          sendJson(res, 200, { rerun: rerunState });
+          return;
+        }
+
+        if (url === "/api/rerun" && req.method === "POST") {
+          void readJsonBody(req)
+            .then((body) => {
+              const { kind } = (body ?? {}) as { kind?: string };
+              if (!kind || !isKind(kind)) {
+                sendJson(res, 400, { error: "kind required" });
+                return;
+              }
+              const result = startSuiteRerun(kind);
+              if ("error" in result) {
+                sendJson(res, 409, result);
                 return;
               }
               sendJson(res, 200, result);

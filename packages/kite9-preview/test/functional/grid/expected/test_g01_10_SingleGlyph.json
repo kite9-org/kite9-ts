@@ -29,6 +29,35 @@
         "bottom": 10,
         "left": 10
       }
+    },
+    {
+      "id": "a__hub__left",
+      "onId": "a",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__right",
+      "onId": "a",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__up",
+      "onId": "a",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__down",
+      "onId": "a",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
     }
-  ]
+  ],
+  "routes": {}
 }

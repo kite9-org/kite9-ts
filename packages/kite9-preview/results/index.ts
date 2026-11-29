@@ -58,8 +58,17 @@ const ICON_EXPECTED =
 const ICON_EXPECTED_VIEW =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 5h3v5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 2.5l1 1 2-2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+type RerunStatus = {
+  kind: FunctionalKind;
+  status: "running" | "passed" | "failed";
+  startedAt: string;
+  finishedAt?: string;
+  exitCode?: number | null;
+  logTail: string;
+};
+
 const dataEl = document.getElementById("results-data");
-const rows = JSON.parse(dataEl?.textContent ?? "[]") as ResultRow[];
+let rows = JSON.parse(dataEl?.textContent ?? "[]") as ResultRow[];
 const list = document.getElementById("results")!;
 const emptyEl = document.getElementById("empty")!;
 const tableWrap = document.getElementById("table-wrap")!;
@@ -67,10 +76,14 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-sort]")]
 const tabButtons = [
   ...document.querySelectorAll<HTMLButtonElement>("#tabs [data-kind]"),
 ];
+const rerunBtn = document.getElementById("rerun-suite") as HTMLButtonElement;
+const rerunStatusEl = document.getElementById("rerun-status")!;
 const preview = document.getElementById("preview")!;
 const previewImg = preview.querySelector("img")!;
 const previewCode = preview.querySelector<HTMLPreElement>(".preview-code")!;
 let previewSeq = 0;
+let rerunPoll: number | undefined;
+let lastRerunStartedAt: string | undefined;
 
 function kindFromUrl(): FunctionalKind | undefined {
   const k = new URL(location.href).searchParams.get("kind");
@@ -383,9 +396,109 @@ for (const btn of tabButtons) {
     if (!KINDS.includes(next)) return;
     kind = next;
     saveKind(kind);
+    updateRerunButtonLabel();
     render();
   });
 }
 
+function updateRerunButtonLabel(): void {
+  const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+  rerunBtn.textContent = `Rerun ${label}`;
+}
+
+function showRerunStatus(rerun: RerunStatus | null): void {
+  if (!rerun) {
+    rerunStatusEl.hidden = true;
+    rerunStatusEl.textContent = "";
+    rerunStatusEl.removeAttribute("data-state");
+    return;
+  }
+  const label = rerun.kind.charAt(0).toUpperCase() + rerun.kind.slice(1);
+  rerunStatusEl.hidden = false;
+  rerunStatusEl.dataset.state = rerun.status;
+  if (rerun.status === "running") {
+    rerunStatusEl.textContent = `Running ${label}…`;
+  } else if (rerun.status === "passed") {
+    rerunStatusEl.textContent = `${label} finished — all passed`;
+  } else {
+    rerunStatusEl.textContent = `${label} finished — failures (exit ${rerun.exitCode ?? "?"})`;
+  }
+}
+
+async function refreshResults(): Promise<void> {
+  const res = await fetch("/api/results");
+  if (!res.ok) throw new Error(`Failed to refresh results (${res.status})`);
+  rows = (await res.json()) as ResultRow[];
+  render();
+}
+
+function stopRerunPoll(): void {
+  if (rerunPoll != null) {
+    window.clearInterval(rerunPoll);
+    rerunPoll = undefined;
+  }
+}
+
+async function pollRerun(): Promise<void> {
+  const res = await fetch("/api/rerun");
+  if (!res.ok) return;
+  const body = (await res.json()) as { rerun: RerunStatus | null };
+  const rerun = body.rerun;
+  showRerunStatus(rerun);
+  if (!rerun || rerun.status === "running") {
+    rerunBtn.disabled = rerun?.status === "running";
+    return;
+  }
+  stopRerunPoll();
+  rerunBtn.disabled = false;
+  if (rerun.startedAt === lastRerunStartedAt) {
+    try {
+      await refreshResults();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  }
+}
+
+async function startRerun(): Promise<void> {
+  rerunBtn.disabled = true;
+  showRerunStatus({
+    kind,
+    status: "running",
+    startedAt: new Date().toISOString(),
+    logTail: "",
+  });
+  try {
+    const res = await fetch("/api/rerun", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind }),
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      rerun?: RerunStatus;
+    };
+    if (!res.ok || body.error || !body.rerun) {
+      throw new Error(body.error || res.statusText || "Rerun failed");
+    }
+    lastRerunStartedAt = body.rerun.startedAt;
+    showRerunStatus(body.rerun);
+    stopRerunPoll();
+    rerunPoll = window.setInterval(() => {
+      void pollRerun();
+    }, 1500);
+  } catch (e) {
+    rerunBtn.disabled = false;
+    showRerunStatus(null);
+    alert(e instanceof Error ? e.message : String(e));
+  }
+}
+
+rerunBtn.addEventListener("click", () => {
+  void startRerun();
+});
+
+updateRerunButtonLabel();
 saveKind(kind);
 render();
+void pollRerun();

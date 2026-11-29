@@ -97,24 +97,22 @@ function AcceptBar(props: {
   name: string;
   canAccept: boolean;
 }) {
-  if (!props.canAccept) {
-    return (
-      <div class="actions">
-        <span class="accept-done">Baseline matches actual</span>
-      </div>
-    );
-  }
+  const navAttrs = {
+    "data-kind": props.kind,
+    "data-suite": props.suite,
+    "data-name": props.name,
+  };
   return (
     <div class="actions">
-      <button
-        type="button"
-        class="accept-next"
-        id="accept-next"
-        data-kind={props.kind}
-        data-suite={props.suite}
-        data-name={props.name}
-      >
-        Accept & next
+      {props.canAccept ? (
+        <button type="button" class="accept-next" id="accept-next" {...navAttrs}>
+          Accept & next
+        </button>
+      ) : (
+        <span class="accept-done">Baseline matches actual</span>
+      )}
+      <button type="button" class="skip-next" id="skip-next" {...navAttrs}>
+        Next
       </button>
       <span class="accept-status" id="accept-status" hidden />
     </div>

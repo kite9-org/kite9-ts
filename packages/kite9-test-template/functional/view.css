@@ -21,7 +21,8 @@ a.back {
   align-items: center;
   gap: 0.75rem;
 }
-.accept-next {
+.accept-next,
+.skip-next {
   appearance: none;
   border: 1px solid #94a3b8;
   background: #fff;
@@ -33,11 +34,13 @@ a.back {
   border-radius: 6px;
   cursor: pointer;
 }
-.accept-next:hover:not(:disabled) {
+.accept-next:hover:not(:disabled),
+.skip-next:hover:not(:disabled) {
   background: #e2e8f0;
   border-color: #64748b;
 }
-.accept-next:disabled {
+.accept-next:disabled,
+.skip-next:disabled {
   opacity: 0.55;
   cursor: wait;
 }

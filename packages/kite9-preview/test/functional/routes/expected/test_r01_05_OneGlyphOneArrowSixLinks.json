@@ -24,17 +24,6 @@
   },
   "placements": [
     {
-      "id": "one",
-      "col": 1,
-      "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
-    },
-    {
       "id": "meets",
       "col": 3,
       "row": 1,
@@ -46,32 +35,15 @@
       }
     },
     {
-      "id": "one__hub__left",
-      "onId": "one",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "one__hub__right",
-      "onId": "one",
-      "edge": "right",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "one__hub__up",
-      "onId": "one",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "one__hub__down",
-      "onId": "one",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
+      "id": "one",
+      "col": 1,
+      "row": 1,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
     },
     {
       "id": "meets__hub__left",
@@ -97,6 +69,34 @@
     {
       "id": "meets__hub__down",
       "onId": "meets",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__left",
+      "onId": "one",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__right",
+      "onId": "one",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__up",
+      "onId": "one",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__down",
+      "onId": "one",
       "edge": "down",
       "along": 50,
       "type": "percentage"
