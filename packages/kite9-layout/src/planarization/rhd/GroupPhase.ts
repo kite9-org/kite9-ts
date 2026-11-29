@@ -209,6 +209,12 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         for (const next of sortedPorts) {
           const lg = this.createLeafGroup(next, ord);
           created++;
+          // Port leaf groups must own their connection ends (glyph ends are
+          // registered in populateConnectedElementLeafGroups). Without this,
+          // port↔glyph links land in linkEndMap with a single end.
+          for (const link of next.getLinks()) {
+            this.setLinkEnd(link, link.getFrom() === next, lg);
+          }
           if (prevLg != null) {
             const tc = new OrderingTemporaryBiDirectional(
               prevLg.connected,
