@@ -253,6 +253,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
   private populateNonGridLayoutLeafGroups(ord: Rectangular): number {
     let created = 0;
     const l = ord.getLayout();
+    const needsOrder = l != null && TEMPORARY_NEEDED.has(l);
 
     const addContainerOrderingInfo = (current: LeafGroup, prev: LeafGroup): void => {
       const d = GroupPhase.getDirectionForLayout(l);
@@ -270,20 +271,35 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
 
     const contents = ord.getContents().filter(isConnectedRectangular);
 
-    const prevLg = null as LeafGroup | null;
+    let prevLg: LeafGroup | null = null;
 
     for (const nextE of contents) {
+      const before = new Set(this.allGroups);
       created += this.populateLeafGroups(nextE);
-      if (prevLg != null && l != null && TEMPORARY_NEEDED.has(l)) {
+      let nextLg = this.leafAddedFor(nextE, before);
+      if (nextLg == null && needsOrder) {
         const gln = new ConnectedGroupLinkNode(nextE, "-hub");
         nextE.addTemporaryContent(gln);
-        const nextLg = this.createLeafGroup(gln, nextE);
+        nextLg = this.createLeafGroup(gln, nextE);
         created++;
+      }
+      if (prevLg != null && nextLg != null && needsOrder) {
         addContainerOrderingInfo(nextLg, prevLg);
+      }
+      if (nextLg != null) {
+        prevLg = nextLg;
       }
     }
 
     return created;
+  }
+
+  /** First leaf created for `element` since `before` was snapshotted. */
+  private leafAddedFor(element: Rectangular, before: ReadonlySet<LeafGroup>): LeafGroup | null {
+    for (const g of this.allGroups) {
+      if (!before.has(g) && g.container === element) return g;
+    }
+    return null;
   }
 
   private populateGridContentsLeafGroups(ord: Rectangular): number {
@@ -479,10 +495,12 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (isDiagram(c)) {
       return true;
     }
-    // does anything inside it have connections?
+    // Children that are themselves placed, or anything inside with connections,
+    // must be grouped below this element. A directional container of glyphs
+    // has no links, but the glyphs still need their own leaves.
     if (isRectangular(c)) {
       for (const de of c.getContents()) {
-        if (this.hasNestedConnections(de)) {
+        if (isConnectedRectangular(de) || this.hasNestedConnections(de)) {
           return true;
         }
       }
