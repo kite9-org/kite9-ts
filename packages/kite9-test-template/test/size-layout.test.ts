@@ -1,4 +1,4 @@
-import type { Diagram, DiagramElement, LayoutData } from "@kite9/model";
+import { Layout, type Diagram, type DiagramElement, type LayoutData } from "@kite9/model";
 import { sizeLayout } from "@kite9/templating";
 import { describe, expect, it } from "vitest";
 
@@ -49,4 +49,87 @@ describe("sizeLayout", () => {
     expect(sized.sizing?.grid.colSizes).toEqual([160, 160, 160]);
     expect(sized.placements[0]).toEqual({ id: "a", col: 1, row: 1 });
   });
+
+  it("inserts a margin track and a padding track around each nested container", () => {
+    const chrome = [10, 12, 10, 12];
+    const nest = (outer: string, inner: string, glyph: string, w: string) =>
+      frame(outer, Layout.DOWN, [
+        frame(inner, Layout.DOWN, [glyphBox(glyph, w, "41px")]),
+      ]);
+    const positioned: LayoutData = {
+      grid: { contentCols: 2, contentRows: 1 },
+      placements: [
+        { id: "b", col: 1, row: 1 },
+        { id: "inner2", col: 1, row: 1 },
+        { id: "outer2", col: 1, row: 1 },
+        { id: "a", col: 2, row: 1 },
+        { id: "inner1", col: 2, row: 1 },
+        { id: "outer1", col: 2, row: 1 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getLayout: () => Layout.LEFT,
+        getContents: () => [
+          nest("outer1", "inner1", "a", "34px"),
+          nest("outer2", "inner2", "b", "35px"),
+        ],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+
+    const side = (glyph: number) => [...chrome, glyph, ...[...chrome].reverse()];
+    expect(sized.grid).toEqual({ contentCols: 18, contentRows: 9 });
+    expect(sized.sizing?.grid.contentColSizes).toEqual([
+      ...side(55),
+      ...side(54),
+    ]);
+    expect(sized.sizing?.grid.contentRowSizes).toEqual(side(61));
+    expect(sized.placements).toEqual(
+      expect.arrayContaining([
+        { id: "b", col: 5, row: 5 },
+        { id: "inner2", col: 4, row: 4, colEnd: 6, rowEnd: 6 },
+        { id: "outer2", col: 2, row: 2, colEnd: 8, rowEnd: 8 },
+        { id: "a", col: 14, row: 5 },
+        { id: "inner1", col: 13, row: 4, colEnd: 15, rowEnd: 6 },
+        { id: "outer1", col: 11, row: 2, colEnd: 17, rowEnd: 8 },
+      ]),
+    );
+    expect(sized.sizing?.elements.find((e) => e.id === "outer1")?.margin).toBeUndefined();
+    expect(sized.sizing?.elements.find((e) => e.id === "a")?.size).toEqual({
+      w: 34,
+      h: 41,
+    });
+  });
 });
+
+function glyphBox(id: string, w: string, h: string): DiagramElement {
+  return {
+    getID: () => id,
+    getContents: () => [],
+    getMargin: () => 10,
+    getPadding: () => 0,
+    el: { style: { width: w, height: h } },
+  } as unknown as DiagramElement;
+}
+
+function frame(
+  id: string,
+  layout: Layout,
+  children: DiagramElement[],
+): DiagramElement {
+  return {
+    getID: () => id,
+    getLayout: () => layout,
+    getContents: () => children,
+    getMargin: () => 10,
+    getPadding: () => 12,
+    el: { style: {} },
+  } as unknown as DiagramElement;
+}

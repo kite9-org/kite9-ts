@@ -1,60 +1,23 @@
 {
   "grid": {
     "contentCols": 1,
-    "contentRows": 3,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      100
-    ],
-    "contentRowSizes": [
-      60,
-      60,
-      60
-    ],
-    "colSizes": [
-      100
-    ],
-    "rowSizes": [
-      60,
-      60,
-      60
-    ]
+    "contentRows": 3
   },
   "placements": [
     {
       "id": "a",
       "col": 1,
-      "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 1
     },
     {
       "id": "b",
       "col": 1,
-      "row": 2,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 2
     },
     {
       "id": "c",
       "col": 1,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 3
     },
     {
       "id": "a__hub__left",
@@ -141,5 +104,71 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        200
+      ],
+      "contentRowSizes": [
+        120,
+        120,
+        120
+      ],
+      "colSizes": [
+        200
+      ],
+      "rowSizes": [
+        120,
+        120,
+        120
+      ],
+      "minCol": 40,
+      "minRow": 40,
+      "minWidth": 200,
+      "minHeight": 360
+    },
+    "elements": [
+      {
+        "id": "a",
+        "size": {
+          "w": 80,
+          "h": 40
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "b",
+        "size": {
+          "w": 80,
+          "h": 40
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "c",
+        "size": {
+          "w": 80,
+          "h": 40
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {}
 }

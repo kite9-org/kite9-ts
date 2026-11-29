@@ -5,9 +5,9 @@
   },
   "placements": [
     {
-      "id": "a",
+      "id": "c",
       "col": 1,
-      "row": 3
+      "row": 1
     },
     {
       "id": "b",
@@ -15,34 +15,34 @@
       "row": 2
     },
     {
-      "id": "c",
+      "id": "a",
       "col": 1,
-      "row": 1
+      "row": 3
     },
     {
-      "id": "a__hub__left",
-      "onId": "a",
+      "id": "c__hub__left",
+      "onId": "c",
       "edge": "left",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "a__hub__right",
-      "onId": "a",
+      "id": "c__hub__right",
+      "onId": "c",
       "edge": "right",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "a__hub__up",
-      "onId": "a",
+      "id": "c__hub__up",
+      "onId": "c",
       "edge": "up",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "a__hub__down",
-      "onId": "a",
+      "id": "c__hub__down",
+      "onId": "c",
       "edge": "down",
       "along": 50,
       "type": "percentage"
@@ -76,29 +76,29 @@
       "type": "percentage"
     },
     {
-      "id": "c__hub__left",
-      "onId": "c",
+      "id": "a__hub__left",
+      "onId": "a",
       "edge": "left",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "c__hub__right",
-      "onId": "c",
+      "id": "a__hub__right",
+      "onId": "a",
       "edge": "right",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "c__hub__up",
-      "onId": "c",
+      "id": "a__hub__up",
+      "onId": "a",
       "edge": "up",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "c__hub__down",
-      "onId": "c",
+      "id": "a__hub__down",
+      "onId": "a",
       "edge": "down",
       "along": 50,
       "type": "percentage"
@@ -130,8 +130,8 @@
       {
         "id": "a",
         "size": {
-          "w": 33.453125,
-          "h": 40.328125
+          "w": 34,
+          "h": 41
         },
         "margin": {
           "top": 10,
@@ -143,8 +143,8 @@
       {
         "id": "b",
         "size": {
-          "w": 34.296875,
-          "h": 40.328125
+          "w": 35,
+          "h": 41
         },
         "margin": {
           "top": 10,
@@ -156,8 +156,8 @@
       {
         "id": "c",
         "size": {
-          "w": 33.046875,
-          "h": 40.328125
+          "w": 34,
+          "h": 41
         },
         "margin": {
           "top": 10,
