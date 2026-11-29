@@ -14,6 +14,7 @@ import {
   type Group,
 } from "./planarization/rhd/grouping/basic/group/Group.js";
 import type { LeafGroup } from "./planarization/rhd/grouping/basic/group/LeafGroup.js";
+import { ConnectedGroupLinkNode } from "./planarization/rhd/grouping/ConnectedGroupLinkNode.js";
 import { PositionRoutingInfo } from "./planarization/rhd/position/PositionRoutingInfo.js";
 import type { PositionRoutableHandler2D } from "./planarization/rhd/position/PositionRoutableHandler2D.js";
 
@@ -110,18 +111,29 @@ export function rhdToLayoutData(
   collectLeaves(top, leaves);
 
   const byId = new Map<string, LeafBox>();
+  const seams: { minX: number; maxX: number; minY: number; maxY: number }[] = [];
   const rh: PositionRoutableHandler2D = result.routable;
 
   for (const leaf of leaves) {
-    const container = leaf.container;
-    if (!isConnectedRectangular(container)) continue;
-
     const pri = rh.getPlacedPosition(leaf);
     if (!(pri instanceof PositionRoutingInfo)) {
       throw new LogicException(
         `rhdToLayoutData: no PositionRoutingInfo for leaf ${leaf.groupNumber}`,
       );
     }
+    const bounds = {
+      minX: pri.getMinX(),
+      maxX: pri.getMaxX(),
+      minY: pri.getMinY(),
+      maxY: pri.getMaxY(),
+    };
+    if (leaf.connected instanceof ConnectedGroupLinkNode && leaf.connected.placeholder) {
+      seams.push(bounds);
+      continue;
+    }
+
+    const container = leaf.container;
+    if (!isConnectedRectangular(container)) continue;
 
     const id = container.getID();
     const existing = byId.get(id);
@@ -133,13 +145,7 @@ export function rhdToLayoutData(
       continue;
     }
 
-    byId.set(id, {
-      id,
-      minX: pri.getMinX(),
-      maxX: pri.getMaxX(),
-      minY: pri.getMinY(),
-      maxY: pri.getMaxY(),
-    });
+    byId.set(id, { id, ...bounds });
   }
 
   const boxes = [...byId.values()];
@@ -147,8 +153,9 @@ export function rhdToLayoutData(
     return emptyGrid(diagram);
   }
 
-  const xBreaks = uniqueSorted(boxes.flatMap((b) => [b.minX, b.maxX]));
-  const yBreaks = uniqueSorted(boxes.flatMap((b) => [b.minY, b.maxY]));
+  const edges = [...boxes, ...seams];
+  const xBreaks = uniqueSorted(edges.flatMap((b) => [b.minX, b.maxX]));
+  const yBreaks = uniqueSorted(edges.flatMap((b) => [b.minY, b.maxY]));
   const contentCols = Math.max(1, xBreaks.length - 1);
   const contentRows = Math.max(1, yBreaks.length - 1);
 
@@ -156,16 +163,16 @@ export function rhdToLayoutData(
 
   for (const box of boxes) {
     const col = edgeIndex(xBreaks, box.minX);
-    const colEndExcl = edgeIndex(xBreaks, box.maxX);
+    const colEnd = edgeIndex(xBreaks, box.maxX) - 1;
     const row = edgeIndex(yBreaks, box.minY);
-    const rowEndExcl = edgeIndex(yBreaks, box.maxY);
+    const rowEnd = edgeIndex(yBreaks, box.maxY) - 1;
 
     placements.push({
       id: box.id,
       col,
       row,
-      ...(colEndExcl - col > 1 ? { colEnd: colEndExcl } : {}),
-      ...(rowEndExcl - row > 1 ? { rowEnd: rowEndExcl } : {}),
+      ...(colEnd > col ? { colEnd } : {}),
+      ...(rowEnd > row ? { rowEnd } : {}),
     });
   }
 

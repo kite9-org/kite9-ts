@@ -32,6 +32,8 @@ export class ConnectedGroupLinkNode
     readonly c: Rectangular,
     suffix: string,
     readonly gridPosition: readonly [number, number] | null = null,
+    /** Empty grid cell. Holds a gap in the lattice and is not a placed element. */
+    readonly placeholder: boolean = false,
   ) {
     super(c);
     this.id = c.getID() + "-" + suffix;

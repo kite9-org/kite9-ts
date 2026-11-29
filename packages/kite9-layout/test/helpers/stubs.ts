@@ -3,11 +3,12 @@
  * Enough surface for GroupPhase + DirectionLayoutStrategy without DOM.
  */
 
-import { BorderTraversal, DiagramElementType } from "@kite9/model";
+import { BorderTraversal, DiagramElementType, Dimension, Layout, gridContainerPosition } from "@kite9/model";
 import type {
   Connected,
   ConnectedRectangular,
   Connection,
+  ContainerPosition,
   Diagram,
   DiagramElement,
   Direction,
@@ -33,7 +34,14 @@ function compareById(a: DiagramElement, b: DiagramElement): number {
   return ai < bi ? -1 : ai > bi ? 1 : 0;
 }
 
-export function stubConnected(id: string): StubConnected {
+export function stubConnected(
+  id: string,
+  opts?: {
+    layout?: Layout | null;
+    x?: readonly [number, number];
+    y?: readonly [number, number];
+  },
+): StubConnected {
   const links: Connection[] = [];
   const temps: Temporary[] = [];
   const self = {
@@ -50,12 +58,15 @@ export function stubConnected(id: string): StubConnected {
       self._temps.push(t);
     },
     getTraversalRule: (_d: Direction) => BorderTraversal.PREVENT,
-    getLayout: () => null,
+    getLayout: () => opts?.layout ?? null,
     getGridColumns: () => 0,
     getGridRows: () => 0,
     deepContains: (d: DiagramElement) => d === self,
     getRenderingInformation: () => ({}) as never,
-    getContainerPosition: () => null,
+    getContainerPosition: (d: Dimension): ContainerPosition | null => {
+      const span = d === Dimension.H ? opts?.x : opts?.y;
+      return span ? gridContainerPosition(span[0], span[1]) : null;
+    },
     compareTo: (other: DiagramElement) => compareById(self, other),
     getLinks: () => self._links,
     isConnectedDirectlyTo: (c: Connected) =>
@@ -70,6 +81,7 @@ export function stubConnected(id: string): StubConnected {
 export function stubDiagram(
   children: ConnectedRectangular[] = [],
   connections: Connection[] = [],
+  layout: Layout | null = null,
 ): StubDiagram {
   const temps: Temporary[] = [];
   const self = {
@@ -86,7 +98,7 @@ export function stubDiagram(
       self._temps.push(t);
     },
     getTraversalRule: (_d: Direction) => BorderTraversal.ALWAYS,
-    getLayout: () => null,
+    getLayout: () => layout,
     getGridColumns: () => 0,
     getGridRows: () => 0,
     deepContains: (d: DiagramElement) =>

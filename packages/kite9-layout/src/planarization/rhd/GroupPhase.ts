@@ -302,21 +302,47 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     return null;
   }
 
+  /** Real nested contents, ignoring the "parent is a grid" corner shortcut. */
+  private hasOwnLayoutContents(de: Rectangular): boolean {
+    for (const child of de.getContents()) {
+      if (isConnectedRectangular(child) || this.hasNestedConnections(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private populateGridContentsLeafGroups(ord: Rectangular): number {
     let created = 0;
-    // need to iterate in 2d
-    const grid = gridContentsFromPositions(ord, this.ef);
+    const grid = gridContentsFromPositions(ord);
+    if (grid.length === 0 || grid[0]!.length === 0) return created;
+
     const gridGroups = new Map<string, LeafGroup>();
     const key = (x: number, y: number): string => `${x},${y}`;
+    const seen = new Set<DiagramElement>();
 
-    // create unconnected groups
+    for (const row of grid) {
+      for (const de of row) {
+        if (de == null || seen.has(de) || !isRectangular(de)) continue;
+        seen.add(de);
+        if (this.hasOwnLayoutContents(de)) {
+          created += this.populateLeafGroups(de);
+        }
+      }
+    }
+
     for (let y = 0; y < grid.length; y++) {
-      for (let x = 0; x < grid[0]!.length; x++) {
-        const de = grid[y]![x]! as ConnectedRectangular;
-        created += this.populateLeafGroups(de);
-        const gln = new ConnectedGroupLinkNode(ord, `-grid-(${x}, ${y})`, [x, y]);
-        de.addTemporaryContent(gln);
-        const ggGrid = this.createLeafGroup(gln, de);
+      for (let x = 0; x < (grid[0]?.length ?? 0); x++) {
+        const de = grid[y]![x];
+        const parent: Rectangular = de != null && isRectangular(de) ? de : ord;
+        const gln = new ConnectedGroupLinkNode(
+          parent,
+          `-grid-(${x}, ${y})`,
+          [x, y],
+          de == null,
+        );
+        parent.addTemporaryContent(gln);
+        const ggGrid = this.createLeafGroup(gln, parent);
         created++;
         gridGroups.set(key(x, y), ggGrid);
       }
@@ -421,6 +447,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         `Diagram Element ${ord} appears multiple times in the diagram definition`,
       );
     }
+    this.done.add(ord);
 
     const leaf = this.needsSelfLeafGroups(ord);
     let created = 0;

@@ -107,6 +107,47 @@ describe("sizeLayout", () => {
       h: 41,
     });
   });
+
+  it("keeps a grid item spanning the cells it occupies", () => {
+    const item = (id: string): DiagramElement =>
+      ({
+        getID: () => id,
+        getContents: () => [],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: { width: "40px", height: "40px" } },
+      }) as unknown as DiagramElement;
+    const positioned: LayoutData = {
+      grid: { contentCols: 3, contentRows: 3 },
+      placements: [
+        { id: "a", col: 1, row: 1, colEnd: 2 },
+        { id: "b", col: 3, row: 1, rowEnd: 2 },
+        { id: "c", col: 1, row: 2, rowEnd: 3 },
+        { id: "d", col: 2, row: 3 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getLayout: () => Layout.GRID,
+        getContents: () => ["a", "b", "c", "d"].map(item),
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 40, h: 40 }) },
+    );
+
+    expect(sized.grid).toEqual({ contentCols: 3, contentRows: 3 });
+    expect(sized.placements).toEqual([
+      { id: "a", col: 1, row: 1, colEnd: 2 },
+      { id: "b", col: 3, row: 1, rowEnd: 2 },
+      { id: "c", col: 1, row: 2, rowEnd: 3 },
+      { id: "d", col: 2, row: 3 },
+    ]);
+  });
 });
 
 function glyphBox(id: string, w: string, h: string): DiagramElement {

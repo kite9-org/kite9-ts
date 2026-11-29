@@ -6,14 +6,11 @@
 import {
   DiagramElementType,
   Dimension,
-  gridContainerPosition,
-  type ConnectedRectangular,
   type DiagramElement,
   type GridContainerPosition,
   type IntegerRange,
   type Rectangular,
 } from "@kite9/model";
-import type { DiagramElementFactory } from "../../common/elements/factory/DiagramElementFactory.js";
 import { BasicIntegerRange } from "../../common/range/BasicIntegerRange.js";
 import { notSet } from "../../common/range/IntegerRange.js";
 
@@ -129,45 +126,13 @@ function removeDuplicatesAndEmptyCols(
   return width;
 }
 
-function fillInTheBlanks(
-  contents: Cells,
-  ord: Rectangular,
-  xs: number[],
-  ys: number[],
-  factory: DiagramElementFactory<unknown>,
-): void {
-  for (const y of ys) {
-    for (const x of xs) {
-      let xMap = contents.get(y);
-      if (!xMap) {
-        xMap = new Map();
-        contents.set(y, xMap);
-      }
-
-      if (!xMap.has(x)) {
-        const toPlace = factory.createTemporaryConnected(
-          ord as ConnectedRectangular,
-          `${x}-${y}`,
-        );
-        toPlace.setContainerPosition(
-          gridContainerPosition(x, x),
-          gridContainerPosition(y, y),
-        );
-        ord.addTemporaryContent(toPlace);
-        xMap.set(x, toPlace);
-      }
-    }
-  }
-}
-
 /**
- * Dense `[row][col]` matrix of connected rectangulars for a CSS-grid
- * container. Empty cells get temporary connected fillers.
+ * Dense `[row][col]` matrix for a CSS-grid container.
+ * Occupied cells repeat the real child across its span. Empty cells are null.
  */
 export function gridContentsFromPositions(
   gridContainer: Rectangular,
-  factory: DiagramElementFactory<unknown>,
-): DiagramElement[][] {
+): (DiagramElement | null)[][] {
   const overlaps: DiagramElement[] = [];
   const out: Cells = new Map();
   const xOrdinals = new Set<number>();
@@ -230,7 +195,6 @@ export function gridContentsFromPositions(
 
   const yOrder = sorted(yOrdinals);
   const xOrder = sorted(xOrdinals);
-  fillInTheBlanks(out, gridContainer, xOrder, yOrder, factory);
 
-  return yOrder.map((y) => xOrder.map((x) => out.get(y)!.get(x)!));
+  return yOrder.map((y) => xOrder.map((x) => out.get(y)?.get(x) ?? null));
 }

@@ -383,12 +383,18 @@ export function sizeLayout(
   function tileBlocks(items: { de: Rectangular; block: Block }[]): Block {
     const spanOf = (de: Rectangular) =>
       rhdOf(de.getID()) ?? { id: de.getID(), col: 1, row: 1 };
-    const cols = [...new Set(items.map((it) => spanOf(it.de).col))].sort(
-      (a, b) => a - b,
-    );
-    const rows = [...new Set(items.map((it) => spanOf(it.de).row))].sort(
-      (a, b) => a - b,
-    );
+    const covered = (from: number, to: number | undefined): number[] => {
+      const end = to ?? from;
+      const out: number[] = [];
+      for (let i = from; i <= end; i++) out.push(i);
+      return out;
+    };
+    const cols = [
+      ...new Set(items.flatMap((it) => covered(spanOf(it.de).col, spanOf(it.de).colEnd))),
+    ].sort((a, b) => a - b);
+    const rows = [
+      ...new Set(items.flatMap((it) => covered(spanOf(it.de).row, spanOf(it.de).rowEnd))),
+    ].sort((a, b) => a - b);
     const colIndex = new Map(cols.map((c, i) => [c, i]));
     const rowIndex = new Map(rows.map((r, i) => [r, i]));
     const colSplit = Array.from({ length: cols.length }, () => 1);
@@ -423,9 +429,20 @@ export function sizeLayout(
     const placements: Record<string, Cell> = {};
     for (const it of items) {
       const s = spanOf(it.de);
-      const c0 = colStart[colIndex.get(s.col) ?? 0] ?? 0;
-      const r0 = rowStart[rowIndex.get(s.row) ?? 0] ?? 0;
+      const cIndex = colIndex.get(s.col) ?? 0;
+      const rIndex = rowIndex.get(s.row) ?? 0;
+      const cEndIndex = colIndex.get(s.colEnd ?? s.col) ?? cIndex;
+      const rEndIndex = rowIndex.get(s.rowEnd ?? s.row) ?? rIndex;
+      const c0 = colStart[cIndex] ?? 0;
+      const r0 = rowStart[rIndex] ?? 0;
       Object.assign(placements, offsetPlacements(it.block.placements, c0, r0));
+      const self = placements[it.de.getID()];
+      if (self) {
+        const endCol = (colStart[cEndIndex] ?? 0) + (colSplit[cEndIndex] ?? 1);
+        const endRow = (rowStart[rEndIndex] ?? 0) + (rowSplit[rEndIndex] ?? 1);
+        if (endCol > self.col) self.colEnd = Math.max(self.colEnd ?? self.col, endCol);
+        if (endRow > self.row) self.rowEnd = Math.max(self.rowEnd ?? self.row, endRow);
+      }
       mergeTrackSizes(colSizes, it.block.colSizes, c0);
       mergeTrackSizes(rowSizes, it.block.rowSizes, r0);
     }
