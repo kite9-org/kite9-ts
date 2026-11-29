@@ -1,4 +1,4 @@
-import { ConnectionsSeparation, DiagramElementType, PLACEMENT_NONE } from "@kite9/model";
+import { DiagramElementType, PLACEMENT_NONE } from "@kite9/model";
 import type {
   Connected,
   Connection,
@@ -11,7 +11,7 @@ import type {
 } from "@kite9/model";
 import { AbstractDiagramElement } from "../../../common/elements/factory/AbstractDiagramElement.js";
 import { RectangleRenderingInformationImpl } from "../../../common/elements/RectangleRenderingInformationImpl.js";
-import { isAlignedRectangular, isConnected } from "../../../common/elements/TypeGuards.js";
+import { isAlignedRectangular } from "../../../common/elements/TypeGuards.js";
 import type { GroupLinkNode } from "./GroupLinkNode.js";
 
 /**
@@ -70,14 +70,6 @@ export class ConnectedGroupLinkNode
 
   isConnectedDirectlyTo(c: Connected): boolean {
     return this.links.some((link) => link.meets(c));
-  }
-
-  getConnectionsSeparationApproach(): ConnectionsSeparation {
-    if (isConnected(this.c)) {
-      return this.c.getConnectionsSeparationApproach();
-    } else {
-      return ConnectionsSeparation.SAME_SIDE;
-    }
   }
 
   toString(): string {

@@ -1,6 +1,5 @@
 import type { DiagramElement, Direction, Rectangular } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../../../common/elements/grid/GridPositioner.js";
 import { GroupPhase } from "../../GroupPhase.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { GroupingStrategy } from "../GroupingStrategy.js";
@@ -26,10 +25,9 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
     top: DiagramElement,
     elements: number,
     ch: ContradictionHandler,
-    gp: GridPositioner,
     ef: DiagramElementFactory<unknown>,
   ) {
-    super(top, elements, ch, gp, ef);
+    super(top, elements, ch, ef);
   }
 
   abstract group(): GroupResult;

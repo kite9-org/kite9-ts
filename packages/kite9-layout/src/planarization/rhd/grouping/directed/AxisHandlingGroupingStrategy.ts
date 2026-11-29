@@ -1,6 +1,5 @@
 import { Layout, reverseDirection, type DiagramElement, type Rectangular } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../../../common/elements/grid/GridPositioner.js";
 import { isConnectedRectangular } from "../../../../common/elements/TypeGuards.js";
 import { LogicException } from "../../../../logging/LogicException.js";
 import { GroupPhase } from "../../GroupPhase.js";
@@ -34,11 +33,10 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     top: DiagramElement,
     elements: number,
     ch: ContradictionHandler,
-    gp: GridPositioner,
     ef: DiagramElementFactory<unknown>,
     readonly ms: DirectedMergeState,
   ) {
-    super(top, elements, ch, gp, ef);
+    super(top, elements, ch, ef);
     if (!this.log.go()) {
       AxisHandlingGroupingStrategy.LAST_MERGE_DEBUG = "";
     } else {

@@ -9,7 +9,6 @@ import type {
   Port,
   Rectangular,
 } from "@kite9/model";
-import { GridPositionerImpl } from "../../../common/elements/grid/GridPositionerImpl.js";
 import {
   isConnected,
   isConnection,
@@ -21,6 +20,7 @@ import type { Logable } from "../../../logging/Logable.js";
 import { LogicException } from "../../../logging/LogicException.js";
 import { Tools } from "../../Tools.js";
 import { GroupPhase } from "../GroupPhase.js";
+import { getXOccupies, getYOccupies } from "../grid-contents.js";
 import type { ContradictionHandler } from "./ContradictionHandler.js";
 import type { LinkDetail } from "./LinkManager.js";
 
@@ -294,8 +294,8 @@ export class BasicContradictionHandler implements Logable, ContradictionHandler 
     fromC: ConnectedRectangular | null,
     toC: ConnectedRectangular | null,
   ): void {
-    const x = GridPositionerImpl.getXOccupies;
-    const y = GridPositionerImpl.getYOccupies;
+    const x = getXOccupies;
+    const y = getYOccupies;
     // do special grid checking
     switch (drawDirection) {
       case Direction.LEFT:

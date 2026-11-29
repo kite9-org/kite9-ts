@@ -9,7 +9,8 @@ import {
   testDiagram,
   type LayoutChecks,
 } from "@kite9/test-template/functional/layout-checks.ts";
-import { arrangeGrid, DomElementSizer } from "../../src/index.js";
+import { DomElementSizer } from "@kite9/size";
+import { arrangeGrid } from "../../src/index.js";
 
 declare global {
   interface Window {

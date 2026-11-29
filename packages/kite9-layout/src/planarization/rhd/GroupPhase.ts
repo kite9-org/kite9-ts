@@ -18,7 +18,6 @@ import type {
   Rectangular,
 } from "@kite9/model";
 import type { DiagramElementFactory } from "../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../common/elements/grid/GridPositioner.js";
 import {
   isConnected,
   isConnectedRectangular,
@@ -30,6 +29,7 @@ import { kite9Log, type Kite9Log } from "../../logging/Kite9Log.js";
 import type { Logable } from "../../logging/Logable.js";
 import { LogicException } from "../../logging/LogicException.js";
 import type { GroupBuilder } from "./GroupBuilder.js";
+import { gridContentsFromPositions } from "./grid-contents.js";
 import { ConnectedGroupLinkNode } from "./grouping/ConnectedGroupLinkNode.js";
 import type { GroupLinkNode } from "./grouping/GroupLinkNode.js";
 import type { CompoundGroup } from "./grouping/basic/group/CompoundGroup.js";
@@ -132,7 +132,6 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     readonly top: DiagramElement,
     readonly elements: number,
     readonly ch: ContradictionHandler,
-    readonly gp: GridPositioner,
     public ef: DiagramElementFactory<unknown>,
   ) {}
 
@@ -284,7 +283,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
   private populateGridContentsLeafGroups(ord: Rectangular): number {
     let created = 0;
     // need to iterate in 2d
-    const grid = this.gp.placeOnGrid(ord);
+    const grid = gridContentsFromPositions(ord, this.ef);
     const gridGroups = new Map<string, LeafGroup>();
     const key = (x: number, y: number): string => `${x},${y}`;
 

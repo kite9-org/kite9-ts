@@ -1,13 +1,6 @@
-/** Layout pipeline: RHD grouping → placement → compaction → LayoutData. */
+/** RHD planarization entry: grouping + directional placement (no compaction). */
 
-import type { Diagram, LayoutData } from "@kite9/model";
-import { GridPositionerImpl } from "./common/elements/grid/GridPositionerImpl.js";
-import type { Compaction } from "./compaction/Compaction.js";
-import {
-  CompactionImpl,
-  PluggableCompactor,
-  createDefaultCompactionSteps,
-} from "./compaction/index.js";
+import type { Diagram } from "@kite9/model";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
 import { Kite9LogFactory } from "./logging/Kite9Log.js";
 import { LogicException } from "./logging/LogicException.js";
@@ -21,14 +14,10 @@ import {
   Util,
   type GroupResult,
 } from "./planarization/index.js";
-import { DomElementSizer, type ElementSizer } from "./sizer.js";
-import { toLayoutData } from "./to-layout-data.js";
 
 export type LayoutResult = {
-  layout: LayoutData;
   grouping: GroupResult;
   routable: PositionRoutableHandler2D;
-  compaction: Compaction;
 };
 
 let logFactoryReady = false;
@@ -40,24 +29,19 @@ function ensureLogFactory(): void {
 }
 
 /**
- * Run the full layout pipeline on an already-built model diagram.
- * Leaf sizes / gaps come from {@link ElementSizer} (default: DOM measure).
+ * Run RHD grouping and directional placement on an already-built model diagram.
+ * Absolute paint layout is `@kite9/grid` + `@kite9/routes`; measuring is `@kite9/size`.
  */
-export function layout(
-  diagram: Diagram,
-  sizer: ElementSizer = new DomElementSizer(),
-): LayoutResult {
+export function layout(diagram: Diagram): LayoutResult {
   ensureLogFactory();
 
   const ef = new LayoutDiagramElementFactory();
-  const gp = new GridPositionerImpl(ef);
   const elements = Util.countConnectedElements(diagram);
   const ch = new BasicContradictionHandler();
   const strategy = new GeneratorBasedGroupingStrategyImpl(
     diagram,
     elements,
     ch,
-    gp,
     ef,
   );
   strategy.buildInitialGroups();
@@ -77,14 +61,5 @@ export function layout(
     new MostNetworkedFirstLayoutQueue(groups[0]!.groupNumber),
   );
 
-  const compaction = new CompactionImpl(diagram);
-  const steps = createDefaultCompactionSteps(sizer, routable, gp);
-  new PluggableCompactor(steps).compactDiagram(diagram, grouping, compaction);
-
-  return {
-    layout: toLayoutData(diagram),
-    grouping,
-    routable,
-    compaction,
-  };
+  return { grouping, routable };
 }

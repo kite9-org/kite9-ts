@@ -82,6 +82,6 @@ export type GridLayout = {
 export type LayoutData = {
   grid: GridLayout;
   placements: LayoutPlacement[];
-  /** Omitted by grid-only placers (`@kite9/grid`); always set by `@kite9/layout`. */
+  /** Omitted by grid-only placers (`@kite9/layout`); set by `@kite9/routes`. */
   routes?: Record<string, RouteLayout>;
 };

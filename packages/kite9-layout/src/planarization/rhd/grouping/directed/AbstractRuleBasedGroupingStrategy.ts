@@ -1,6 +1,5 @@
 import { Direction, type DiagramElement } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../../../common/elements/grid/GridPositioner.js";
 import { LogicException } from "../../../../logging/LogicException.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import { AbstractGroupingStrategy } from "../basic/AbstractGroupingStrategy.js";
@@ -56,10 +55,9 @@ export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGrouping
     top: DiagramElement,
     elements: number,
     ch: ContradictionHandler,
-    gp: GridPositioner,
     ef: DiagramElementFactory<unknown>,
   ) {
-    super(top, elements, ch, gp, ef);
+    super(top, elements, ch, ef);
   }
 
   override canGroupsMerge(

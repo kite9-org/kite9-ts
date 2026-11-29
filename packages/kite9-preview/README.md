@@ -19,6 +19,14 @@ Opens **http://127.0.0.1:5174/preview/index.html**.
 
 When `<kite9-diagram mode="edit">`, `bootScene` applies the local `editablePack` (selectable, actionable, styleable, resizable). Click a selected element for the context menu; **Styles → Margins** opens overlay sizing.
 
-### Functional test results
+### Functional tests
 
-Same server — open **http://127.0.0.1:5174/results/** (or `pnpm --filter @kite9/preview test:results` to open that path). Accept baselines from the Display / Grid / Routes tabs when actual differs from expected.
+Display / layout / thorough / performance suites (formerly under `@kite9/layout`) run here with the `@kite9/grid` + `@kite9/routes` paint pipeline:
+
+```bash
+pnpm --filter @kite9/preview test:functional   # display + layout (CI)
+pnpm --filter @kite9/preview test:thorough     # local
+pnpm --filter @kite9/preview test:results      # /results/ UI + Accept
+```
+
+Artifacts: `outputs/{kind}/{suite}/{name}/`. Accept baselines from the Display / Layout / Grid / Routes tabs when actual differs from expected.

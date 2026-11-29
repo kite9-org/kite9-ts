@@ -3,6 +3,7 @@ export {
   DEFAULT_GUTTER,
   DEFAULT_MIN,
 } from "./arrange-grid.js";
+export type { Layout } from "@kite9/layout";
 export {
   DomElementSizer,
   authoredCssMins,
@@ -10,4 +11,4 @@ export {
   type ElementSizer,
   type MeasuredSize,
   type DomElementSizerOptions,
-} from "./sizer.js";
+} from "@kite9/size";

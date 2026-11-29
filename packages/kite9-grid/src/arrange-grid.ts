@@ -19,11 +19,12 @@ import {
   type Rectangular,
   type SizedRectangular,
 } from "@kite9/model";
+import type { Layout as LayoutFn } from "@kite9/layout";
 import {
   authoredCssMins,
   authoredCssSize,
   type ElementSizer,
-} from "./sizer.js";
+} from "@kite9/size";
 
 /** No pad/gutter tracks — spacing is CSS margin on placements. */
 export const DEFAULT_GUTTER = 0;
@@ -655,11 +656,12 @@ function buildPhysicalGrid(
 /**
  * Arrange `diagram` with directional / CSS-grid layouts into flattened
  * {@link LayoutData}. Does not set `routes`.
+ * Same contract as `@kite9/layout`'s RHD `Layout` type.
  */
-export function arrangeGrid(
+export const arrangeGrid: LayoutFn = (
   diagram: Diagram,
   sizer: ElementSizer,
-): LayoutData {
+): LayoutData => {
   const rootLayout = diagram.getLayout();
   let block: Block;
 
@@ -737,7 +739,7 @@ export function arrangeGrid(
   if (mins?.h != null) grid.minHeight = mins.h;
 
   return { grid, placements };
-}
+};
 
 /** Grow track sizes so their sum equals `target` (extra split across tracks). */
 function distributeExtra(sizes: number[], target: number): void {

@@ -28,9 +28,12 @@ const previewRoot = path.resolve(
   "..",
 );
 const packages = path.resolve(previewRoot, "..");
-const layoutPkg = path.resolve(packages, "kite9-layout");
-const layoutOutputsRoot = path.join(layoutPkg, "outputs");
-const layoutExpectedRoot = path.join(layoutPkg, "test/functional/expected");
+/** Display/layout/thorough/performance suites are hosted by preview (grid+routes boot). */
+const layoutOutputsRoot = path.join(previewRoot, "outputs");
+const layoutExpectedRoot = path.join(
+  previewRoot,
+  "test/functional/expected",
+);
 const gridPkg = path.resolve(packages, "kite9-grid");
 const gridOutputsRoot = path.join(gridPkg, "outputs");
 const gridExpectedRoot = path.join(gridPkg, "test/functional/expected");

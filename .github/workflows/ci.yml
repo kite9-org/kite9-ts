@@ -40,8 +40,8 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Layout functional (display + layout)
-        run: pnpm --filter @kite9/layout test:functional
+      - name: Preview functional (display + layout)
+        run: pnpm --filter @kite9/preview test:functional
 
       - name: Behaviour Playwright
         run: pnpm --filter @kite9/ui-behaviours test:e2e

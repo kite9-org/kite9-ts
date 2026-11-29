@@ -9,6 +9,8 @@
   "references": [
     { "path": "../kite9-model" },
     { "path": "../kite9-css" },
+    { "path": "../kite9-layout" },
+    { "path": "../kite9-size" },
     { "path": "../kite9-templating" }
   ]
 }

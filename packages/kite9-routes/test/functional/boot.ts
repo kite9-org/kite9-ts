@@ -10,7 +10,8 @@ import {
   testDiagram,
   type LayoutChecks,
 } from "@kite9/test-template/functional/layout-checks.ts";
-import { arrangeGrid, DomElementSizer } from "@kite9/grid";
+import { arrangeGrid } from "@kite9/grid";
+import { DomElementSizer } from "@kite9/size";
 import { isHorizontalDirection } from "@kite9/model";
 import { hubAnchorPoint } from "@kite9/ui";
 import { routeConnectionsWithGraph } from "../../src/index.js";

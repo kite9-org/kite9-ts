@@ -24,6 +24,7 @@
     "@kite9/css": "workspace:*",
     "@kite9/grid": "workspace:*",
     "@kite9/model": "workspace:*",
+    "@kite9/size": "workspace:*",
     "@kite9/templating": "workspace:*"
   },
   "devDependencies": {

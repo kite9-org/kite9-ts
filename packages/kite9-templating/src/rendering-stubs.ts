@@ -76,7 +76,6 @@ export function createRouteRI(): RouteRenderingInformation {
   const hops: boolean[] = [];
   return {
     // Match Java AbstractRenderingInformationImpl (default true).
-    // ConnectionPositionCompactionStep skips non-rendered connections.
     rendered: true,
     size: null,
     position: null,

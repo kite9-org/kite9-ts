@@ -69,9 +69,15 @@ importers:
       '@kite9/css':
         specifier: workspace:*
         version: link:../kite9-css
+      '@kite9/layout':
+        specifier: workspace:*
+        version: link:../kite9-layout
       '@kite9/model':
         specifier: workspace:*
         version: link:../kite9-model
+      '@kite9/size':
+        specifier: workspace:*
+        version: link:../kite9-size
       '@kite9/templating':
         specifier: workspace:*
         version: link:../kite9-templating
@@ -112,40 +118,19 @@ importers:
       '@kite9/model':
         specifier: workspace:*
         version: link:../kite9-model
+      '@kite9/size':
+        specifier: workspace:*
+        version: link:../kite9-size
       '@kite9/ui':
         specifier: workspace:*
         version: link:../kite9-ui
     devDependencies:
-      '@kite9/preview':
-        specifier: workspace:*
-        version: link:../kite9-preview
-      '@kite9/templating':
-        specifier: workspace:*
-        version: link:../kite9-templating
-      '@kite9/test-template':
-        specifier: workspace:*
-        version: link:../kite9-test-template
-      '@playwright/test':
-        specifier: 'catalog:'
-        version: 1.65.1
-      '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.7
       '@vitest/coverage-v8':
         specifier: ^3.0.5
         version: 3.2.7(vitest@3.2.7(@types/node@22.20.7)(happy-dom@17.6.3))
-      happy-dom:
-        specifier: ^17.1.0
-        version: 17.6.3
-      preact:
-        specifier: ^10.25.0
-        version: 10.29.8(preact-render-to-string@6.8.3)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
-      vite:
-        specifier: ^6.0.3
-        version: 6.4.6(@types/node@22.20.7)
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(happy-dom@17.6.3)
@@ -187,12 +172,30 @@ importers:
         specifier: workspace:*
         version: link:../kite9-ui-behaviours
     devDependencies:
+      '@kite9/grid':
+        specifier: workspace:*
+        version: link:../kite9-grid
+      '@kite9/routes':
+        specifier: workspace:*
+        version: link:../kite9-routes
+      '@kite9/size':
+        specifier: workspace:*
+        version: link:../kite9-size
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.65.1
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.7
       '@vitest/coverage-v8':
         specifier: ^3.0.5
         version: 3.2.7(vitest@3.2.7(@types/node@22.20.7)(happy-dom@17.6.3))
       happy-dom:
         specifier: ^17.1.0
         version: 17.6.3
+      preact:
+        specifier: ^10.25.0
+        version: 10.29.8(preact-render-to-string@6.8.3)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -214,6 +217,9 @@ importers:
       '@kite9/model':
         specifier: workspace:*
         version: link:../kite9-model
+      '@kite9/size':
+        specifier: workspace:*
+        version: link:../kite9-size
       '@kite9/templating':
         specifier: workspace:*
         version: link:../kite9-templating
@@ -245,6 +251,19 @@ importers:
       vite:
         specifier: ^6.0.3
         version: 6.4.6(@types/node@22.20.7)
+      vitest:
+        specifier: ^3.0.5
+        version: 3.2.7(@types/node@22.20.7)(happy-dom@17.6.3)
+
+  packages/kite9-size:
+    dependencies:
+      '@kite9/model':
+        specifier: workspace:*
+        version: link:../kite9-model
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
       vitest:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.7)(happy-dom@17.6.3)
@@ -345,9 +364,6 @@ importers:
         specifier: workspace:*
         version: link:../kite9-ui
     devDependencies:
-      '@kite9/preview':
-        specifier: workspace:*
-        version: link:../kite9-preview
       '@kite9/templating':
         specifier: workspace:*
         version: link:../kite9-templating

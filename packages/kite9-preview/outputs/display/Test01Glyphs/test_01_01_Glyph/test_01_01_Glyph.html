@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>test_01_01_Glyph</title><style>body {
+  margin: 1.25rem;
+  font-family: system-ui, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+a.back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: #1d4ed8;
+  font-size: 0.9rem;
+}
+.actions {
+  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.accept-next {
+  appearance: none;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.accept-next:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #64748b;
+}
+.accept-next:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.accept-done {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.accept-status {
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.panel {
+  min-width: 0;
+}
+.panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.panel.expected h2 {
+  color: #1d4ed8;
+}
+.mount {
+  display: inline-block;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+.expected-missing {
+  color: #64748b;
+  font-size: 0.9rem;
+  padding: 0.75rem 0;
+}
+</style></head><body><a class="back" href="/results/?kind=display">← all results</a><h1>test_01_01_Glyph</h1><div class="compare"><section class="panel actual"><h2>Actual</h2><div class="mount" id="mount-actual"><kite9-diagram id="The Diagram"><kite9-glyph id="g1" label="Rob's Glyph"></kite9-glyph></kite9-diagram></div></section><section class="panel expected" id="expected-panel"><h2>Expected</h2><div class="mount" id="mount-expected"><kite9-diagram id="The Diagram"><kite9-glyph id="g1" label="Rob's Glyph"></kite9-glyph></kite9-diagram></div><p class="expected-missing" id="expected-missing" hidden>No expected baseline yet.</p></section></div><script type="module">
+import actualLayout from "./test_01_01_Glyph-layout.json";
+import { bootCompareView } from "@kite9/test-template/functional/view-boot.ts";
+await bootCompareView(actualLayout, {"expectedUrl":"/expected/display/test_01_01_Glyph","resultsUrl":"/results/?kind=display"});
+</script></body></html>
