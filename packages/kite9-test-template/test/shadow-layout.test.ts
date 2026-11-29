@@ -65,7 +65,7 @@ describe("HTML + grid → shadow layout", () => {
     const objects = root.shadowRoot!.querySelector(".objects-layer") as HTMLElement;
     expect(objects.style.display).toBe("grid");
     expect(objects.style.gridTemplateColumns.split(" ").length).toBe(
-      grid.grid.colSizes.length,
+      grid.sizing!.grid.colSizes.length,
     );
 
     // Routes on the links SVG overlay; light-DOM links hidden

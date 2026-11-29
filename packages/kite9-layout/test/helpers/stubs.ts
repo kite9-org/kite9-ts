@@ -15,14 +15,6 @@ import type {
   RouteRenderingInformation,
   Temporary,
 } from "@kite9/model";
-import type { ElementSizer } from "@kite9/size";
-
-export const FIXED_SIZE = { w: 40, h: 40 } as const;
-
-export const fixedSizer: ElementSizer = {
-  measure: () => ({ ...FIXED_SIZE }),
-};
-
 type StubConnected = ConnectedRectangular & {
   _links: Connection[];
   _temps: Temporary[];

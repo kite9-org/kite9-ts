@@ -1,7 +1,8 @@
 /** Insert used routing lanes into the grid and remap placements / routes. */
 
 import {
-  type GridLayout,
+  type BoxInsets,
+  type GridSize,
   type GridVertex,
   type LayoutData,
   type LayoutPlacement,
@@ -154,7 +155,8 @@ export function inflateLayout(
   const layout: LayoutData = JSON.parse(
     JSON.stringify(graph.layout),
   ) as LayoutData;
-  const grid = layout.grid;
+  const grid = layout.sizing?.grid;
+  if (!grid) throw new Error("inflateLayout requires LayoutData.sizing");
 
   const usedV = new Map<number, number>(); // after → lane px
   const usedH = new Map<number, number>();
@@ -183,7 +185,7 @@ export function inflateLayout(
   for (const [after, px] of vInserts) {
     grid.colSizes.splice(after, 0, px);
     grid.contentColSizes.splice(after, 0, px);
-    grid.contentCols += 1;
+    layout.grid.contentCols += 1;
     bumpPlacementsAfterInsert(layout.placements, "col", after, 1);
   }
 
@@ -191,7 +193,7 @@ export function inflateLayout(
   for (const [after, px] of hInserts) {
     grid.rowSizes.splice(after, 0, px);
     grid.contentRowSizes.splice(after, 0, px);
-    grid.contentRows += 1;
+    layout.grid.contentRows += 1;
     bumpPlacementsAfterInsert(layout.placements, "row", after, 1);
   }
 
@@ -285,7 +287,9 @@ function clearanceForSeam(
     const c1 = r.colEnd ?? r.col;
     const r0 = r.row;
     const r1 = r.rowEnd ?? r.row;
-    const m = r.margin;
+    const m: BoxInsets | undefined = graph.layout.sizing?.elements.find(
+      (e) => e.id === r.id,
+    )?.margin;
     if (axis === "v") {
       if (c1 === after) facing = Math.max(facing, m?.right ?? 0);
       if (c0 - 1 === after) facing = Math.max(facing, m?.left ?? 0);
@@ -309,7 +313,7 @@ function buildSeamRemap(
   originalRows: number,
   usedV: Map<number, number>,
   usedH: Map<number, number>,
-  inflated: GridLayout,
+  inflated: GridSize,
 ): SeamRemap {
   const vSorted = [...usedV.keys()].sort((a, b) => a - b);
   const hSorted = [...usedH.keys()].sort((a, b) => a - b);
@@ -359,5 +363,3 @@ function buildSeamRemap(
 
   return { vEdge, hEdge, vPx, hPx };
 }
-
-export type { GridLayout };

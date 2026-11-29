@@ -1,10 +1,10 @@
 /**
  * Chromium boot for preview-hosted functional suites
  * (display / layout / grid / routes / thorough / performance).
- * Pipeline: layoutRhd / LayoutData → routeConnections → applyLayout.
+ * Pipeline: layoutRhd → sizeLayout → routeConnections → applyLayout.
  */
 
-import { applyLayout, createDiagram } from "@kite9/templating";
+import { applyLayout, createDiagram, sizeLayout } from "@kite9/templating";
 import { testTemplatePack } from "@kite9/test-template";
 import { drawTrackGraphPng } from "@kite9/test-template/functional/draw-compaction.ts";
 import type { FunctionalLayoutRun } from "@kite9/test-template/functional/functional-layout-run.ts";
@@ -62,7 +62,7 @@ window.__runFunctionalLayout = (
   const sizer = new DomElementSizer();
   const rhd = layoutRhd(diagram);
   const positionsPngBase64 = drawPositionsPng(rhd.grouping, rhd.routable);
-  const placed = rhdToLayoutData(rhd, sizer);
+  const placed = sizeLayout(diagram, rhdToLayoutData(rhd, diagram), sizer);
   const { layout, graph, remap } = routeConnectionsWithGraph(diagram, placed);
   // applyLayout may rewrite paint routes onto a LayoutData sink — clone so
   // artifacts keep GridVertex `route` / startId / endId.
@@ -87,7 +87,9 @@ window.__runFunctionalLayout = (
   const hubPts = new Map<string, { x: number; y: number }>();
   for (const hub of graph.hubs) {
     const pt =
-      hubAnchorPoint(layout.grid, placementMap, hub.id) ?? {
+      hubAnchorPoint(layout.sizing!.grid, placementMap, hub.id, (hostId) =>
+        layout.sizing?.elements.find((e) => e.id === hostId)?.margin,
+      ) ?? {
         x: hub.x,
         y: hub.y,
       };

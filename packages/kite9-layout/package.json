@@ -26,7 +26,6 @@
   "dependencies": {
     "@kite9/css": "workspace:*",
     "@kite9/model": "workspace:*",
-    "@kite9/size": "workspace:*",
     "@kite9/ui": "workspace:*"
   },
   "devDependencies": {

@@ -5,7 +5,8 @@ import {
   Direction,
   type Diagram,
   type DiagramElement,
-  type GridLayout,
+  type BoxInsets,
+  type GridSize,
   type LayoutData,
   type LayoutPlacement,
   type Rectangular,
@@ -122,8 +123,18 @@ function edgeCoords(sizes: readonly number[]): number[] {
 }
 
 /** Pixel rect of a content cell span (1-based). */
+function sizeGrid(layout: LayoutData): GridSize {
+  const grid = layout.sizing?.grid;
+  if (!grid) throw new Error("routing requires LayoutData.sizing");
+  return grid;
+}
+
+function marginFor(layout: LayoutData, id: string): BoxInsets | undefined {
+  return layout.sizing?.elements.find((e) => e.id === id)?.margin;
+}
+
 export function cellPixelRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: { col: number; row: number; colEnd?: number; rowEnd?: number },
 ): { x: number; y: number; w: number; h: number } {
   const xs = edgeCoords(grid.colSizes);
@@ -260,8 +271,8 @@ export function buildTrackGraph(
     }
   }
 
-  const xs = edgeCoords(layout.grid.colSizes);
-  const ys = edgeCoords(layout.grid.rowSizes);
+  const xs = edgeCoords(sizeGrid(layout).colSizes);
+  const ys = edgeCoords(sizeGrid(layout).rowSizes);
 
   const hTracks = tracks.filter((t) => t.axis === "h");
   const vTracks = tracks.filter((t) => t.axis === "v");
@@ -352,11 +363,12 @@ export function hubId(onId: string, edge: Direction): string {
 
 /** Content box (cell inset by margin) in pre-inflate pixels. */
 function contentBoxPx(
-  grid: GridLayout,
+  grid: GridSize,
   rect: RectangularConnectedLayoutPlacement,
+  margin: BoxInsets | undefined,
 ): { x: number; y: number; w: number; h: number } {
   const full = cellPixelRect(grid, rect);
-  const m = rect.margin;
+  const m = margin;
   const left = Math.max(0, m?.left ?? 0);
   const right = Math.max(0, m?.right ?? 0);
   const top = Math.max(0, m?.top ?? 0);
@@ -404,10 +416,10 @@ export function createHub(
   const c1 = rect.colEnd ?? rect.col;
   const r0 = rect.row;
   const r1 = rect.rowEnd ?? rect.row;
-  const grid = graph.layout.grid;
+  const grid = sizeGrid(graph.layout);
   const xs = edgeCoords(grid.colSizes);
   const ys = edgeCoords(grid.rowSizes);
-  const box = contentBoxPx(grid, rect);
+  const box = contentBoxPx(grid, rect, marginFor(graph.layout, rect.id));
   const hubPt = hubPointOnBox(box, edge, along);
   const hubIdent = id ?? hubId(rect.id, edge);
 
@@ -682,8 +694,9 @@ export function propagateStubs(
   tables: TraversalTables,
 ): Map<HubTerminal, Set<string>> {
   const { contentCols, contentRows } = graph.layout.grid;
-  const xs = edgeCoords(graph.layout.grid.colSizes);
-  const ys = edgeCoords(graph.layout.grid.rowSizes);
+  const sized = sizeGrid(graph.layout);
+  const xs = edgeCoords(sized.colSizes);
+  const ys = edgeCoords(sized.rowSizes);
   const cellsByHub = new Map<HubTerminal, Set<string>>();
 
   const mark = (hub: HubTerminal, col: number, row: number) => {

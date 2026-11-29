@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { layout } from "../src/layout.js";
 import type { LayoutData } from "@kite9/model";
 import {
-  fixedSizer,
   stubConnected,
   stubDiagram,
   stubUndirectedConnection,
@@ -22,22 +21,20 @@ function loadExpected(name: string): LayoutData {
 describe("layout (RHD → naive LayoutData)", () => {
   it("empty diagram", () => {
     const diagram = stubDiagram([]);
-    expect(layout(diagram, fixedSizer)).toEqual(loadExpected("empty"));
+    expect(layout(diagram)).toEqual(loadExpected("empty"));
   });
 
   it("single connected rectangular", () => {
     const a = stubConnected("a");
     const diagram = stubDiagram([a]);
-    expect(layout(diagram, fixedSizer)).toEqual(loadExpected("single"));
+    expect(layout(diagram)).toEqual(loadExpected("single"));
   });
 
   it("two unconnected rectangulars", () => {
     const a = stubConnected("a");
     const b = stubConnected("b");
     const diagram = stubDiagram([a, b]);
-    expect(layout(diagram, fixedSizer)).toEqual(
-      loadExpected("two-unconnected"),
-    );
+    expect(layout(diagram)).toEqual(loadExpected("two-unconnected"));
   });
 
   it("two connected rectangulars (undirected)", () => {
@@ -45,8 +42,6 @@ describe("layout (RHD → naive LayoutData)", () => {
     const b = stubConnected("b");
     const link = stubUndirectedConnection("link", a, b);
     const diagram = stubDiagram([a, b], [link]);
-    expect(layout(diagram, fixedSizer)).toEqual(
-      loadExpected("two-connected"),
-    );
+    expect(layout(diagram)).toEqual(loadExpected("two-connected"));
   });
 });

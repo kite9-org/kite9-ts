@@ -4,7 +4,7 @@
  */
 
 import type {
-  GridLayout,
+  GridSize,
   LayoutData,
   LayoutPlacement,
   Point2D,
@@ -71,7 +71,7 @@ function edgeCoords(sizes: readonly number[]): number[] {
 
 /** Full content-cell span (includes margin occupancy). */
 function cellRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: RectangularConnectedLayoutPlacement,
 ): { x: number; y: number; w: number; h: number } {
   const xs = edgeCoords(grid.colSizes);
@@ -92,11 +92,12 @@ function cellRect(
  * in neighbouring lanes are not drawn flush against the glyph fill.
  */
 function contentRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: RectangularConnectedLayoutPlacement,
+  margin?: { top: number; right: number; bottom: number; left: number },
 ): { x: number; y: number; w: number; h: number } {
   const r = cellRect(grid, p);
-  const m = p.margin;
+  const m = margin;
   if (!m) return r;
   const left = Math.max(0, m.left);
   const right = Math.max(0, m.right);
@@ -144,7 +145,8 @@ const TRACK_DASH = [2, 4] as const;
  */
 export function drawTrackGraphPng(input: DrawCompactionInput): string {
   const { layout, tracks = [], intersections = [] } = input;
-  const { grid } = layout;
+  const grid = layout.sizing?.grid;
+  if (!grid) throw new Error("drawTrackGraphPng: layout.sizing is required");
   const scale = 1;
   // Extra pad so outward-nudged outer tracks stay on-canvas.
   const pad = 56;
@@ -166,7 +168,11 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
   // Content cells only (solid). Dotted strokes are reserved for tracks.
   for (const p of layout.placements) {
     if (!isRect(p)) continue;
-    const r = contentRect(grid, p);
+    const r = contentRect(
+      grid,
+      p,
+      layout.sizing?.elements.find((e) => e.id === p.id)?.margin,
+    );
     ctx.setLineDash([]);
     ctx.fillStyle = "rgba(119,119,119,0.18)";
     ctx.fillRect(ox + r.x * scale, oy + r.y * scale, r.w * scale, r.h * scale);
@@ -272,10 +278,17 @@ export function drawTrackGraphPng(input: DrawCompactionInput): string {
   let routeIndex = 0;
   for (const route of Object.values(layout.routes ?? {})) {
     if (!route.route || route.route.length < 1) continue;
+    const marginFor = (hostId: string) =>
+      layout.sizing?.elements.find((e) => e.id === hostId)?.margin;
     const start =
-      hubAnchorPoint(grid, placementMap, route.startId) ?? { x: 0, y: 0 };
+      hubAnchorPoint(grid, placementMap, route.startId, marginFor) ?? {
+        x: 0,
+        y: 0,
+      };
     const end =
-      hubAnchorPoint(grid, placementMap, route.endId) ?? { ...start };
+      hubAnchorPoint(grid, placementMap, route.endId, marginFor) ?? {
+        ...start,
+      };
     const startPl = placementMap[route.startId];
     const endPl = placementMap[route.endId];
     const pts: Point2D[] = resolveRouteToPoints(

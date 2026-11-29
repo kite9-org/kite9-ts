@@ -4,7 +4,6 @@
  */
 
 import type { Diagram, LayoutData } from "@kite9/model";
-import type { ElementSizer } from "@kite9/size";
 import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
 import { Kite9LogFactory } from "./logging/Kite9Log.js";
@@ -72,12 +71,9 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
 }
 
 /**
- * RHD placement → flattened paint {@link LayoutData} (no `routes`).
- * Measuring is `@kite9/size`; routing is `@kite9/routes`.
+ * RHD placement → position {@link LayoutData} (no pixel sizes, no `routes`).
+ * Sizing is `@kite9/templating`; routing is `@kite9/routes`.
  */
-export const layout: Layout = (
-  diagram: Diagram,
-  sizer: ElementSizer,
-): LayoutData => {
-  return rhdToLayoutData(layoutRhd(diagram), sizer);
+export const layout: Layout = (diagram: Diagram): LayoutData => {
+  return rhdToLayoutData(layoutRhd(diagram), diagram);
 };

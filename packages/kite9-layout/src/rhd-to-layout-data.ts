@@ -1,21 +1,13 @@
 /**
- * Naive RHD placement → {@link LayoutData}: quantize unit-square leaf bounds
- * into content grid cells (same relative space the positions PNG scaled).
+ * RHD placement → {@link LayoutData}: quantize unit-square leaf bounds
+ * into content grid cells. Pixel sizes are filled later by templating.
  */
 
-import { Direction } from "@kite9/model";
-import type {
-  BoxInsets,
-  DiagramElement,
-  GridLayout,
-  LayoutData,
-  LayoutPlacement,
-  SizedRectangular,
-} from "@kite9/model";
-import type { ElementSizer } from "@kite9/size";
-import { isConnectedRectangular } from "./common/elements/TypeGuards.js";
+import type { Diagram, DiagramElement, LayoutData, LayoutPlacement } from "@kite9/model";
+import { isConnected, isConnectedRectangular, isRectangular } from "./common/elements/TypeGuards.js";
 import type { LayoutResult } from "./layout.js";
 import { LogicException } from "./logging/LogicException.js";
+import { Tools } from "./planarization/Tools.js";
 import {
   isCompoundGroup,
   isLeafGroup,
@@ -25,39 +17,13 @@ import type { LeafGroup } from "./planarization/rhd/grouping/basic/group/LeafGro
 import { PositionRoutingInfo } from "./planarization/rhd/position/PositionRoutingInfo.js";
 import type { PositionRoutableHandler2D } from "./planarization/rhd/position/PositionRoutableHandler2D.js";
 
-export const DEFAULT_MIN = 40;
-
 type LeafBox = {
   id: string;
-  de: DiagramElement;
   minX: number;
   maxX: number;
   minY: number;
   maxY: number;
-  margin?: BoxInsets;
-  contentW: number;
-  contentH: number;
 };
-
-function readMargins(de: DiagramElement): BoxInsets | undefined {
-  const sized = de as Partial<SizedRectangular>;
-  if (typeof sized.getMargin !== "function") return undefined;
-  const margin: BoxInsets = {
-    top: sized.getMargin(Direction.UP),
-    right: sized.getMargin(Direction.RIGHT),
-    bottom: sized.getMargin(Direction.DOWN),
-    left: sized.getMargin(Direction.LEFT),
-  };
-  if (
-    margin.top === 0 &&
-    margin.right === 0 &&
-    margin.bottom === 0 &&
-    margin.left === 0
-  ) {
-    return undefined;
-  }
-  return margin;
-}
 
 function collectLeaves(g: Group, out: LeafGroup[]): void {
   if (isLeafGroup(g)) {
@@ -91,51 +57,39 @@ function edgeIndex(breaks: number[], edge: number): number {
   throw new LogicException(`Breakpoint ${edge} not found in ${breaks.join(",")}`);
 }
 
-function emptyGrid(): LayoutData {
-  const sizes = [DEFAULT_MIN];
-  const grid: GridLayout = {
-    contentCols: 1,
-    contentRows: 1,
-    gutter: 0,
-    minCol: DEFAULT_MIN,
-    minRow: DEFAULT_MIN,
-    contentColSizes: [...sizes],
-    contentRowSizes: [...sizes],
-    colSizes: [...sizes],
-    rowSizes: [...sizes],
+function collectContradictions(
+  diagram: Diagram,
+): LayoutData["contradictions"] {
+  const out: LayoutData["contradictions"] = {};
+  const seen = new Set<string>();
+  const walk = (de: DiagramElement): void => {
+    if (isConnected(de)) {
+      for (const link of de.getLinks()) {
+        const id = link.getID();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (!Tools.isConnectionContradicting(link)) continue;
+        out[id] = { rendered: Tools.isConnectionRendered(link) };
+      }
+    }
+    if (isRectangular(de)) {
+      for (const child of de.getContents()) walk(child);
+    }
   };
-  return { grid, placements: [] };
+  walk(diagram);
+  return out;
 }
 
-function buildPhysicalGrid(
-  contentCols: number,
-  contentRows: number,
-  contentColSizes: number[],
-  contentRowSizes: number[],
-): GridLayout {
-  const colSizes = Array.from(
-    { length: contentCols },
-    (_, i) => contentColSizes[i] ?? DEFAULT_MIN,
-  );
-  const rowSizes = Array.from(
-    { length: contentRows },
-    (_, i) => contentRowSizes[i] ?? DEFAULT_MIN,
-  );
+function emptyGrid(diagram: Diagram): LayoutData {
   return {
-    contentCols,
-    contentRows,
-    gutter: 0,
-    minCol: DEFAULT_MIN,
-    minRow: DEFAULT_MIN,
-    contentColSizes: [...colSizes],
-    contentRowSizes: [...rowSizes],
-    colSizes,
-    rowSizes,
+    grid: { contentCols: 1, contentRows: 1 },
+    placements: [],
+    contradictions: collectContradictions(diagram),
   };
 }
 
 /**
- * Convert an RHD {@link LayoutResult} into paint {@link LayoutData}.
+ * Convert an RHD {@link LayoutResult} into a position-only {@link LayoutData}.
  *
  * Leaf groups for glyphs are usually temporary hubs (`ConnectedGroupLinkNode`);
  * the paint element is {@link LeafGroup.container}. Multiple leaves that share
@@ -143,7 +97,7 @@ function buildPhysicalGrid(
  */
 export function rhdToLayoutData(
   result: LayoutResult,
-  sizer: ElementSizer,
+  diagram: Diagram,
 ): LayoutData {
   const groups = [...result.grouping.groups()];
   if (groups.length !== 1) {
@@ -179,33 +133,24 @@ export function rhdToLayoutData(
       continue;
     }
 
-    const measured = sizer.measure(container);
-    const margin = readMargins(container);
     byId.set(id, {
       id,
-      de: container,
       minX: pri.getMinX(),
       maxX: pri.getMaxX(),
       minY: pri.getMinY(),
       maxY: pri.getMaxY(),
-      margin,
-      contentW: measured.w,
-      contentH: measured.h,
     });
   }
 
   const boxes = [...byId.values()];
   if (boxes.length === 0) {
-    return emptyGrid();
+    return emptyGrid(diagram);
   }
 
   const xBreaks = uniqueSorted(boxes.flatMap((b) => [b.minX, b.maxX]));
   const yBreaks = uniqueSorted(boxes.flatMap((b) => [b.minY, b.maxY]));
   const contentCols = Math.max(1, xBreaks.length - 1);
   const contentRows = Math.max(1, yBreaks.length - 1);
-
-  const colSizes = Array.from({ length: contentCols }, () => DEFAULT_MIN);
-  const rowSizes = Array.from({ length: contentRows }, () => DEFAULT_MIN);
 
   const placements: LayoutPlacement[] = [];
 
@@ -215,33 +160,20 @@ export function rhdToLayoutData(
     const row = edgeIndex(yBreaks, box.minY);
     const rowEndExcl = edgeIndex(yBreaks, box.maxY);
 
-    const occW =
-      box.contentW + (box.margin?.left ?? 0) + (box.margin?.right ?? 0);
-    const occH =
-      box.contentH + (box.margin?.top ?? 0) + (box.margin?.bottom ?? 0);
-
-    for (let c = col; c < colEndExcl; c++) {
-      colSizes[c - 1] = Math.max(colSizes[c - 1]!, Math.ceil(occW));
-    }
-    for (let r = row; r < rowEndExcl; r++) {
-      rowSizes[r - 1] = Math.max(rowSizes[r - 1]!, Math.ceil(occH));
-    }
-
-    const placement: LayoutPlacement = {
+    placements.push({
       id: box.id,
       col,
       row,
       ...(colEndExcl - col > 1 ? { colEnd: colEndExcl } : {}),
       ...(rowEndExcl - row > 1 ? { rowEnd: rowEndExcl } : {}),
-      ...(box.margin ? { margin: box.margin } : {}),
-    };
-    placements.push(placement);
+    });
   }
 
   placements.sort((a, b) => a.id.localeCompare(b.id));
 
   return {
-    grid: buildPhysicalGrid(contentCols, contentRows, colSizes, rowSizes),
+    grid: { contentCols, contentRows },
     placements,
+    contradictions: collectContradictions(diagram),
   };
 }

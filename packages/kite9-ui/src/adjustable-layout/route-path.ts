@@ -3,7 +3,9 @@
 import {
   Direction,
   isHorizontalDirection,
+  type BoxInsets,
   type GridLayout,
+  type GridSize,
   type GridVertex,
   type LayoutPlacement,
   type Point2D,
@@ -26,7 +28,7 @@ export function edgeCoords(trackSizes: readonly number[]): number[] {
 
 /** Physical span of content column `col` (1-based) in `colSizes` (1:1). */
 export function contentColSpan(
-  _grid: GridLayout,
+  _grid: GridLayout | GridSize,
   col: number,
 ): { start: number; count: number } {
   return { start: col - 1, count: 1 };
@@ -34,7 +36,7 @@ export function contentColSpan(
 
 /** Physical span of content row `row` (1-based) in `rowSizes` (1:1). */
 export function contentRowSpan(
-  _grid: GridLayout,
+  _grid: GridLayout | GridSize,
   row: number,
 ): { start: number; count: number } {
   return { start: row - 1, count: 1 };
@@ -46,7 +48,7 @@ export function contentRowSpan(
  * so placements still cover the full logical content cell.
  */
 export function ensureGridEdge(
-  grid: GridLayout,
+  grid: GridSize,
   axis: "col" | "row",
   coord: number,
   eps = 0.75,
@@ -89,7 +91,7 @@ export function ensureGridEdge(
 }
 
 function bumpContentSpansAfterSplit(
-  grid: GridLayout,
+  grid: GridSize,
   axis: "col" | "row",
   splitTrack: number,
 ): void {
@@ -101,7 +103,7 @@ function bumpContentSpansAfterSplit(
 }
 
 /** No-op: content spans are 1:1 with physical tracks. */
-export function initContentSpans(_grid: GridLayout): void {}
+export function initContentSpans(_grid: GridLayout | GridSize): void {}
 
 export function hasXi(
   v: GridVertex,
@@ -122,7 +124,7 @@ export function hasYi(
  * - same for `{yi}` / rows
  */
 export function applyVertex(
-  grid: GridLayout,
+  grid: GridSize,
   v: GridVertex,
   prev: Point2D,
 ): Point2D {
@@ -147,7 +149,7 @@ export function applyVertex(
  * or {@link resolveRouteToPoints}. Falls back to the opposite-axis origin (0).
  */
 export function vertexPoint(
-  grid: GridLayout,
+  grid: GridSize,
   v: GridVertex,
   prev: Point2D = { x: 0, y: 0 },
 ): Point2D {
@@ -267,7 +269,7 @@ export type ResolveRouteOpts = {
  * leave/approach only along the stub so routes never run along a glyph border.
  */
 export function resolveRouteToPoints(
-  grid: GridLayout,
+  grid: GridSize,
   vertices: readonly GridVertex[],
   start: Point2D,
   end: Point2D,
@@ -311,7 +313,7 @@ export function resolveRouteToPoints(
  * Prefer {@link resolveRouteToPoints} with hub anchors.
  */
 export function verticesToPoints(
-  grid: GridLayout,
+  grid: GridSize,
   vertices: readonly GridVertex[],
 ): Point2D[] {
   if (vertices.length === 0) return [];
@@ -338,7 +340,7 @@ function isPortOrHub(
 
 /** Pixel rect of a content-cell placement in the physical track lattice. */
 export function placementCellRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: RectangularConnectedLayoutPlacement,
 ): { x: number; y: number; w: number; h: number } {
   const xs = edgeCoords(grid.colSizes);
@@ -396,16 +398,17 @@ export function anchorOnBox(
  * the glyph size is not fixed in layout.
  */
 export function hubAnchorPoint(
-  grid: GridLayout,
+  grid: GridSize,
   placements: Readonly<Record<string, LayoutPlacement>>,
   id: string,
+  marginFor?: (hostId: string) => BoxInsets | undefined,
 ): Point2D | null {
   const p = placements[id];
   if (!p || !isPortOrHub(p)) return null;
   const host = placements[p.onId];
   if (!host || !isRectPlacement(host)) return null;
   const full = placementCellRect(grid, host);
-  const m = host.margin;
+  const m = marginFor?.(host.id);
   const left = Math.max(0, m?.left ?? 0);
   const right = Math.max(0, m?.right ?? 0);
   const top = Math.max(0, m?.top ?? 0);
@@ -663,7 +666,7 @@ export function ceilEdgeIndex(
  * (vertical vs horizontal distance to the nearest edge).
  */
 export function snapToGridVertex(
-  grid: GridLayout,
+  grid: GridSize,
   p: Point2D,
 ): GridVertex {
   const xs = edgeCoords(grid.colSizes);
@@ -681,7 +684,7 @@ export function snapToGridVertex(
  * vertical runs → `{ yi }` visits.
  */
 export function snapPolylineToVertices(
-  grid: GridLayout,
+  grid: GridSize,
   points: readonly Point2D[],
 ): GridVertex[] {
   if (points.length === 0) return [];

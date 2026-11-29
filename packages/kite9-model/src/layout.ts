@@ -14,29 +14,34 @@ export type BoxInsets = {
   left: number;
 };
 
+/** Cell occupied by a rectangular after RHD. Pixel size lives on {@link RectangularConnectedSize}. */
 export type RectangularConnectedLayoutPlacement = {
-  id: string
+  id: string;
   col: number;
   row: number;
   colEnd?: number;
   rowEnd?: number;
+};
+
+/** Authored or measured box for a rectangular, filled by templating after placement. */
+export type RectangularConnectedSize = {
+  id: string;
   size?: Size;
   margin?: BoxInsets;
 };
 
 export type PortOrHubLayoutPlacement = {
-  id: string  // for hubs (default ports that aren't declared in the template) an id is generated
-  onId: string // the ID of the element that this port is on
+  id: string; // for hubs (default ports that aren't declared in the template) an id is generated
+  onId: string; // the ID of the element that this port is on
   edge: Direction;
   along: number;
   type: "pixels" | "percentage";
 };
 
-
 /** Where an element sits after layout — content cell, edge track, or host-side anchor. */
 export type LayoutPlacement =
   | RectangularConnectedLayoutPlacement
-  | PortOrHubLayoutPlacement
+  | PortOrHubLayoutPlacement;
 
 /**
  * Target a single grid track. Paint moves perpendicular onto it from the
@@ -56,32 +61,51 @@ export type GridVertex =
  * Prefer compaction RI waypoints remapped into the painted grid.
  */
 export type RouteLayout = {
-  startId: string // port or hub id
-  endId: string // port or hub id
+  startId: string; // port or hub id
+  endId: string; // port or hub id
   /** Paint corner radius in px; consumers may default when omitted. */
   cornerRadius?: number;
   route: GridVertex[];
-  //labels: Record<string, Point2D>;
 };
 
+/** Content-cell counts from RHD. Pixel tracks live on {@link GridSize}. */
 export type GridLayout = {
   contentCols: number;
   contentRows: number;
-  gutter: number;
-  minCol: number;
-  minRow: number;
+};
+
+/** Pixel tracks and floors. Filled by templating after placement. */
+export type GridSize = {
   contentColSizes: number[];
   contentRowSizes: number[];
   colSizes: number[];
   rowSizes: number[];
   minWidth?: number;
   minHeight?: number;
+  /** Floor for a content column when no occupant is larger (px). */
+  minCol: number;
+  /** Floor for a content row when no occupant is larger (px). */
+  minRow: number;
 };
 
-/** Serializable layout snapshot: sized grid, element placements, and connection routes. */
+/** RHD marked this connection contradicting. `rendered` is whether it is still drawn. */
+export type ConnectionContradiction = {
+  rendered: boolean;
+};
+
+/**
+ * Position snapshot from RHD, plus optional sizing (templating) and routes.
+ * `contradictions` is always present; an empty record means every connection
+ * was consistent.
+ */
 export type LayoutData = {
   grid: GridLayout;
   placements: LayoutPlacement[];
-  /** Omitted by grid-only placers (`@kite9/layout`); set by `@kite9/routes`. */
+  sizing?: {
+    grid: GridSize;
+    elements: RectangularConnectedSize[];
+  };
+  contradictions: Record<string, ConnectionContradiction>;
+  /** Omitted until `@kite9/routes` writes them. */
   routes?: Record<string, RouteLayout>;
 };

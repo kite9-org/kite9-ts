@@ -8,7 +8,7 @@ import {
   End,
   type BoxInsets,
   type ConnectionRenderLayout,
-  type GridLayout,
+  type GridSize,
   type LabelRenderLayout,
   type LayoutData,
   type LayoutPlacement,
@@ -47,8 +47,12 @@ function trackStartLine(physicalStart: number): number {
   return physicalStart + 1;
 }
 
+function elementSizing(adj: AdjustableLayout, id: string) {
+  return adj.sizing.elements.find((e) => e.id === id);
+}
+
 function contentGridPlacement(
-  grid: GridLayout,
+  grid: GridSize,
   p: {
     col: number;
     row: number;
@@ -83,7 +87,7 @@ const ANCHOR_SIZE = 12;
 
 /** Pixel origin + size of a content cell span in the physical track lattice. */
 function cellPixelRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: { col: number; row: number; colEnd?: number; rowEnd?: number },
 ): { x: number; y: number; w: number; h: number } {
   const col0 = contentColSpan(grid, p.col);
@@ -110,12 +114,13 @@ function placeNestedInAncestor(
     row: number;
     colEnd?: number;
     rowEnd?: number;
-    size?: Size;
-    margin?: BoxInsets;
   },
   adj: AdjustableLayout,
   diagram: Element,
 ): void {
+  const sized = elementSizing(adj, el.id);
+  const size = sized?.size;
+  const margin = sized?.margin;
   let ancestor: HTMLElement | null = el.parentElement;
   let ancestorPlacement:
     | { col: number; row: number; colEnd?: number; rowEnd?: number }
@@ -131,9 +136,9 @@ function placeNestedInAncestor(
   }
   if (!ancestor || !ancestorPlacement) {
     // Fall back to diagram-grid props (may be inert if not a grid item).
-    placeSized(el, contentGridPlacement(adj.grid, placement), placement.size, {
-      margin: placement.margin,
-      keepMargins: adj.grid.gutter === 0,
+    placeSized(el, contentGridPlacement(adj.sizing.grid, placement), size, {
+      margin,
+      keepMargins: true,
     });
     return;
   }
@@ -142,8 +147,8 @@ function placeNestedInAncestor(
     ancestor.style.position = "relative";
   }
 
-  const parentRect = cellPixelRect(adj.grid, ancestorPlacement);
-  const selfRect = cellPixelRect(adj.grid, placement);
+  const parentRect = cellPixelRect(adj.sizing.grid, ancestorPlacement);
+  const selfRect = cellPixelRect(adj.sizing.grid, placement);
   el.style.position = "absolute";
   // Absolute left/top already encode margin insets — clear CSS margin so it
   // is not applied twice (once in coordinates, once as margin).
@@ -151,13 +156,8 @@ function placeNestedInAncestor(
   el.style.boxSizing = "border-box";
   el.style.zIndex = el.localName === "kite9-container" ? "0" : "1";
 
-  const keepMargins = adj.grid.gutter === 0;
-  const margin = placement.margin;
-  const m =
-    keepMargins && margin
-      ? margin
-      : { top: 0, right: 0, bottom: 0, left: 0 };
-  if (el.localName === "kite9-container" && !placement.size) {
+  const m = margin ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  if (el.localName === "kite9-container" && !size) {
     // Structural frames fill the cell so absolute children stay in cell space.
     // Clear host padding — pad tracks already provide the inset; keeping CSS
     // padding would shift the absolute containing block inward.
@@ -172,15 +172,15 @@ function placeNestedInAncestor(
   // Glyphs (sized or content-sized): keep a fixed/intrinsic box and honor
   // justify-self / align-self within the cell — template defaults are center,
   // so a sibling widening a shared column recenters rather than stretching.
-  if (placement.size) {
-    el.style.width = `${placement.size.w}px`;
-    el.style.height = `${placement.size.h}px`;
+  if (size) {
+    el.style.width = `${size.w}px`;
+    el.style.height = `${size.h}px`;
   } else {
     el.style.width = "";
     el.style.height = "";
   }
-  const boxW = placement.size?.w ?? el.offsetWidth;
-  const boxH = placement.size?.h ?? el.offsetHeight;
+  const boxW = size?.w ?? el.offsetWidth;
+  const boxH = size?.h ?? el.offsetHeight;
   const cs = getComputedStyle(el);
   const js = cs.justifySelf;
   const as = cs.alignSelf;
@@ -477,7 +477,7 @@ export function applyLayout(
   }
 
   const adj = asAdjustable(layout);
-  const { colSizes, rowSizes } = adj.grid;
+  const { colSizes, rowSizes } = adj.sizing.grid;
   const width = colSizes.reduce((a, b) => a + b, 0);
   const height = rowSizes.reduce((a, b) => a + b, 0);
 
@@ -499,14 +499,13 @@ export function applyLayout(
     (link as HTMLElement).style.display = "none";
   }
 
-  const keepMargins = adj.grid.gutter === 0;
-
   for (const [id, placement] of Object.entries(adj.placements)) {
     const el = diagram.querySelector(`#${CSS.escape(id)}`) as HTMLElement | null;
     if (!el) continue;
 
     if (hasCell(placement)) {
-      const gridPlace = contentGridPlacement(adj.grid, placement);
+      const gridPlace = contentGridPlacement(adj.sizing.grid, placement);
+      const sized = elementSizing(adj, id);
       // Direct diagram children participate in the objects-layer CSS grid.
       // Nested hosts (inside a container) need absolute coords within the
       // nearest placed ancestor so a flattened LayoutData still paints.
@@ -516,9 +515,9 @@ export function applyLayout(
       // (positioned in cell space) stay inside the frame.
       const isContainer = el.localName === "kite9-container";
       if (el.parentElement === diagram) {
-        placeSized(el, gridPlace, placement.size, {
-          margin: placement.margin,
-          keepMargins: keepMargins && !isContainer,
+        placeSized(el, gridPlace, sized?.size, {
+          margin: sized?.margin,
+          keepMargins: !isContainer,
         });
         // Pad tracks already encode container padding — clear host padding so
         // the card fills the cell and absolute kids share cell coordinates.

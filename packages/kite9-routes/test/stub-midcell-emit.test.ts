@@ -44,17 +44,19 @@ function mockDiagram(children: Rectangular[]): Diagram {
 describe("stubContentTrackIndex", () => {
   it("returns mid content-track index for the stub owner", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 2, row: 2 },
@@ -79,17 +81,19 @@ describe("stubContentTrackIndex", () => {
 describe("inflate stub mid-cell emit", () => {
   it("emits owner content {xi} on arrival up-stub junction", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 2, row: 2 },

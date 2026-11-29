@@ -72,9 +72,6 @@ importers:
       '@kite9/model':
         specifier: workspace:*
         version: link:../kite9-model
-      '@kite9/size':
-        specifier: workspace:*
-        version: link:../kite9-size
       '@kite9/ui':
         specifier: workspace:*
         version: link:../kite9-ui
@@ -200,6 +197,9 @@ importers:
       '@kite9/model':
         specifier: workspace:*
         version: link:../kite9-model
+      '@kite9/size':
+        specifier: workspace:*
+        version: link:../kite9-size
       '@kite9/ui':
         specifier: workspace:*
         version: link:../kite9-ui

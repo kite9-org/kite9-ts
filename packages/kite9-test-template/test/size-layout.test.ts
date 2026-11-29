@@ -1,0 +1,52 @@
+import type { Diagram, DiagramElement, LayoutData } from "@kite9/model";
+import { sizeLayout } from "@kite9/templating";
+import { describe, expect, it } from "vitest";
+
+const MARGIN = { top: 10, right: 10, bottom: 10, left: 10 };
+
+function glyph(id: string): DiagramElement {
+  return {
+    getID: () => id,
+    getContents: () => [],
+    getMargin: () => 10,
+    el: { style: { width: "60px", height: "40px" } },
+  } as unknown as DiagramElement;
+}
+
+function diagramOf(children: DiagramElement[]): Diagram {
+  return {
+    getID: () => "diagram",
+    getContents: () => children,
+    el: { style: { minWidth: "480px", minHeight: "120px" } },
+  } as unknown as Diagram;
+}
+
+describe("sizeLayout", () => {
+  it("keeps authored glyph size and spreads diagram minimums across tracks", () => {
+    const positioned: LayoutData = {
+      grid: { contentCols: 3, contentRows: 1 },
+      placements: [
+        { id: "a", col: 1, row: 1 },
+        { id: "b", col: 2, row: 1 },
+        { id: "c", col: 3, row: 1 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(diagramOf([glyph("a"), glyph("b"), glyph("c")]), positioned, {
+      measure: () => ({ w: 1, h: 1 }),
+    });
+
+    expect(sized.sizing?.elements.map((e) => e.size)).toEqual([
+      { w: 60, h: 40 },
+      { w: 60, h: 40 },
+      { w: 60, h: 40 },
+    ]);
+    expect(sized.sizing?.elements[0]?.margin).toEqual(MARGIN);
+    expect(sized.sizing?.grid.minWidth).toBe(480);
+    expect(sized.sizing?.grid.minHeight).toBe(120);
+    expect(sized.sizing?.grid.contentColSizes).toEqual([160, 160, 160]);
+    expect(sized.sizing?.grid.contentRowSizes).toEqual([120]);
+    expect(sized.sizing?.grid.colSizes).toEqual([160, 160, 160]);
+    expect(sized.placements[0]).toEqual({ id: "a", col: 1, row: 1 });
+  });
+});

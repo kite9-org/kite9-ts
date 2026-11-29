@@ -1,23 +1,28 @@
 {
   "grid": {
     "contentCols": 1,
-    "contentRows": 1,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      40
-    ],
-    "contentRowSizes": [
-      40
-    ],
-    "colSizes": [
-      40
-    ],
-    "rowSizes": [
-      40
-    ]
+    "contentRows": 1
   },
   "placements": [],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        40
+      ],
+      "contentRowSizes": [
+        40
+      ],
+      "colSizes": [
+        40
+      ],
+      "rowSizes": [
+        40
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": []
+  },
   "routes": {}
 }

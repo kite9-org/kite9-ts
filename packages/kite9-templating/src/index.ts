@@ -22,6 +22,7 @@ export {
   applyLayout,
   type LayoutSource,
 } from "./apply-layout.js";
+export { sizeLayout } from "./size-layout.js";
 export type {
   AdjustableLayout,
   LayoutData,

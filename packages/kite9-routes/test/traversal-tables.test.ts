@@ -53,17 +53,19 @@ describe("buildTraversalTables", () => {
   it("marks PREVENT glyph cells blocked; empty and ALWAYS container stay open", () => {
     // 3×2 grid: glyph at (1,1), empty (2,1), container span (3,1)-(3,2) ALWAYS
     const layout: LayoutData = {
-      grid: {
-        contentCols: 3,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 3, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "g1", col: 1, row: 1 },
         { id: "c1", col: 3, row: 1, colEnd: 3, rowEnd: 2 },
@@ -96,17 +98,19 @@ describe("buildTraversalTables", () => {
 
   it("only clears the axis matching a PREVENT border", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [{ id: "g", col: 1, row: 1, colEnd: 2, rowEnd: 1 }],
     };
 
@@ -132,17 +136,19 @@ describe("buildTraversalTables", () => {
 describe("stub track ids", () => {
   it("assigns every stub after in 0..N as floor(alongKey*)", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 2, row: 2 },
