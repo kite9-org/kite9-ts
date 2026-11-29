@@ -13,7 +13,12 @@ import {
   testDiagram,
   type LayoutChecks,
 } from "@kite9/test-template/functional/layout-checks.ts";
-import { layoutRhd, rhdToLayoutData } from "@kite9/layout";
+import {
+  Kite9LogFactory,
+  RecordingKite9Log,
+  layoutRhd,
+  rhdToLayoutData,
+} from "@kite9/layout";
 import {
   routeConnectionsWithGraph,
   type HubTerminal,
@@ -60,6 +65,9 @@ window.__runFunctionalLayout = (
 
   const diagram = createDiagram(root, testTemplatePack);
   const sizer = new DomElementSizer();
+  const logLines: string[] = [];
+  Kite9LogFactory.factory = (logFor) =>
+    new RecordingKite9Log(logFor, (line) => logLines.push(line));
   const rhd = layoutRhd(diagram);
   const positionsPngBase64 = drawPositionsPng(rhd.grouping, rhd.routable);
   const placed = sizeLayout(diagram, rhdToLayoutData(rhd, diagram), sizer);
@@ -275,6 +283,7 @@ window.__runFunctionalLayout = (
     layout,
     positionsPngBase64,
     compactionPngBase64,
+    logText: logLines.join("\n"),
   };
 
   try {

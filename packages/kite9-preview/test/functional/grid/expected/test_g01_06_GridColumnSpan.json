@@ -5,6 +5,12 @@
   },
   "placements": [
     {
+      "id": "top",
+      "col": 1,
+      "row": 1,
+      "colEnd": 3
+    },
+    {
       "id": "bl",
       "col": 1,
       "row": 2
@@ -15,15 +21,32 @@
       "row": 2
     },
     {
-      "id": "diagram-tmp-1-1",
-      "col": 2,
-      "row": 2
+      "id": "top__hub__left",
+      "onId": "top",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
     },
     {
-      "id": "top",
-      "col": 1,
-      "row": 1,
-      "colEnd": 4
+      "id": "top__hub__right",
+      "onId": "top",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "top__hub__up",
+      "onId": "top",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "top__hub__down",
+      "onId": "top",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
     },
     {
       "id": "bl__hub__left",
@@ -80,55 +103,6 @@
       "edge": "down",
       "along": 50,
       "type": "percentage"
-    },
-    {
-      "id": "diagram-tmp-1-1__hub__left",
-      "onId": "diagram-tmp-1-1",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "diagram-tmp-1-1__hub__right",
-      "onId": "diagram-tmp-1-1",
-      "edge": "right",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "diagram-tmp-1-1__hub__up",
-      "onId": "diagram-tmp-1-1",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "diagram-tmp-1-1__hub__down",
-      "onId": "diagram-tmp-1-1",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "top__hub__left",
-      "onId": "top",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "top__hub__up",
-      "onId": "top",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "top__hub__down",
-      "onId": "top",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
     }
   ],
   "contradictions": {},
@@ -157,10 +131,23 @@
     },
     "elements": [
       {
+        "id": "top",
+        "size": {
+          "w": 48,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
         "id": "bl",
         "size": {
-          "w": 37.25,
-          "h": 40.328125
+          "w": 38,
+          "h": 41
         },
         "margin": {
           "top": 10,
@@ -172,28 +159,8 @@
       {
         "id": "br",
         "size": {
-          "w": 39.3125,
-          "h": 40.328125
-        },
-        "margin": {
-          "top": 10,
-          "right": 10,
-          "bottom": 10,
-          "left": 10
-        }
-      },
-      {
-        "id": "diagram-tmp-1-1",
-        "size": {
-          "w": 0,
-          "h": 0
-        }
-      },
-      {
-        "id": "top",
-        "size": {
-          "w": 47.3125,
-          "h": 40.328125
+          "w": 40,
+          "h": 41
         },
         "margin": {
           "top": 10,

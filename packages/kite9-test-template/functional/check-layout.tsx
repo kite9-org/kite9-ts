@@ -203,6 +203,9 @@ function registerLayoutTest(
           Buffer.from(run.compactionPngBase64, "base64"),
         );
       }
+      if (run.logText != null) {
+        writeFileSync(path.join(dir, `${name}-log.txt`), run.logText, "utf8");
+      }
 
       await page.locator("#mount").screenshot({
         path: path.join(dir, `${name}.png`),

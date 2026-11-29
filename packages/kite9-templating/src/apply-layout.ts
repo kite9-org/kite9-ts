@@ -85,6 +85,11 @@ function hasPortOrHub(
 /** Default socket/port size when mounted on a host edge. */
 const ANCHOR_SIZE = 12;
 
+/** Authored `justify-self` / `align-self` of `stretch` (the grid default) fills that axis. */
+function stretches(value: string): boolean {
+  return !value || value === "auto" || value === "normal" || value === "stretch";
+}
+
 /** Pixel origin + size of a content cell span in the physical track lattice. */
 function cellPixelRect(
   grid: GridSize,
@@ -169,27 +174,37 @@ function placeNestedInAncestor(
     return;
   }
 
-  // Glyphs (sized or content-sized): keep a fixed/intrinsic box and honor
-  // justify-self / align-self within the cell — template defaults are center,
-  // so a sibling widening a shared column recenters rather than stretching.
-  if (size) {
+  // Honor authored justify-self / align-self, including an inline stretch.
+  // Stretch fills the cell and shrinks to it. start / center / end keep the content box.
+  const cs = getComputedStyle(el);
+  const stretchCols = stretches(cs.justifySelf);
+  const stretchRows = stretches(cs.alignSelf);
+  const innerW = Math.max(0, selfRect.w - m.left - m.right);
+  const innerH = Math.max(0, selfRect.h - m.top - m.bottom);
+  let boxW: number;
+  let boxH: number;
+  if (stretchCols) {
+    boxW = innerW;
+    el.style.width = `${boxW}px`;
+  } else if (size) {
+    boxW = size.w;
     el.style.width = `${size.w}px`;
-    el.style.height = `${size.h}px`;
   } else {
     el.style.width = "";
-    el.style.height = "";
+    boxW = el.offsetWidth;
   }
-  const boxW = size?.w ?? el.offsetWidth;
-  const boxH = size?.h ?? el.offsetHeight;
-  const cs = getComputedStyle(el);
-  const js = cs.justifySelf;
-  const as = cs.alignSelf;
-  const justify =
-    !js || js === "auto" || js === "normal" || js === "stretch" ? "start" : js;
-  const align =
-    !as || as === "auto" || as === "normal" || as === "stretch" ? "start" : as;
-  const innerW = selfRect.w - m.left - m.right;
-  const innerH = selfRect.h - m.top - m.bottom;
+  if (stretchRows) {
+    boxH = innerH;
+    el.style.height = `${boxH}px`;
+  } else if (size) {
+    boxH = size.h;
+    el.style.height = `${size.h}px`;
+  } else {
+    el.style.height = "";
+    boxH = el.offsetHeight;
+  }
+  const justify = stretchCols ? "start" : cs.justifySelf;
+  const align = stretchRows ? "start" : cs.alignSelf;
   const dx =
     justify === "end" || justify === "right"
       ? innerW - boxW
@@ -233,16 +248,12 @@ function placeSized(
   applyMargins(el, opts?.margin, opts?.keepMargins === true);
   el.style.boxSizing = "border-box";
   if (size) {
-    // Fixed size within a larger cell — honor CSS Grid self-alignment.
+    // Leave justify-self / align-self to authored CSS, including inline stretch.
+    // Stretch fills the grid area and shrinks with it; start / center / end
+    // keep the content box.
     const cs = getComputedStyle(el);
-    const js = cs.justifySelf;
-    const as = cs.alignSelf;
-    el.style.justifySelf =
-      !js || js === "auto" || js === "normal" || js === "stretch" ? "start" : js;
-    el.style.alignSelf =
-      !as || as === "auto" || as === "normal" || as === "stretch" ? "start" : as;
-    el.style.width = `${size.w}px`;
-    el.style.height = `${size.h}px`;
+    el.style.width = stretches(cs.justifySelf) ? "" : `${size.w}px`;
+    el.style.height = stretches(cs.alignSelf) ? "" : `${size.h}px`;
   } else if (opts?.keepMargins) {
     // Tracks already include margins. Do not set width/height: 100% — that is
     // relative to the full grid area and overflows once margins are applied.

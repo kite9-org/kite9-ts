@@ -250,6 +250,16 @@ function growContentTracks(sizes: number[], extra: number): void {
   }
 }
 
+/** Grow `sizes[from, to)` until it sums to at least `need`. */
+function growTrackRange(sizes: number[], from: number, to: number, need: number): void {
+  if (to <= from || need <= 0) return;
+  const slice = sizes.slice(from, to);
+  let sum = 0;
+  for (const n of slice) sum += n ?? 0;
+  growContentTracks(slice, need - sum);
+  for (let i = 0; i < slice.length; i++) sizes[from + i] = slice[i] ?? 0;
+}
+
 /**
  * Position snapshot → subdivided grid plus {@link LayoutData.sizing}.
  * Nested containers gain a padding track and a margin track on each side.
@@ -427,6 +437,8 @@ export function sizeLayout(
     const colSizes = Array.from({ length: totalCols }, () => 0);
     const rowSizes = Array.from({ length: totalRows }, () => 0);
     const placements: Record<string, Cell> = {};
+    const colSpans: { from: number; to: number; need: number }[] = [];
+    const rowSpans: { from: number; to: number; need: number }[] = [];
     for (const it of items) {
       const s = spanOf(it.de);
       const cIndex = colIndex.get(s.col) ?? 0;
@@ -435,19 +447,33 @@ export function sizeLayout(
       const rEndIndex = rowIndex.get(s.rowEnd ?? s.row) ?? rIndex;
       const c0 = colStart[cIndex] ?? 0;
       const r0 = rowStart[rIndex] ?? 0;
+      const endCol = (colStart[cEndIndex] ?? 0) + (colSplit[cEndIndex] ?? 1);
+      const endRow = (rowStart[rEndIndex] ?? 0) + (rowSplit[rEndIndex] ?? 1);
       Object.assign(placements, offsetPlacements(it.block.placements, c0, r0));
       const self = placements[it.de.getID()];
       if (self) {
-        const endCol = (colStart[cEndIndex] ?? 0) + (colSplit[cEndIndex] ?? 1);
-        const endRow = (rowStart[rEndIndex] ?? 0) + (rowSplit[rEndIndex] ?? 1);
         if (endCol > self.col) self.colEnd = Math.max(self.colEnd ?? self.col, endCol);
         if (endRow > self.row) self.rowEnd = Math.max(self.rowEnd ?? self.row, endRow);
       }
-      mergeTrackSizes(colSizes, it.block.colSizes, c0);
-      mergeTrackSizes(rowSizes, it.block.rowSizes, r0);
+      // A one-track glyph that spans several cells must not dump its size onto
+      // the first track. A container block keeps every internal track.
+      const singleCol = (s.colEnd ?? s.col) === s.col;
+      const singleRow = (s.rowEnd ?? s.row) === s.row;
+      if (it.block.cols !== 1 || singleCol) {
+        mergeTrackSizes(colSizes, it.block.colSizes, c0);
+      } else if (endCol > c0) {
+        colSpans.push({ from: c0, to: endCol, need: it.block.colSizes[0] ?? 0 });
+      }
+      if (it.block.rows !== 1 || singleRow) {
+        mergeTrackSizes(rowSizes, it.block.rowSizes, r0);
+      } else if (endRow > r0) {
+        rowSpans.push({ from: r0, to: endRow, need: it.block.rowSizes[0] ?? 0 });
+      }
     }
     fillEmptyTracks(colSizes);
     fillEmptyTracks(rowSizes);
+    for (const span of colSpans) growTrackRange(colSizes, span.from, span.to, span.need);
+    for (const span of rowSpans) growTrackRange(rowSizes, span.from, span.to, span.need);
     return {
       cols: totalCols,
       rows: totalRows,

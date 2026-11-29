@@ -6,7 +6,7 @@
 import type { Diagram, LayoutData } from "@kite9/model";
 import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
-import { Kite9LogFactory } from "./logging/Kite9Log.js";
+import { Kite9LogFactory, kite9Log, type Kite9Log } from "./logging/Kite9Log.js";
 import { LogicException } from "./logging/LogicException.js";
 import { NullKite9Log } from "./logging/NullKite9Log.js";
 import {
@@ -16,6 +16,8 @@ import {
   MostNetworkedFirstLayoutQueue,
   PositionRoutableHandler2D,
   Util,
+  isCompoundGroup,
+  type Group,
   type GroupResult,
 } from "./planarization/index.js";
 import { rhdToLayoutData } from "./rhd-to-layout-data.js";
@@ -25,12 +27,9 @@ export type LayoutResult = {
   routable: PositionRoutableHandler2D;
 };
 
-let logFactoryReady = false;
-
 function ensureLogFactory(): void {
-  if (logFactoryReady && Kite9LogFactory.factory) return;
+  if (Kite9LogFactory.factory) return;
   Kite9LogFactory.factory = () => new NullKite9Log();
-  logFactoryReady = true;
 }
 
 /**
@@ -66,8 +65,36 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
     grouping,
     new MostNetworkedFirstLayoutQueue(groups[0]!.groupNumber),
   );
+  outputGroupInfo(
+    groups[0]!,
+    1,
+    routable,
+    kite9Log({ prefix: "NGA ", isLoggingEnabled: true }),
+  );
 
   return { grouping, routable };
+}
+
+/** Indented compound-group tree, written after placement. */
+function outputGroupInfo(
+  g: Group,
+  spc: number,
+  rr: PositionRoutableHandler2D,
+  log: Kite9Log,
+): void {
+  const indent = " ".repeat(spc);
+  if (isCompoundGroup(g)) {
+    const h = g.axis.isHorizontal ? "h" : " ";
+    const v = g.axis.isVertical ? "v" : " ";
+    const lr = g.axis.isLayoutRequired ? "LR " : " ";
+    log.send(
+      `${indent}${g.groupNumber} ${g.axis}   ${rr.getPlacedPosition(g)}  ${g.layout} ${h} ${v} ${lr}${g.a.groupNumber} ${g.b.groupNumber}`,
+    );
+    outputGroupInfo(g.a, spc + 1, rr, log);
+    outputGroupInfo(g.b, spc + 1, rr, log);
+    return;
+  }
+  log.send(`${indent}${g.groupNumber} ${g.toString()} l=${g.linkManager.linkCount}`);
 }
 
 /**

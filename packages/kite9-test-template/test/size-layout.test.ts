@@ -148,6 +148,62 @@ describe("sizeLayout", () => {
       { id: "d", col: 2, row: 3 },
     ]);
   });
+
+  it("grows the tracks a spanning glyph covers instead of the first cell", () => {
+    const item = (id: string, w: string, h: string): DiagramElement =>
+      ({
+        getID: () => id,
+        getContents: () => [],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: { width: w, height: h } },
+      }) as unknown as DiagramElement;
+    const grid = (children: DiagramElement[]): Diagram =>
+      ({
+        getID: () => "diagram",
+        getLayout: () => Layout.GRID,
+        getContents: () => children,
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      }) as unknown as Diagram;
+
+    const wide = sizeLayout(
+      grid([item("wide", "100px", "40px"), item("left", "40px", "40px"), item("right", "40px", "40px")]),
+      {
+        grid: { contentCols: 2, contentRows: 2 },
+        placements: [
+          { id: "wide", col: 1, row: 1, colEnd: 2 },
+          { id: "left", col: 1, row: 2 },
+          { id: "right", col: 2, row: 2 },
+        ],
+        contradictions: {},
+      },
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+    expect(wide.sizing?.grid.contentColSizes).toEqual([50, 50]);
+    expect(wide.placements).toEqual(
+      expect.arrayContaining([{ id: "wide", col: 1, row: 1, colEnd: 2 }]),
+    );
+
+    const tall = sizeLayout(
+      grid([item("tall", "40px", "100px"), item("top", "40px", "40px"), item("bottom", "40px", "40px")]),
+      {
+        grid: { contentCols: 2, contentRows: 2 },
+        placements: [
+          { id: "tall", col: 1, row: 1, rowEnd: 2 },
+          { id: "top", col: 2, row: 1 },
+          { id: "bottom", col: 2, row: 2 },
+        ],
+        contradictions: {},
+      },
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+    expect(tall.sizing?.grid.contentRowSizes).toEqual([50, 50]);
+    expect(tall.placements).toEqual(
+      expect.arrayContaining([{ id: "tall", col: 1, row: 1, rowEnd: 2 }]),
+    );
+  });
 });
 
 function glyphBox(id: string, w: string, h: string): DiagramElement {

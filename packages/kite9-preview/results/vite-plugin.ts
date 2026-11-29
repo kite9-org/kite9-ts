@@ -154,6 +154,7 @@ type ResultRow = {
   previewUrl?: string;
   positionsUrl?: string;
   compactionUrl?: string;
+  logUrl?: string;
   sourceUrl?: string;
   /** Baseline layout JSON when present under test/functional/{kind}/expected. */
   expectedUrl?: string;
@@ -262,6 +263,7 @@ function scanKindSuite(
     const png = path.join(dir, `${name}.png`);
     const positions = path.join(dir, `${name}-positions.png`);
     const compaction = path.join(dir, `${name}-compaction.png`);
+    const logFile = path.join(dir, `${name}-log.txt`);
     const inputHtml = path.join(dir, `${name}-input.html`);
     const classified =
       status === "failed" ? classifyTestError(error) : undefined;
@@ -281,6 +283,7 @@ function scanKindSuite(
       compactionUrl: existsSync(compaction)
         ? `${base}-compaction.png`
         : undefined,
+      logUrl: existsSync(logFile) ? `${base}-log.txt` : undefined,
       sourceUrl: existsSync(inputHtml)
         ? `/source/${kind}/${suite}/${name}`
         : undefined,
