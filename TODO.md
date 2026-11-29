@@ -13,3 +13,4 @@ Code smell in apply-layout (moved to @kite9/preview; still tags kite9-container)
 compaction png is in a file called boot. 
 Remove mentions of ADL.
 Link Labels
+Rationalise test directories

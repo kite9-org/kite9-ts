@@ -1,19 +1,23 @@
 # Functional tests (hosted by `@kite9/preview`)
 
-Former `@kite9/layout` Playwright suites. They live here because the paint pipeline needs `@kite9/grid` + `@kite9/routes`, which depend on `@kite9/layout` and cannot be dependencies of that package.
+| Suite | Letter | Path | CI | Notes |
+| --- | --- | --- | --- | --- |
+| **display** | D | `display/` | yes | Constraints + `{kind}/expected/` baselines |
+| **layout** | L | `layout/` | yes | Constraints only |
+| **grid** | G | `grid/` | local | Former `@kite9/grid` directional fixtures |
+| **routes** | R | `routes/` | local | Former `@kite9/routes` suite |
+| **thorough** | T | `thorough/` | local | HTML fixtures under `thorough/fixtures/` |
+| **performance** | P | `performance/` | local | Timed generators |
 
-| Suite | Path | CI | Notes |
-| --- | --- | --- | --- |
-| **display** | `display/` | yes | Constraints + expected JSON baselines |
-| **layout** | `layout/` | yes | Constraints only |
-| **thorough** | `thorough/` | local | HTML fixtures under `thorough/fixtures/` |
-| **performance** | `performance/` | local | Timed generators |
+Naming: `Test{Letter}{NN}{Name}.spec.tsx` (suite files from `01`); cases `test_{letter}{nn}_{mm}_{Name}` (from `01` within each file). Baselines: `{kind}/expected/{case}.json`.
 
-Boot: `arrangeGrid` → `routeConnectionsWithGraph` → `applyLayout`.
+Boot: `layoutRhd` / `rhdToLayoutData` (`@kite9/layout`) → `routeConnectionsWithGraph` → `applyLayout`.
 
 ```bash
 pnpm --filter @kite9/preview test:functional      # display + layout
 pnpm --filter @kite9/preview test:display
+pnpm --filter @kite9/preview test:grid
+pnpm --filter @kite9/preview test:routes
 pnpm --filter @kite9/preview test:thorough
 pnpm --filter @kite9/preview test:results         # /results/ UI
 ```

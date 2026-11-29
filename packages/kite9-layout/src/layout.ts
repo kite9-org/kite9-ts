@@ -1,6 +1,11 @@
-/** RHD planarization entry: grouping + directional placement (no compaction). */
+/**
+ * RHD planarization + naive paint {@link LayoutData}.
+ * Connection routes are added later by `@kite9/routes`.
+ */
 
-import type { Diagram } from "@kite9/model";
+import type { Diagram, LayoutData } from "@kite9/model";
+import type { ElementSizer } from "@kite9/size";
+import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
 import { Kite9LogFactory } from "./logging/Kite9Log.js";
 import { LogicException } from "./logging/LogicException.js";
@@ -14,6 +19,7 @@ import {
   Util,
   type GroupResult,
 } from "./planarization/index.js";
+import { rhdToLayoutData } from "./rhd-to-layout-data.js";
 
 export type LayoutResult = {
   grouping: GroupResult;
@@ -29,10 +35,11 @@ function ensureLogFactory(): void {
 }
 
 /**
- * Run RHD grouping and directional placement on an already-built model diagram.
- * Absolute paint layout is `@kite9/grid` + `@kite9/routes`; measuring is `@kite9/size`.
+ * Run RHD grouping and directional placement (unit-square bounds).
+ * Prefer {@link layout} for paint {@link LayoutData}; this is for debug
+ * (e.g. positions PNG) and conversion via {@link rhdToLayoutData}.
  */
-export function layout(diagram: Diagram): LayoutResult {
+export function layoutRhd(diagram: Diagram): LayoutResult {
   ensureLogFactory();
 
   const ef = new LayoutDiagramElementFactory();
@@ -63,3 +70,14 @@ export function layout(diagram: Diagram): LayoutResult {
 
   return { grouping, routable };
 }
+
+/**
+ * RHD placement → flattened paint {@link LayoutData} (no `routes`).
+ * Measuring is `@kite9/size`; routing is `@kite9/routes`.
+ */
+export const layout: Layout = (
+  diagram: Diagram,
+  sizer: ElementSizer,
+): LayoutData => {
+  return rhdToLayoutData(layoutRhd(diagram), sizer);
+};

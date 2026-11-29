@@ -1,4 +1,4 @@
-/** Functional test suite kinds (layout packages + `@kite9/grid`). */
+/** Functional test suite kinds (all hosted by `@kite9/preview`). */
 
 export const FUNCTIONAL_KINDS = [
   "display",

@@ -31,6 +31,8 @@
     "test:functional": "playwright test --project=display --project=layout",
     "test:display": "playwright test --project=display",
     "test:layout": "playwright test --project=layout",
+    "test:grid": "playwright test --project=grid",
+    "test:routes": "playwright test --project=routes",
     "test:thorough": "playwright test --project=thorough",
     "test:performance": "playwright test --project=performance",
     "test:functional:all": "playwright test"
@@ -44,7 +46,7 @@
     "@kite9/ui-behaviours": "workspace:*"
   },
   "devDependencies": {
-    "@kite9/grid": "workspace:*",
+    "@kite9/layout": "workspace:*",
     "@kite9/routes": "workspace:*",
     "@kite9/size": "workspace:*",
     "@playwright/test": "catalog:",

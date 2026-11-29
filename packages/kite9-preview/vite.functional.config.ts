@@ -16,10 +16,6 @@ export default createFunctionalViteConfig({
       replacement: path.resolve(rootDir, "src/index.ts"),
     },
     {
-      find: "@kite9/grid",
-      replacement: path.resolve(packages, "kite9-grid/src/index.ts"),
-    },
-    {
       find: "@kite9/routes",
       replacement: path.resolve(packages, "kite9-routes/src/index.ts"),
     },

@@ -1,9 +1,0 @@
-{
-  "kind": "display",
-  "suite": "Test01Glyphs",
-  "name": "test_01_06_TwoArrowsInContainer",
-  "status": "failed",
-  "at": "2026-11-29T16:44:17.861Z",
-  "href": "./test_01_06_TwoArrowsInContainer.html",
-  "error": "Context occupied 146×189 does not fit cell 126×169"
-}

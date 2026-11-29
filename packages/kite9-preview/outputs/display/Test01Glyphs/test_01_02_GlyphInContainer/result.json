@@ -1,9 +1,0 @@
-{
-  "kind": "display",
-  "suite": "Test01Glyphs",
-  "name": "test_01_02_GlyphInContainer",
-  "status": "failed",
-  "at": "2026-11-29T16:44:15.861Z",
-  "href": "./test_01_02_GlyphInContainer.html",
-  "error": "Context occupied 203×167 does not fit cell 183×147"
-}

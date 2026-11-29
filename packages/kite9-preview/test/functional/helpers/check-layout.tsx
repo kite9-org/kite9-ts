@@ -1,6 +1,6 @@
 /**
  * Preview-hosted functional checks (former `@kite9/layout` display/layout/thorough/performance).
- * Pipeline: `@kite9/grid` + `@kite9/routes` via Chromium boot.
+ * Pipeline: `@kite9/layout` + `@kite9/routes` via Chromium boot.
  */
 
 import path from "node:path";
@@ -25,7 +25,6 @@ function withDefaults(options: Opts = {}): CheckLayoutOptions {
   return {
     ...options,
     packageRoot: PACKAGE_ROOT,
-    nestKindInOutputs: options.nestKindInOutputs ?? true,
   };
 }
 

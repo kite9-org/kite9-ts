@@ -11,15 +11,14 @@ Ordered roughly by build layer. **Depends on** lists only direct `@kite9/*` edge
 | `packages/kite9-css` | `@kite9/css` | — | Style enums, `--kite9-*` properties, cascade readers |
 | `packages/kite9-model` | `@kite9/model` | css | Diagram model interfaces + `LayoutData` |
 | `packages/kite9-size` | `@kite9/size` | model | Measure elements (`ElementSizer` / DOM / authored CSS) |
-| `packages/kite9-templating` | `@kite9/templating` | model | Light DOM → model + shadow paint |
+| `packages/kite9-templating` | `@kite9/templating` | model, ui | Light DOM → model + shadow chrome; `applyLayout` |
 | `packages/kite9-command` | `@kite9/command` | model | OT-oriented commands for collaborative HTML editing |
 | `packages/kite9-ui` | `@kite9/ui` | command | Behaviour contract + shared UI (overlay, dragger, screen) |
-| `packages/kite9-layout` | `@kite9/layout` | size, ui | RHD planarization; shared `Layout` placer contract |
-| `packages/kite9-grid` | `@kite9/grid` | layout, templating | Directional / CSS-grid `arrangeGrid` → `LayoutData` |
-| `packages/kite9-routes` | `@kite9/routes` | grid | Route connections over a placed grid → inflated `LayoutData` |
+| `packages/kite9-layout` | `@kite9/layout` | size, ui | RHD planarization + `layout` → `LayoutData` |
+| `packages/kite9-routes` | `@kite9/routes` | model | Route connections over a placed grid → inflated `LayoutData` |
 | `packages/kite9-test-template` | `@kite9/test-template` | templating, ui | Test templates, fixtures, functional harness helpers |
 | `packages/kite9-ui-behaviours` | `@kite9/ui-behaviours` | ui | Select, context menu, styles/margins, resize |
-| `packages/kite9-preview` | `@kite9/preview` | test-template, ui-behaviours | Scene demos, `applyLayout`, hosted functional suites + results UI |
+| `packages/kite9-preview` | `@kite9/preview` | test-template, ui-behaviours | Scene demos, hosted functional suites + results UI |
 
 ## Pipeline
 
@@ -36,12 +35,11 @@ flowchart TD
   model@{ shape: doc, label: "Diagram model — @kite9/model" }
   shadow@{ shape: doc, label: "Shadow chrome — SVG / foreignObject" }
   size["DomElementSizer\n@kite9/size"]
-  layout["Layout\n@kite9/layout"]
-  grid["arrangeGrid\n@kite9/grid"]
+  layout["layout\n@kite9/layout"]
   data1@{ shape: doc, label: "LayoutData — tracks + placements" }
   routes["routeConnections\n@kite9/routes"]
   data2@{ shape: doc, label: "LayoutData — tracks + placements + routes" }
-  apply["applyLayout\n@kite9/preview"]
+  apply["applyLayout\n@kite9/templating"]
   painted@{ shape: doc, label: "Positioned shadow DOM" }
   edit{"mode edit?"}
   behaviours["BehaviourPack\n@kite9/ui-behaviours"]
@@ -51,10 +49,9 @@ flowchart TD
   create --> model
   create --> shadow
   model --> size
-  size --> grid
-  layout --> grid
-  model --> grid
-  grid --> data1
+  size --> layout
+  model --> layout
+  layout --> data1
   data1 --> routes
   model --> routes
   routes --> data2
@@ -70,8 +67,6 @@ flowchart TD
 ```
 
 Scene demos (`bootScene`) often skip the measure → arrange → route steps and pass a fixture `LayoutData` straight into `applyLayout`. Functional boots and production layout runs use the full path.
-
-**RHD** (`@kite9/layout`) is an alternate placer behind the same `Layout` contract as `arrangeGrid`; it is not yet wired into this paint path.
 
 ## Commands
 

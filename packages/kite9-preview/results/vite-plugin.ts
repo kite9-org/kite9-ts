@@ -1,6 +1,6 @@
 /**
  * Vite middleware: functional test results index, Accept API, and
- * `/outputs` / `/grid-outputs` / `/routes-outputs` artifact serving.
+ * `/outputs` artifact serving.
  */
 
 import {
@@ -28,18 +28,9 @@ const previewRoot = path.resolve(
   "..",
 );
 const packages = path.resolve(previewRoot, "..");
-/** Display/layout/thorough/performance suites are hosted by preview (grid+routes boot). */
+/** All functional suites (display/layout/grid/routes/…) are hosted by preview. */
 const layoutOutputsRoot = path.join(previewRoot, "outputs");
-const layoutExpectedRoot = path.join(
-  previewRoot,
-  "test/functional/expected",
-);
-const gridPkg = path.resolve(packages, "kite9-grid");
-const gridOutputsRoot = path.join(gridPkg, "outputs");
-const gridExpectedRoot = path.join(gridPkg, "test/functional/expected");
-const routesPkg = path.resolve(packages, "kite9-routes");
-const routesOutputsRoot = path.join(routesPkg, "outputs");
-const routesExpectedRoot = path.join(routesPkg, "test/functional/expected");
+const functionalRoot = path.join(previewRoot, "test/functional");
 
 const KINDS = [
   "display",
@@ -56,9 +47,7 @@ function isKind(s: string): s is FunctionalKind {
 }
 
 function expectedRootFor(kind: FunctionalKind): string {
-  if (kind === "grid") return gridExpectedRoot;
-  if (kind === "routes") return routesExpectedRoot;
-  return layoutExpectedRoot;
+  return path.join(functionalRoot, kind, "expected");
 }
 
 function resultDir(
@@ -66,8 +55,6 @@ function resultDir(
   suite: string,
   name: string,
 ): string {
-  if (kind === "grid") return path.join(gridOutputsRoot, suite, name);
-  if (kind === "routes") return path.join(routesOutputsRoot, suite, name);
   return path.join(layoutOutputsRoot, kind, suite, name);
 }
 
@@ -76,8 +63,6 @@ function publicBase(
   suite: string,
   name: string,
 ): string {
-  if (kind === "grid") return `/grid-outputs/${suite}/${name}/${name}`;
-  if (kind === "routes") return `/routes-outputs/${suite}/${name}/${name}`;
   return `/outputs/${kind}/${suite}/${name}/${name}`;
 }
 
@@ -96,7 +81,7 @@ type ResultRow = {
   positionsUrl?: string;
   compactionUrl?: string;
   sourceUrl?: string;
-  /** Baseline layout JSON when present under test/functional/expected. */
+  /** Baseline layout JSON when present under test/functional/{kind}/expected. */
   expectedUrl?: string;
   /** Diagram viewer painted with the expected layout baseline. */
   expectedViewUrl?: string;
@@ -245,28 +230,12 @@ function scanResults(): ResultRow[] {
     for (const kindName of readdirSync(layoutOutputsRoot)) {
       const kindDir = path.join(layoutOutputsRoot, kindName);
       if (!statSync(kindDir).isDirectory() || kindName.startsWith(".")) continue;
-      if (!isKind(kindName) || kindName === "grid") continue;
+      if (!isKind(kindName)) continue;
       for (const suite of readdirSync(kindDir)) {
         const suiteDir = path.join(kindDir, suite);
         if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
         scanKindSuite(kindName, suite, suiteDir, rows);
       }
-    }
-  }
-
-  if (existsSync(gridOutputsRoot)) {
-    for (const suite of readdirSync(gridOutputsRoot)) {
-      const suiteDir = path.join(gridOutputsRoot, suite);
-      if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
-      scanKindSuite("grid", suite, suiteDir, rows);
-    }
-  }
-
-  if (existsSync(routesOutputsRoot)) {
-    for (const suite of readdirSync(routesOutputsRoot)) {
-      const suiteDir = path.join(routesOutputsRoot, suite);
-      if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
-      scanKindSuite("routes", suite, suiteDir, rows);
     }
   }
 
@@ -369,7 +338,6 @@ function mountOutputsTree(
   server: ViteDevServer,
   urlPrefix: string,
   outputsRoot: string,
-  fixedKind?: FunctionalKind,
 ): void {
   const base = urlPrefix.endsWith("/") ? urlPrefix.slice(0, -1) : urlPrefix;
   server.middlewares.use(async (req, res, next) => {
@@ -402,15 +370,10 @@ function mountOutputsTree(
         const layoutPath = path.join(dir, `${name}-layout.json`);
         let html: string;
         if (existsSync(inputPath) && existsSync(layoutPath)) {
-          const kind: FunctionalKind =
-            fixedKind ??
-            (isKind(rel.split("/")[0] ?? "")
-              ? (rel.split("/")[0] as FunctionalKind)
-              : "display");
-          const layoutJsonUrl =
-            fixedKind === "grid" || fixedKind === "routes"
-              ? `/@fs${layoutPath.split(path.sep).join("/")}`
-              : `./${name}-layout.json`;
+          const kind: FunctionalKind = isKind(rel.split("/")[0] ?? "")
+            ? (rel.split("/")[0] as FunctionalKind)
+            : "display";
+          const layoutJsonUrl = `./${name}-layout.json`;
           const writeArtifactsPath = path.resolve(
             packages,
             "kite9-test-template/functional/write-artifacts.tsx",
@@ -430,13 +393,8 @@ function mountOutputsTree(
             ) => string;
           };
           const parts = rel.split("/").filter(Boolean);
-          // routes/grid: suite/name/name.html — layout: kind/suite/name/name.html
-          const suiteFromRel =
-            fixedKind != null
-              ? parts[0]!
-              : parts.length >= 4
-                ? parts[1]!
-                : parts[0]!;
+          // outputs/{kind}/{suite}/{name}/{name}.html
+          const suiteFromRel = parts.length >= 4 ? parts[1]! : parts[0]!;
           html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
             suite: suiteFromRel,
@@ -445,9 +403,18 @@ function mountOutputsTree(
         } else {
           html = readFileSync(filePath, "utf8");
         }
-        const transformed = await server.transformIndexHtml(pathname, html);
+        // Do not use transformIndexHtml here: it rewrites inline modules to
+        // `*.html?html-proxy` which this middleware would then serve as
+        // text/html (MIME error). Keep the inline `<script type="module">`
+        // and inject the Vite client; imports resolve via normal Vite URLs.
+        if (!html.includes("/@vite/client")) {
+          html = html.replace(
+            /<head([^>]*)>/i,
+            `<head$1>\n  <script type="module" src="/@vite/client"></script>`,
+          );
+        }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(transformed);
+        res.end(html);
       } catch (e) {
         res.statusCode = 500;
         res.end(e instanceof Error ? e.message : String(e));
@@ -632,8 +599,6 @@ export function kite9ResultsPlugin(): Plugin {
       });
 
       mountOutputsTree(server, "/outputs", layoutOutputsRoot);
-      mountOutputsTree(server, "/grid-outputs", gridOutputsRoot, "grid");
-      mountOutputsTree(server, "/routes-outputs", routesOutputsRoot, "routes");
     },
   };
 }

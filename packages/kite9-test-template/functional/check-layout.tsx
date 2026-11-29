@@ -32,15 +32,13 @@ export type CheckLayoutOptions = {
   /** Override {@link LayoutChecks} defaults. */
   checks?: Partial<LayoutChecks>;
   /**
-   * Compare against `expected/<name>.json`.
-   * Default: true for `display` and `grid`.
+   * Compare against `{kind}/expected/<name>.json`.
+   * Default: true for `display`, `grid`, and `routes`.
    */
   compareExpected?: boolean;
   /** Skip until supported. */
   skip?: string;
   metrics?: PerformanceMetrics;
-  /** Nest `kind` under outputs/ (default: false for grid, true otherwise). */
-  nestKindInOutputs?: boolean;
 };
 
 declare global {
@@ -68,7 +66,7 @@ function kindFromCaller(): FunctionalKind {
   const stack = new Error().stack ?? "";
   for (const line of stack.split("\n")) {
     const m = line.match(
-      /[\\/](display|layout|thorough|performance|grid)[\\/][^/\\]+\.spec\.tsx?/,
+      /[\\/](display|layout|thorough|performance|grid|routes)[\\/][^/\\]+\.spec\.tsx?/,
     );
     if (m?.[1] && isFunctionalKind(m[1])) return m[1];
   }
@@ -166,10 +164,8 @@ function registerLayoutTest(
   const checks = { ...defaultLayoutChecks(kind), ...options.checks };
   const paths: ArtifactPaths = {
     packageRoot: options.packageRoot,
-    nestKindInOutputs:
-      options.nestKindInOutputs ?? (kind !== "grid" && kind !== "routes"),
   };
-  const expectedRoot = expectedDir(paths);
+  const expectedRoot = expectedDir(paths, kind);
 
   if (options.skip) {
     test.skip(name, () => {
@@ -225,7 +221,7 @@ function registerLayoutTest(
         const expectedFile = path.join(expectedRoot, `${name}.json`);
         if (!existsSync(expectedFile)) {
           throw new Error(
-            `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/expected/${name}.json`,
+            `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/${kind}/expected/${name}.json`,
           );
         }
         expect(stripRouteTrackLabels(layoutData)).toEqual(

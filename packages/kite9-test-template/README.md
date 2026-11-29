@@ -21,7 +21,7 @@ pnpm --filter @kite9/preview start
 | `test/model-from-html.test.ts` | HTML light DOM → model JSON |
 | `test/shadow-layout.test.ts` | HTML + grid → shadow chrome + layout |
 
-Layout paint (`applyLayout`) and card e2e boot (`bootCardEditScene`) live in `@kite9/preview`.
+Layout paint (`applyLayout`) lives in `@kite9/templating`. Card e2e boot (`bootCardEditScene`) lives in `@kite9/preview`.
 
 Tag coverage (`card`): `kite9-diagram`, `kite9-glyph`, `kite9-container`, `kite9-arrow`, `kite9-key`, `kite9-link`, `kite9-from-label` / `kite9-to-label`, `kite9-socket`. Host `label` attributes are chrome-only, not model `Label`s.
 

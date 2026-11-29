@@ -1,10 +1,10 @@
 /**
- * Chromium boot for preview-hosted functional suites (display / layout / thorough / performance).
- * Pipeline: arrangeGrid → routeConnections → applyLayout.
+ * Chromium boot for preview-hosted functional suites
+ * (display / layout / grid / routes / thorough / performance).
+ * Pipeline: layoutRhd / LayoutData → routeConnections → applyLayout.
  */
 
-import { createDiagram } from "@kite9/templating";
-import { applyLayout } from "@kite9/preview";
+import { applyLayout, createDiagram } from "@kite9/templating";
 import { testTemplatePack } from "@kite9/test-template";
 import { drawTrackGraphPng } from "@kite9/test-template/functional/draw-compaction.ts";
 import type { FunctionalLayoutRun } from "@kite9/test-template/functional/functional-layout-run.ts";
@@ -13,7 +13,7 @@ import {
   testDiagram,
   type LayoutChecks,
 } from "@kite9/test-template/functional/layout-checks.ts";
-import { arrangeGrid } from "@kite9/grid";
+import { layoutRhd, rhdToLayoutData } from "@kite9/layout";
 import {
   routeConnectionsWithGraph,
   type HubTerminal,
@@ -21,6 +21,7 @@ import {
 import { DomElementSizer } from "@kite9/size";
 import { isHorizontalDirection } from "@kite9/model";
 import { hubAnchorPoint } from "@kite9/ui";
+import { drawPositionsPng } from "./helpers/draw-positions.ts";
 
 declare global {
   interface Window {
@@ -58,7 +59,10 @@ window.__runFunctionalLayout = (
   if (!root) throw new Error("__runFunctionalLayout: no <kite9-diagram>");
 
   const diagram = createDiagram(root, testTemplatePack);
-  const placed = arrangeGrid(diagram, new DomElementSizer());
+  const sizer = new DomElementSizer();
+  const rhd = layoutRhd(diagram);
+  const positionsPngBase64 = drawPositionsPng(rhd.grouping, rhd.routable);
+  const placed = rhdToLayoutData(rhd, sizer);
   const { layout, graph, remap } = routeConnectionsWithGraph(diagram, placed);
   // applyLayout may rewrite paint routes onto a LayoutData sink — clone so
   // artifacts keep GridVertex `route` / startId / endId.
@@ -265,7 +269,11 @@ window.__runFunctionalLayout = (
     intersections: visibleIntersections,
   });
 
-  const run: FunctionalLayoutRun = { layout, compactionPngBase64 };
+  const run: FunctionalLayoutRun = {
+    layout,
+    positionsPngBase64,
+    compactionPngBase64,
+  };
 
   try {
     testDiagram(diagram, layout, {

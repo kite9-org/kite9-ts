@@ -2,15 +2,15 @@
 
 **RHD** (*Recursive Hierarchical Diagram*) planarization: turns a diagram into a binary group hierarchy, then places those groups in relative 2D space using directed adjacency.
 
-This package does **not** produce absolute paint coordinates. Measuring is [`@kite9/size`](../kite9-size); absolute grid + connection paint is [`@kite9/grid`](../kite9-grid) + [`@kite9/routes`](../kite9-routes). RHD is the seed for future non-trivial `arrangeGrid` when containers have no explicit `LEFT`/`RIGHT`/`UP`/`DOWN`/`GRID` layout.
+`layout(diagram, sizer)` runs RHD then emits flattened paint [`LayoutData`](../kite9-model/src/layout.ts) (no `routes`). Measuring is [`@kite9/size`](../kite9-size); connection paint goes through [`@kite9/routes`](../kite9-routes) then [`applyLayout`](../kite9-templating). Use `layoutRhd` when you need the intermediate grouping / unit-square positions (e.g. debug PNG).
 
 ```ts
-import { layout, arrangeGrid, type Layout, type LayoutResult } from "@kite9/layout";
+import { layout, layoutRhd, type Layout, type LayoutResult } from "@kite9/layout";
 
-const { grouping, routable }: LayoutResult = layout(diagram);
+const place: Layout = layout;
+const data = layout(diagram, sizer);
 
-// Shared placer contract (`@kite9/grid` implements the same type):
-const place: Layout = arrangeGrid;
+const { grouping, routable }: LayoutResult = layoutRhd(diagram);
 ```
 
 ## Pipeline
@@ -31,7 +31,7 @@ flowchart TD
   place --> result
 ```
 
-`layout(diagram)` in [`src/layout.ts`](src/layout.ts):
+`layoutRhd(diagram)` in [`src/layout.ts`](src/layout.ts) (also used by `layout`):
 
 1. **Leaf construction** — `GeneratorBasedGroupingStrategyImpl.buildInitialGroups()` walks the diagram and creates `LeafGroup`s plus temporary ordering links where needed.
 2. **Grouping** — `strategy.group()` repeatedly merges the best legal pair until one live group remains.
@@ -113,7 +113,7 @@ src/
 
 ## Tests
 
-Unit tests only in this package. Functional Playwright suites (display / layout / thorough / performance) live in [`@kite9/preview`](../kite9-preview/test/functional/) — they need `@kite9/grid` + `@kite9/routes`, which sit downstream of layout.
+Unit tests only in this package. Functional Playwright suites (display / layout / grid / thorough / performance) live in [`@kite9/preview`](../kite9-preview/test/functional/).
 
 ```bash
 pnpm --filter @kite9/layout test                 # vitest

@@ -1,6 +1,6 @@
 # `@kite9/preview`
 
-Scene demos + functional test results in one Vite app. Also owns `applyLayout` (paint `LayoutData` onto a diagram) and `bootCardEditScene` for behaviour e2e.
+Scene demos + functional test results in one Vite app. Owns `bootCardEditScene` for behaviour e2e; `applyLayout` lives in `@kite9/templating`.
 
 ```bash
 pnpm --filter @kite9/preview start
@@ -21,12 +21,14 @@ When `<kite9-diagram mode="edit">`, `bootScene` applies the local `editablePack`
 
 ### Functional tests
 
-Display / layout / thorough / performance suites (formerly under `@kite9/layout`) run here with the `@kite9/grid` + `@kite9/routes` paint pipeline:
+Display / layout / grid / routes / thorough / performance suites run here with the `@kite9/layout` + `@kite9/routes` paint pipeline:
 
 ```bash
 pnpm --filter @kite9/preview test:functional   # display + layout (CI)
+pnpm --filter @kite9/preview test:grid         # former @kite9/grid suite
+pnpm --filter @kite9/preview test:routes       # former @kite9/routes suite
 pnpm --filter @kite9/preview test:thorough     # local
 pnpm --filter @kite9/preview test:results      # /results/ UI + Accept
 ```
 
-Artifacts: `outputs/{kind}/{suite}/{name}/`. Accept baselines from the Display / Layout / Grid / Routes tabs when actual differs from expected.
+Artifacts: `outputs/{kind}/{suite}/{name}/`. Accept baselines from the Display / Grid / Routes tabs when actual differs from expected.

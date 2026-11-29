@@ -18,3 +18,13 @@ export {
 } from "./host-capabilities.js";
 export { createDiagram } from "./create-diagram.js";
 export { serializeDiagram, type ModelJson } from "./serialize.js";
+export {
+  applyLayout,
+  type LayoutSource,
+} from "./apply-layout.js";
+export type {
+  AdjustableLayout,
+  LayoutData,
+  LayoutPlacement,
+  Size,
+} from "./apply-layout.js";

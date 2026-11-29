@@ -1,6 +1,6 @@
 # `@kite9/routes`
 
-Route connections over a placed grid (`arrangeGrid` → track graph → SSP) and return updated [`LayoutData`](../kite9-model/src/layout.ts) with inflated routing lanes, hubs, and `routes`.
+Route connections over a placed grid (`layout` → track graph → SSP) and return updated [`LayoutData`](../kite9-model/src/layout.ts) with inflated routing lanes, hubs, and `routes`.
 
 ## Terminology
 
@@ -29,17 +29,20 @@ A seam is a *kind of* track, not a section of one. Segments are the sections. Gl
 ## API
 
 ```ts
+import { layout } from "@kite9/layout";
+import { DomElementSizer } from "@kite9/size";
 import { routeConnections } from "@kite9/routes";
-import { arrangeGrid, DomElementSizer } from "@kite9/grid";
 
-const placed = arrangeGrid(diagram, new DomElementSizer());
-const layout = routeConnections(diagram, placed);
+const placed = layout(diagram, new DomElementSizer());
+const routed = routeConnections(diagram, placed);
 ```
 
 ## Tests
 
 ```bash
-pnpm --filter @kite9/routes test:unit        # traversal tables, etc.
-pnpm --filter @kite9/routes test:functional
-pnpm --filter @kite9/preview start   # http://127.0.0.1:5174/results/ — Routes tab + Accept
+pnpm --filter @kite9/routes test:unit          # traversal tables, etc.
+pnpm --filter @kite9/preview test:routes       # Playwright functionals (hosted by preview)
+pnpm --filter @kite9/preview test:results      # /results/ — Routes tab + Accept
 ```
+
+Functional fixtures live under `packages/kite9-preview/test/functional/routes/` (baselines in `routes/expected/`).
