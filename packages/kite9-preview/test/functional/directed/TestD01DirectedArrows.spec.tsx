@@ -1,12 +1,12 @@
 /**
  * Directed arrows within a single face.
- * old→new: Java Test7 (DirectedArrows) → test_20_* (renumbered to avoid display clash)
+ * old→new: Java Test7DirectedArrows → test_d01_*
  */
-import { checkLayout } from "../helpers/check-layout.js";
+import { checkLayout } from "./helpers.ts";
 import { link } from "../helpers/link.js";
 
 checkLayout(
-  "test_l03_01_OneDirectedArrow",
+  "test_d01_01_OneDirectedArrow",
   <kite9-diagram id="D">
     <kite9-glyph id="one" label="One" stereotype="Stereo" />
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
@@ -19,7 +19,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_02_SeparateDirectedArrows",
+  "test_d01_02_SeparateDirectedArrows",
   <kite9-diagram id="D">
     <kite9-glyph id="one" label="One" />
     <kite9-glyph id="two" label="Two" />
@@ -31,7 +31,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_03_SeparateDirectedArrows2",
+  "test_d01_03_SeparateDirectedArrows2",
   <kite9-diagram id="D">
     <kite9-glyph id="one" label="One" />
     <kite9-glyph id="two" label="Two" />
@@ -49,7 +49,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_04_TwoJoinedDirectedArrows",
+  "test_d01_04_TwoJoinedDirectedArrows",
   <kite9-diagram id="D">
     <kite9-glyph id="One" label="One" />
     <kite9-glyph id="Two" label="Two" />
@@ -57,13 +57,13 @@ checkLayout(
     <kite9-arrow id="sees" label="sees" />
     {link("l1", "meets", "One", { drawDirection: "down", toDecoration: "ARROW" })}
     {link("l2", "sees", "Two", { drawDirection: "up", toDecoration: "ARROW" })}
-    {link("l3", "sees", "One")}
-    {link("l4", "meets", "Two")}
+    {link("l3", "sees", "One", { linkTest: "turn" })}
+    {link("l4", "meets", "Two", { linkTest: "turn" })}
   </kite9-diagram>,
 );
 
 checkLayout(
-  "test_l03_05_CompletelyConstrainedArrow",
+  "test_d01_05_CompletelyConstrainedArrow",
   <kite9-diagram id="D">
     <kite9-glyph id="one" label="One" stereotype="Stereo" />
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
@@ -76,7 +76,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_06_CompletelyConstrainedArrow2",
+  "test_d01_06_CompletelyConstrainedArrow2",
   <kite9-diagram id="D">
     <kite9-glyph id="one" label="One" stereotype="Stereo" />
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
@@ -89,7 +89,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_07_ConstrainedBox1",
+  "test_d01_07_ConstrainedBox1",
   <kite9-diagram id="D">
     <kite9-glyph id="TL" label="TL" />
     <kite9-glyph id="TR" label="TR" />
@@ -111,7 +111,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l03_08_ConstrainedBox2",
+  "test_d01_08_ConstrainedBox2",
   <kite9-diagram id="D">
     <kite9-glyph id="TL" label="TL" />
     <kite9-glyph id="TR" label="TR" />

@@ -33,7 +33,7 @@ export type CheckLayoutOptions = {
   checks?: Partial<LayoutChecks>;
   /**
    * Compare against `{kind}/expected/<name>.json`.
-   * Default: true for `display`, `grid`, and `routes`.
+   * Default: true for `display`, `grid`, `routes`, and `directed`.
    */
   compareExpected?: boolean;
   /** Skip until supported. */
@@ -66,7 +66,7 @@ function kindFromCaller(): FunctionalKind {
   const stack = new Error().stack ?? "";
   for (const line of stack.split("\n")) {
     const m = line.match(
-      /[\\/](display|layout|thorough|performance|grid|routes)[\\/][^/\\]+\.spec\.tsx?/,
+      /[\\/](display|layout|thorough|performance|grid|routes|directed)[\\/][^/\\]+\.spec\.tsx?/,
     );
     if (m?.[1] && isFunctionalKind(m[1])) return m[1];
   }
@@ -160,7 +160,10 @@ function registerLayoutTest(
   const kind = options.kind ?? kindFromCaller();
   const compareExpected =
     options.compareExpected ??
-    (kind === "display" || kind === "grid" || kind === "routes");
+    (kind === "display" ||
+      kind === "grid" ||
+      kind === "routes" ||
+      kind === "directed");
   const checks = { ...defaultLayoutChecks(kind), ...options.checks };
   const paths: ArtifactPaths = {
     packageRoot: options.packageRoot,

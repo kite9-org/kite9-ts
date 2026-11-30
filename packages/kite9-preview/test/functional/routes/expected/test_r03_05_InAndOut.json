@@ -1,64 +1,25 @@
 {
   "grid": {
     "contentCols": 5,
-    "contentRows": 1,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      67,
-      40,
-      55,
-      40,
-      75
-    ],
-    "contentRowSizes": [
-      85
-    ],
-    "colSizes": [
-      67,
-      40,
-      55,
-      40,
-      75
-    ],
-    "rowSizes": [
-      85
-    ]
+    "contentRows": 3
   },
   "placements": [
     {
       "id": "left",
       "col": 1,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 3
     },
     {
       "id": "g",
       "col": 3,
-      "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 2
     },
     {
       "id": "right",
       "col": 5,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 3
     },
     {
       "id": "left__hub__left",
@@ -159,14 +120,86 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        67,
+        40,
+        55,
+        40,
+        75
+      ],
+      "contentRowSizes": [
+        40,
+        85,
+        40
+      ],
+      "colSizes": [
+        67,
+        40,
+        55,
+        40,
+        75
+      ],
+      "rowSizes": [
+        40,
+        85,
+        40
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "left",
+        "size": {
+          "w": 47,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "g",
+        "size": {
+          "w": 35,
+          "h": 65
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "right",
+        "size": {
+          "w": 55,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "left__hub__right",
       "endId": "in",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:left.r"
+          "yi": 1,
+          "track": "h1s:left.r"
         },
         {
           "xi": 1,
@@ -179,8 +212,8 @@
       "endId": "right__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:g.r"
+          "yi": 1,
+          "track": "h1s:g.r"
         },
         {
           "xi": 3,

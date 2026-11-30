@@ -1,98 +1,13 @@
 {
   "grid": {
     "contentCols": 17,
-    "contentRows": 17,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      10,
-      12,
-      79,
-      40,
-      72,
-      40,
-      70,
-      40,
-      12,
-      10,
-      10,
-      12,
-      70,
-      12,
-      10,
-      12,
-      10
-    ],
-    "contentRowSizes": [
-      10,
-      12,
-      10,
-      12,
-      61,
-      40,
-      12,
-      10,
-      12,
-      10,
-      10,
-      40,
-      12,
-      40,
-      61,
-      12,
-      10
-    ],
-    "colSizes": [
-      10,
-      12,
-      79,
-      40,
-      72,
-      40,
-      70,
-      40,
-      12,
-      10,
-      10,
-      12,
-      70,
-      12,
-      10,
-      12,
-      10
-    ],
-    "rowSizes": [
-      10,
-      12,
-      10,
-      12,
-      61,
-      40,
-      12,
-      10,
-      12,
-      10,
-      10,
-      40,
-      12,
-      40,
-      61,
-      12,
-      10
-    ]
+    "contentRows": 17
   },
   "placements": [
     {
       "id": "one",
       "col": 7,
-      "row": 5,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 5
     },
     {
       "id": "b1",
@@ -104,13 +19,7 @@
     {
       "id": "two",
       "col": 13,
-      "row": 5,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 5
     },
     {
       "id": "b2",
@@ -129,35 +38,17 @@
     {
       "id": "three",
       "col": 3,
-      "row": 15,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 15
     },
     {
       "id": "four",
       "col": 5,
-      "row": 15,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 15
     },
     {
       "id": "five",
       "col": 7,
-      "row": 15,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 15
     },
     {
       "id": "bottom",
@@ -419,6 +310,156 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        79,
+        40,
+        72,
+        40,
+        70,
+        40,
+        12,
+        10,
+        10,
+        12,
+        70,
+        12,
+        10,
+        12,
+        10
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        10,
+        12,
+        61,
+        40,
+        12,
+        10,
+        12,
+        10,
+        10,
+        40,
+        12,
+        40,
+        61,
+        12,
+        10
+      ],
+      "colSizes": [
+        10,
+        12,
+        79,
+        40,
+        72,
+        40,
+        70,
+        40,
+        12,
+        10,
+        10,
+        12,
+        70,
+        12,
+        10,
+        12,
+        10
+      ],
+      "rowSizes": [
+        10,
+        12,
+        10,
+        12,
+        61,
+        40,
+        12,
+        10,
+        12,
+        10,
+        10,
+        40,
+        12,
+        40,
+        61,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "one",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "two",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "three",
+        "size": {
+          "w": 59,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "four",
+        "size": {
+          "w": 52,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "five",
+        "size": {
+          "w": 49,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "one__hub__left",

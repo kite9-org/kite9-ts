@@ -31,6 +31,7 @@
     "test:functional": "playwright test --project=display --project=layout",
     "test:display": "playwright test --project=display",
     "test:layout": "playwright test --project=layout",
+    "test:directed": "playwright test --project=directed",
     "test:grid": "playwright test --project=grid",
     "test:routes": "playwright test --project=routes",
     "test:thorough": "playwright test --project=thorough",

@@ -7,6 +7,7 @@ export const FUNCTIONAL_KINDS = [
   "performance",
   "grid",
   "routes",
+  "directed",
 ] as const;
 
 export type FunctionalKind = (typeof FUNCTIONAL_KINDS)[number];

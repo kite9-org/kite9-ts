@@ -27,12 +27,14 @@ export function defaultLayoutChecks(
     | "thorough"
     | "performance"
     | "grid"
-    | "routes" = "grid",
+    | "routes"
+    | "directed" = "grid",
 ): LayoutChecks {
   return {
     checkLayout: true,
     checkOcclusion: true,
-    allowContainedOverlap: kind === "grid" || kind === "routes",
+    allowContainedOverlap:
+      kind === "grid" || kind === "routes" || kind === "directed",
   };
 }
 

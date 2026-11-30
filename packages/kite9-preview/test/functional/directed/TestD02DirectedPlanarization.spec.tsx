@@ -1,10 +1,10 @@
 /**
  * Directed planarization: directed links, buddies, merges, containers.
- * old→new: Test18DirectedPlanarization → test_18_01…test_18_25 (no 18_15 in Java; 18_22 skipped as @NotAddressed)
+ * old→new: Java Test18DirectedPlanarization → test_d02_* (no 18_15 in Java; former 18_22 skipped as @NotAddressed)
  * TurnLink / HopLink → `link(..., { linkTest: "turn"|"hop" })` (Java LINK_TEST).
  */
 import type { ComponentChild } from "preact";
-import { checkLayout } from "../helpers/check-layout.js";
+import { checkLayout } from "./helpers.ts";
 import { link } from "../helpers/link.js";
 
 /** Glyphs whose label equals their id. */
@@ -13,7 +13,7 @@ function glyphs(...ids: string[]): ComponentChild[] {
 }
 
 checkLayout(
-  "test_l01_01_AtoB",
+  "test_d02_01_AtoB",
   <kite9-diagram id="test">
     {glyphs("A", "B")}
     {link("l1", "A", "B", { drawDirection: "up" })}
@@ -21,7 +21,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_02_FourPointStar",
+  "test_d02_02_FourPointStar",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "E")}
     {link("l1", "A", "C", { drawDirection: "right" })}
@@ -32,7 +32,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_03_VerticalBoxes",
+  "test_d02_03_VerticalBoxes",
   <kite9-diagram id="test">
     {glyphs("S", "E", "one", "two", "three")}
     {link("l1", "S", "one", { drawDirection: "right" })}
@@ -45,7 +45,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_04_FourPointCross",
+  "test_d02_04_FourPointCross",
   <kite9-diagram id="test">
     {glyphs("A1", "B1", "C", "D1", "E1", "A2", "B2", "D2", "E2")}
     {link("l1", "A1", "C", { drawDirection: "right" })}
@@ -65,7 +65,7 @@ checkLayout(
 
 // @see http://www.kite9.com/content/non-optimal-creation-routes-ie-one-route-prevents-another
 checkLayout(
-  "test_l01_05_FourPointStarWithLoop",
+  "test_d02_05_FourPointStarWithLoop",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "E")}
     {link("l1", "A", "C", { drawDirection: "right" })}
@@ -78,7 +78,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_06_UndirectedMultiple",
+  "test_d02_06_UndirectedMultiple",
   <kite9-diagram id="dia">
     <kite9-glyph id="from" label="From" />
     <kite9-glyph id="to" label="To" />
@@ -101,7 +101,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_07_TrickyBuddyTop",
+  "test_d02_07_TrickyBuddyTop",
   <kite9-diagram id="dia">
     {glyphs("flat", "buda", "budb", "buda2", "budb2", "mid1", "mid2")}
     {link("l1", "flat", "buda", { drawDirection: "down" })}
@@ -116,7 +116,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_08_TrickyBuddyLeft",
+  "test_d02_08_TrickyBuddyLeft",
   <kite9-diagram id="dia">
     {glyphs("flat", "buda", "budb", "buda2", "budb2", "mid1", "mid2")}
     {link("l1", "flat", "buda", { drawDirection: "right" })}
@@ -131,7 +131,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_09_FourPointStar4Middle",
+  "test_d02_09_FourPointStar4Middle",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "m1", "m2", "m3", "m4")}
     {link("l1", "A", "m1", { drawDirection: "right", linkTest: "hop" })}
@@ -146,7 +146,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_10_TrickyBuddyTopVariation",
+  "test_d02_10_TrickyBuddyTopVariation",
   <kite9-diagram id="dia">
     {glyphs("flat", "buda", "budb", "buda2", "budb2", "mid1", "mid2")}
     {link("l1", "flat", "buda", { drawDirection: "down" })}
@@ -161,7 +161,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_11_SimpleBuddyLeft",
+  "test_d02_11_SimpleBuddyLeft",
   <kite9-diagram id="dia">
     {glyphs("flat", "buda", "budb", "mid1")}
     {link("l1", "flat", "buda", { drawDirection: "right" })}
@@ -173,7 +173,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_12_TrickySSingleDirectedMerge",
+  "test_d02_12_TrickySSingleDirectedMerge",
   <kite9-diagram id="dia">
     {glyphs("a", "b")}
     <kite9-container id="c" />
@@ -189,7 +189,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_13_TrickySSingleDirectedMergeUsingInternalGlyphs",
+  "test_d02_13_TrickySSingleDirectedMergeUsingInternalGlyphs",
   <kite9-diagram id="dia">
     {glyphs("a", "b")}
     <kite9-container id="c">{glyphs("c1", "c2")}</kite9-container>
@@ -206,7 +206,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_14_TrickyOverlappingProblem",
+  "test_d02_14_TrickyOverlappingProblem",
   <kite9-diagram id="dia">
     {glyphs("x3y0")}
     {glyphs("x0y0")}
@@ -232,7 +232,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_15_FlemishBond",
+  "test_d02_15_FlemishBond",
   <kite9-diagram id="dia" layout="DOWN">
     <kite9-container id="a" layout="RIGHT">
       <kite9-container id="ac1" layout="RIGHT">
@@ -261,7 +261,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_16_UnavoidableCrossing",
+  "test_d02_16_UnavoidableCrossing",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "m1", "m2", "m3", "m4")}
     {link("l1", "A", "C", { drawDirection: "right", linkTest: "hop" })}
@@ -279,7 +279,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_17_CuriousNeighbours1",
+  "test_d02_17_CuriousNeighbours1",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "m1", "m2")}
     {link("l1", "A", "C", { drawDirection: "down" })}
@@ -292,7 +292,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_18_CuriousNeighbours2",
+  "test_d02_18_CuriousNeighbours2",
   <kite9-diagram id="test">
     {glyphs("A", "B", "C", "D", "E")}
     {link("l1", "A", "C", { drawDirection: "down" })}
@@ -304,7 +304,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_19_PavementContainers",
+  "test_d02_19_PavementContainers",
   <kite9-diagram id="test">
     <kite9-container id="up">{glyphs("tl", "tm")}</kite9-container>
     <kite9-container id="right">{glyphs("tr", "mr")}</kite9-container>
@@ -327,7 +327,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_20_BuddyOutsideContainer",
+  "test_d02_20_BuddyOutsideContainer",
   <kite9-diagram id="test">
     <kite9-container id="up" layout="DOWN">
       {glyphs("A", "B", "C")}
@@ -344,13 +344,13 @@ checkLayout(
 
 // Java: @NotAddressed("Goes wrong sometimes, not identified why yet")
 checkLayout(
-  "test_l01_21_WrongVerticalOrdering",
+  "test_d02_21_WrongVerticalOrdering",
   <kite9-diagram id="dia" />,
   { skip: "NotAddressed: goes wrong sometimes, not identified why yet" },
 );
 
 checkLayout(
-  "test_l01_22_MultipleContainerMerges",
+  "test_d02_22_MultipleContainerMerges",
   <kite9-diagram id="dia">
     {glyphs("a")}
     <kite9-container id="bs" layout="DOWN">
@@ -363,7 +363,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_23_MultipleContainerMerges2",
+  "test_d02_23_MultipleContainerMerges2",
   <kite9-diagram id="dia">
     {glyphs("a")}
     <kite9-container id="bc" layout="VERTICAL">
@@ -383,7 +383,7 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l01_24_MultipleContainerMerges3",
+  "test_d02_24_MultipleContainerMerges3",
   <kite9-diagram id="dia">
     {glyphs("a")}
     <kite9-container id="bs" layout="DOWN">

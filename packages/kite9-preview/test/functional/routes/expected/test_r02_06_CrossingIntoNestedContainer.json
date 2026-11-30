@@ -1,97 +1,33 @@
 {
   "grid": {
-    "contentCols": 11,
-    "contentRows": 10,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      10,
-      12,
-      10,
-      12,
-      78,
-      12,
-      40,
-      10,
-      12,
-      10,
-      59
-    ],
-    "contentRowSizes": [
-      61,
-      40,
-      12,
-      10,
-      12,
-      61,
-      12,
-      10,
-      12,
-      10
-    ],
-    "colSizes": [
-      10,
-      12,
-      10,
-      12,
-      78,
-      12,
-      40,
-      10,
-      12,
-      10,
-      59
-    ],
-    "rowSizes": [
-      61,
-      40,
-      12,
-      10,
-      12,
-      61,
-      12,
-      10,
-      12,
-      10
-    ]
+    "contentCols": 12,
+    "contentRows": 9
   },
   "placements": [
     {
       "id": "inner",
       "col": 5,
-      "row": 6,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 5
     },
     {
       "id": "con1",
       "col": 4,
-      "row": 5,
+      "row": 4,
       "colEnd": 6,
-      "rowEnd": 7
+      "rowEnd": 6
     },
     {
       "id": "con2",
       "col": 2,
-      "row": 3,
+      "row": 2,
       "colEnd": 9,
-      "rowEnd": 9
+      "rowEnd": 8
     },
     {
       "id": "g1",
-      "col": 11,
+      "col": 12,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 9
     },
     {
       "id": "inner__hub__left",
@@ -206,13 +142,98 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        10,
+        12,
+        78,
+        12,
+        40,
+        10,
+        12,
+        10,
+        40,
+        59
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        10,
+        12,
+        61,
+        12,
+        10,
+        12,
+        10
+      ],
+      "colSizes": [
+        10,
+        12,
+        10,
+        12,
+        78,
+        12,
+        40,
+        10,
+        12,
+        10,
+        40,
+        59
+      ],
+      "rowSizes": [
+        10,
+        12,
+        10,
+        12,
+        61,
+        12,
+        10,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "inner",
+        "size": {
+          "w": 58,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "g1",
+        "size": {
+          "w": 39,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "con1__hub__right",
-      "endId": "g1__hub__down",
+      "endId": "g1__hub__left",
       "route": [
         {
-          "yi": 5,
+          "yi": 4,
           "track": "h4s:con1.r"
         },
         {
@@ -230,18 +251,6 @@
         {
           "xi": 10,
           "track": "v9"
-        },
-        {
-          "yi": 4,
-          "track": "h3"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
         }
       ]
     }

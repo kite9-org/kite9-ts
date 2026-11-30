@@ -93,12 +93,20 @@ async function loadSourcePanel(sourceUrl: string | undefined): Promise<void> {
   }
 }
 
+function fillLayoutJsonPanel(actualLayout: LayoutData): void {
+  const pre = document.getElementById("layout-json-pre");
+  if (!pre) return;
+  pre.textContent = JSON.stringify(actualLayout, null, 2);
+}
+
 export async function bootCompareView(
   actualLayout: LayoutData,
   config: CompareViewConfig,
 ): Promise<void> {
   // Resolved by Vite in the preview / functional harness (not a package dep).
   const { bootScene } = await import("@kite9/preview");
+
+  fillLayoutJsonPanel(actualLayout);
 
   const actualRoot = document.querySelector("#mount-actual kite9-diagram");
   if (!actualRoot) throw new Error("No actual <kite9-diagram>");

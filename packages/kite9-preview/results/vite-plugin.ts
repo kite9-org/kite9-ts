@@ -41,6 +41,7 @@ const KINDS = [
   "performance",
   "grid",
   "routes",
+  "directed",
 ] as const;
 type FunctionalKind = (typeof KINDS)[number];
 
@@ -158,6 +159,8 @@ type ResultRow = {
   positionsViewUrl?: string;
   compactionUrl?: string;
   logUrl?: string;
+  /** Actual `*-layout.json` under outputs/. */
+  layoutJsonUrl?: string;
   sourceUrl?: string;
   /** Baseline layout JSON when present under test/functional/{kind}/expected. */
   expectedUrl?: string;
@@ -212,7 +215,14 @@ function canAcceptLayout(
   suite: string,
   name: string,
 ): boolean {
-  if (kind !== "display" && kind !== "grid" && kind !== "routes") return false;
+  if (
+    kind !== "display" &&
+    kind !== "grid" &&
+    kind !== "routes" &&
+    kind !== "directed"
+  ) {
+    return false;
+  }
   const actualPath = actualLayoutPath(kind, suite, name);
   if (!existsSync(actualPath)) return false;
   const expectedPath = expectedLayoutPath(kind, name);
@@ -290,6 +300,9 @@ function scanKindSuite(
         ? `${base}-compaction.png`
         : undefined,
       logUrl: existsSync(logFile) ? `${base}-log.txt` : undefined,
+      layoutJsonUrl: existsSync(actualLayoutPath(kind, suite, name))
+        ? `${base}-layout.json`
+        : undefined,
       sourceUrl: existsSync(inputHtml)
         ? `/source/${kind}/${suite}/${name}`
         : undefined,
@@ -370,8 +383,15 @@ function acceptLayout(
   suite: string,
   name: string,
 ): { ok: true; nextViewUrl?: string } | { error: string } {
-  if (kind !== "display" && kind !== "grid" && kind !== "routes") {
-    return { error: "Accept is only for display, grid, and routes baselines" };
+  if (
+    kind !== "display" &&
+    kind !== "grid" &&
+    kind !== "routes" &&
+    kind !== "directed"
+  ) {
+    return {
+      error: "Accept is only for display, grid, routes, and directed baselines",
+    };
   }
   if (!isSafeSegment(suite) || !isSafeSegment(name)) {
     return { error: "Invalid suite or name" };

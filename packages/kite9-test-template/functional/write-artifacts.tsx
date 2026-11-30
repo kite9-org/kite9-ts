@@ -185,10 +185,16 @@ function ViewPage(props: ViewPageProps) {
               </p>
             </section>
           </div>
-          <section class="panel source" id="source-panel" hidden>
-            <h2>Source</h2>
-            <pre class="source-pre" id="source-pre" />
-          </section>
+          <div class="side">
+            <section class="panel source" id="source-panel" hidden>
+              <h2>Source</h2>
+              <pre class="source-pre" id="source-pre" />
+            </section>
+            <section class="panel layout-json" id="layout-json-panel">
+              <h2>Layout JSON</h2>
+              <pre class="source-pre" id="layout-json-pre" />
+            </section>
+          </div>
         </div>
         <script
           type="module"

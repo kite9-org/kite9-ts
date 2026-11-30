@@ -345,9 +345,13 @@ type StageBox = { x: number; y: number; w: number; h: number };
 function stageBox(el: Element, stage: Element): StageBox {
   const a = el.getBoundingClientRect();
   const o = stage.getBoundingClientRect();
+  // SVG / grid coords are stage content-box; border-box deltas are +border off.
+  const cs = getComputedStyle(stage);
+  const borderLeft = parseFloat(cs.borderLeftWidth) || 0;
+  const borderTop = parseFloat(cs.borderTopWidth) || 0;
   return {
-    x: a.left - o.left,
-    y: a.top - o.top,
+    x: a.left - o.left - borderLeft,
+    y: a.top - o.top - borderTop,
     w: a.width,
     h: a.height,
   };

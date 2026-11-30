@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test";
  * Functional suites hosted here with the layout + routes paint pipeline.
  *
  * - display + layout → CI / `pnpm test:functional`
- * - grid / routes / thorough / performance → local-only scripts
+ * - directed / grid / routes / thorough / performance → local-only scripts
  */
 export default defineConfig({
   testDir: "./test/functional",
@@ -26,6 +26,7 @@ export default defineConfig({
   projects: [
     { name: "display", testMatch: "display/**/*.spec.tsx" },
     { name: "layout", testMatch: "layout/**/*.spec.tsx" },
+    { name: "directed", testMatch: "directed/**/*.spec.tsx" },
     { name: "grid", testMatch: "grid/**/*.spec.tsx" },
     { name: "routes", testMatch: "routes/**/*.spec.tsx" },
     { name: "thorough", testMatch: "thorough/**/*.spec.tsx" },

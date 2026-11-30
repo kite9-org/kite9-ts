@@ -6,7 +6,8 @@ type FunctionalKind =
   | "thorough"
   | "performance"
   | "grid"
-  | "routes";
+  | "routes"
+  | "directed";
 
 type ResultRow = {
   kind: FunctionalKind;
@@ -24,6 +25,7 @@ type ResultRow = {
   positionsViewUrl?: string;
   compactionUrl?: string;
   logUrl?: string;
+  layoutJsonUrl?: string;
   sourceUrl?: string;
   expectedUrl?: string;
   expectedViewUrl?: string;
@@ -44,6 +46,7 @@ const KINDS: FunctionalKind[] = [
   "performance",
   "grid",
   "routes",
+  "directed",
 ];
 const allowed = new Set(["name", "status", "at", "failSummary"]);
 
@@ -55,6 +58,8 @@ const ICON_COMPACTION =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12M5 2v12M11 2v12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2-2 2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_LOG =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2 2V13.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 2.5V5h2.5M6 8h4M6 10.5h4M6 5.5h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const ICON_LAYOUT_JSON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 6.5h2.5M5.5 9h5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 6.2l1.3 1.3L11 8.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 type RerunStatus = {
   kind: FunctionalKind;
@@ -341,6 +346,7 @@ function render(): void {
   ${viewIcon(r.positionsViewUrl ?? r.positionsUrl, r.positionsUrl, "Positions", ICON_POSITIONS)}
   ${viewIcon(r.compactionUrl, r.compactionUrl, "Compaction", ICON_COMPACTION)}
   ${viewIcon(r.logUrl, r.logUrl, "Layout log", ICON_LOG, "code")}
+  ${viewIcon(r.layoutJsonUrl, r.layoutJsonUrl, "Layout JSON", ICON_LAYOUT_JSON, "code")}
 </span>`;
       const nameCell = r.viewUrl
         ? `<a class="name" href="${esc(r.viewUrl)}"><strong>${esc(r.name)}</strong></a>`

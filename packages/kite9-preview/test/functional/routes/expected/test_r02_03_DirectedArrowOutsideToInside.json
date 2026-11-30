@@ -1,89 +1,32 @@
 {
   "grid": {
-    "contentCols": 9,
-    "contentRows": 6,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      10,
-      12,
-      70,
-      40,
-      12,
-      10,
-      65,
-      40,
-      70
-    ],
-    "contentRowSizes": [
-      61,
-      40,
-      12,
-      61,
-      12,
-      10
-    ],
-    "colSizes": [
-      10,
-      12,
-      70,
-      40,
-      12,
-      10,
-      65,
-      40,
-      70
-    ],
-    "rowSizes": [
-      61,
-      40,
-      12,
-      61,
-      12,
-      10
-    ]
+    "contentCols": 10,
+    "contentRows": 5
   },
   "placements": [
     {
       "id": "one",
       "col": 3,
-      "row": 4,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 3
     },
     {
       "id": "b1",
       "col": 2,
-      "row": 3,
+      "row": 2,
       "colEnd": 5,
-      "rowEnd": 5
+      "rowEnd": 4
     },
     {
       "id": "links",
-      "col": 7,
+      "col": 8,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 5
     },
     {
       "id": "two",
-      "col": 9,
+      "col": 10,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 5
     },
     {
       "id": "one__hub__left",
@@ -198,22 +141,104 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        70,
+        40,
+        12,
+        10,
+        40,
+        65,
+        40,
+        70
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        61,
+        12,
+        10
+      ],
+      "colSizes": [
+        10,
+        12,
+        70,
+        40,
+        12,
+        10,
+        40,
+        65,
+        40,
+        70
+      ],
+      "rowSizes": [
+        10,
+        12,
+        61,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "one",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "links",
+        "size": {
+          "w": 45,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "two",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
-      "startId": "links__hub__down",
+      "startId": "links__hub__left",
       "endId": "one__hub__right",
       "route": [
         {
+          "yi": 2,
+          "track": "h2s:links.l"
+        },
+        {
           "xi": 6,
-          "track": "v5s:links.d"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
+          "track": "v5"
         },
         {
           "xi": 5,
@@ -230,11 +255,11 @@
       "endId": "two__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:links.r"
+          "yi": 2,
+          "track": "h2s:links.r"
         },
         {
-          "xi": 7,
+          "xi": 8,
           "track": "v6"
         }
       ]

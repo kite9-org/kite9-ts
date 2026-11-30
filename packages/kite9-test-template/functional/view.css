@@ -59,15 +59,19 @@ a.back {
   align-items: stretch;
   min-height: calc(100vh - 9rem);
 }
-.workspace:not(:has(#source-panel:not([hidden]))) {
-  grid-template-columns: 1fr;
-}
 .diagrams {
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem;
   align-items: flex-start;
   min-width: 0;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 0;
 }
 .panel {
   min-width: 0;
@@ -83,13 +87,22 @@ a.back {
 .panel.expected h2 {
   color: #1d4ed8;
 }
-.panel.source {
+.panel.source,
+.panel.layout-json {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  flex: 1 1 0;
+}
+.panel.source[hidden] {
+  display: none;
 }
 .panel.source h2 {
   color: #0f766e;
+  flex: 0 0 auto;
+}
+.panel.layout-json h2 {
+  color: #7c3aed;
   flex: 0 0 auto;
 }
 .mount {
@@ -107,7 +120,7 @@ pre.source-pre {
   padding: 1rem 1.1rem;
   overflow: auto;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 12rem;
   max-width: none;
   background: #0f172a;
   color: #e2e8f0;
