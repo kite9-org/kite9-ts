@@ -420,6 +420,28 @@ export function sizeLayout(
         rowSplit[ri] = Math.max(rowSplit[ri]!, it.block.rows);
       }
     }
+    // A multi-track block that already spans several RHD cells still needs
+    // enough physical tracks under that span (e.g. stack beside side).
+    const sumRange = (splits: number[], from: number, to: number): number => {
+      let n = 0;
+      for (let i = from; i <= to; i++) n += splits[i] ?? 0;
+      return n;
+    };
+    for (const it of items) {
+      const s = spanOf(it.de);
+      const cIndex = colIndex.get(s.col) ?? 0;
+      const rIndex = rowIndex.get(s.row) ?? 0;
+      const cEndIndex = colIndex.get(s.colEnd ?? s.col) ?? cIndex;
+      const rEndIndex = rowIndex.get(s.rowEnd ?? s.row) ?? rIndex;
+      const colHave = sumRange(colSplit, cIndex, cEndIndex);
+      if (it.block.cols > colHave) {
+        colSplit[cIndex] = (colSplit[cIndex] ?? 0) + (it.block.cols - colHave);
+      }
+      const rowHave = sumRange(rowSplit, rIndex, rEndIndex);
+      if (it.block.rows > rowHave) {
+        rowSplit[rIndex] = (rowSplit[rIndex] ?? 0) + (it.block.rows - rowHave);
+      }
+    }
     const colStart: number[] = [];
     const rowStart: number[] = [];
     let acc = 0;
@@ -452,8 +474,14 @@ export function sizeLayout(
       Object.assign(placements, offsetPlacements(it.block.placements, c0, r0));
       const self = placements[it.de.getID()];
       if (self) {
-        if (endCol > self.col) self.colEnd = Math.max(self.colEnd ?? self.col, endCol);
-        if (endRow > self.row) self.rowEnd = Math.max(self.rowEnd ?? self.row, endRow);
+        // Glyphs are one cell in their block — extend across the subdivided
+        // RHD span. Container chrome already has its own span; leave it.
+        if ((self.colEnd ?? self.col) === self.col && endCol > self.col) {
+          self.colEnd = endCol;
+        }
+        if ((self.rowEnd ?? self.row) === self.row && endRow > self.row) {
+          self.rowEnd = endRow;
+        }
       }
       // A one-track glyph that spans several cells must not dump its size onto
       // the first track. A container block keeps every internal track.

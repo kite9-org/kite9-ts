@@ -14,3 +14,4 @@ compaction png is in a file called boot.
 Remove mentions of ADL.
 Link Labels
 Rationalise test directories
+Grid display should be a decorator

@@ -467,6 +467,48 @@ function labelEndForId(linkEl: Element, labelId: string): End {
   return End.FROM;
 }
 
+/** Internal track edges for `:host([show-grid]) .grid-lines`. */
+function paintGridLines(
+  stage: HTMLElement,
+  colSizes: readonly number[],
+  rowSizes: readonly number[],
+  width: number,
+  height: number,
+): void {
+  const NS = "http://www.w3.org/2000/svg";
+  let svg = stage.querySelector(":scope > .grid-lines") as SVGSVGElement | null;
+  if (!svg) {
+    svg = document.createElementNS(NS, "svg");
+    svg.classList.add("grid-lines");
+    svg.setAttribute("aria-hidden", "true");
+    stage.appendChild(svg);
+  }
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.style.width = "100%";
+  svg.style.height = "100%";
+  svg.replaceChildren();
+  let x = 0;
+  for (let i = 0; i < colSizes.length - 1; i++) {
+    x += colSizes[i]!;
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", String(x));
+    line.setAttribute("x2", String(x));
+    line.setAttribute("y1", "0");
+    line.setAttribute("y2", String(height));
+    svg.appendChild(line);
+  }
+  let y = 0;
+  for (let i = 0; i < rowSizes.length - 1; i++) {
+    y += rowSizes[i]!;
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", "0");
+    line.setAttribute("x2", String(width));
+    line.setAttribute("y1", String(y));
+    line.setAttribute("y2", String(y));
+    svg.appendChild(line);
+  }
+}
+
 /**
  * Lay out painted `kite9-diagram` children using a completed layout:
  * CSS grid on the shadow objects-layer; SVG connection/terminator/label
@@ -504,6 +546,8 @@ export function applyLayout(
   objects.style.height = "100%";
   objects.style.boxSizing = "border-box";
   objects.style.position = "relative";
+
+  paintGridLines(stage, colSizes, rowSizes, width, height);
 
   // Hide connection hosts from the grid; routes are drawn on the SVG overlay.
   for (const link of Array.from(diagram.querySelectorAll("kite9-link"))) {

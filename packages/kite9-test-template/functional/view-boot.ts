@@ -1,6 +1,7 @@
 /** Browser boot for functional compare views (actual vs expected). */
 
 import type { LayoutData } from "@kite9/model";
+import toggleGridCss from "./toggle-grid.css?inline";
 
 export type CompareViewConfig = {
   expectedUrl: string;
@@ -26,6 +27,53 @@ function normalizeLayout(data: unknown): LayoutData {
     } as LayoutData;
   }
   return data as LayoutData;
+}
+
+/** Toggle host attribute `show-grid` on every compare diagram. */
+function wireGridToggle(): void {
+  if (!document.getElementById("toggle-grid-style")) {
+    const style = document.createElement("style");
+    style.id = "toggle-grid-style";
+    style.textContent = toggleGridCss;
+    document.head.appendChild(style);
+  }
+
+  let btn = document.getElementById("toggle-grid") as HTMLButtonElement | null;
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toggle-grid";
+    btn.id = "toggle-grid";
+    btn.setAttribute("aria-pressed", "false");
+    btn.title = "Show layout track lines";
+    btn.textContent = "Grid";
+    const actions = document.querySelector(".actions");
+    if (actions) {
+      actions.appendChild(btn);
+    } else {
+      const h1 = document.querySelector("h1");
+      const bar = document.createElement("div");
+      bar.className = "actions";
+      bar.appendChild(btn);
+      h1?.after(bar);
+    }
+  }
+
+  const diagrams = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        "#mount-actual kite9-diagram, #mount-expected kite9-diagram",
+      ),
+    );
+
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    for (const d of diagrams()) {
+      if (on) d.setAttribute("show-grid", "");
+      else d.removeAttribute("show-grid");
+    }
+  });
 }
 
 export async function bootCompareView(
@@ -54,6 +102,8 @@ export async function bootCompareView(
     if (expectedMount) expectedMount.hidden = true;
     if (missing) missing.hidden = false;
   }
+
+  wireGridToggle();
 
   const acceptBtn = document.getElementById("accept-next");
   const skipBtn = document.getElementById("skip-next");

@@ -204,6 +204,48 @@ describe("sizeLayout", () => {
       expect.arrayContaining([{ id: "tall", col: 1, row: 1, rowEnd: 2 }]),
     );
   });
+
+  it("lets a neighbor cover every track a nested stack subdivides", () => {
+    const positioned: LayoutData = {
+      grid: { contentCols: 2, contentRows: 2 },
+      placements: [
+        { id: "a", col: 1, row: 1 },
+        { id: "b", col: 1, row: 2 },
+        { id: "stack", col: 1, row: 1, rowEnd: 2 },
+        { id: "side", col: 2, row: 1, rowEnd: 2 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getLayout: () => Layout.GRID,
+        getContents: () => [
+          frame("stack", Layout.DOWN, [
+            glyphBox("a", "40px", "40px"),
+            glyphBox("b", "40px", "40px"),
+          ]),
+          glyphBox("side", "40px", "40px"),
+        ],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+
+    expect(sized.grid).toEqual({ contentCols: 6, contentRows: 6 });
+    expect(sized.sizing?.grid.contentRowSizes).toEqual([10, 12, 60, 60, 12, 10]);
+    expect(sized.placements).toEqual(
+      expect.arrayContaining([
+        { id: "a", col: 3, row: 3 },
+        { id: "b", col: 3, row: 4 },
+        { id: "stack", col: 2, row: 2, colEnd: 4, rowEnd: 5 },
+        { id: "side", col: 6, row: 1, rowEnd: 6 },
+      ]),
+    );
+  });
 });
 
 function glyphBox(id: string, w: string, h: string): DiagramElement {

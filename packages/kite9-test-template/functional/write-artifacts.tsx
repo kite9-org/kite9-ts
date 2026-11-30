@@ -114,6 +114,15 @@ function AcceptBar(props: {
       <button type="button" class="skip-next" id="skip-next" {...navAttrs}>
         Next
       </button>
+      <button
+        type="button"
+        class="toggle-grid"
+        id="toggle-grid"
+        aria-pressed="false"
+        title="Show layout track lines"
+      >
+        Grid
+      </button>
       <span class="accept-status" id="accept-status" hidden />
     </div>
   );

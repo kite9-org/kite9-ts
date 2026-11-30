@@ -46,3 +46,23 @@
   width: 100%;
   height: 100%;
 }
+
+/* Layout track lines — toggled with host attribute show-grid. */
+.grid-lines {
+  display: none;
+  grid-area: 1 / 1;
+  z-index: 4;
+  position: relative;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:host([show-grid]) .grid-lines {
+  display: block;
+}
+.grid-lines line {
+  stroke: rgb(37 99 235 / 45%);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
