@@ -35,19 +35,43 @@ export function renderResultsIndex(rows: unknown[]): string {
 }
 
 export function renderSourceView(
+  kind: string,
   suite: string,
   name: string,
   fragment: string,
 ): string {
   const pretty = escapeHtml(prettyDiagramHtml(fragment));
+  const viewUrl = `/outputs/${kind}/${suite}/${name}/${name}.html`;
   return loadTemplate("source.html")
     .replaceAll("__NAME__", escapeHtml(name))
     .replaceAll("__SUITE__", escapeHtml(suite))
+    .replaceAll("__KIND__", escapeHtml(kind))
+    .replaceAll("__VIEW_URL__", escapeHtml(viewUrl))
     .replace("__PRETTY__", pretty);
 }
 
 export function renderSourceText(fragment: string): string {
   return prettyDiagramHtml(fragment);
+}
+
+export function renderPositionsView(opts: {
+  kind: string;
+  suite: string;
+  name: string;
+  fragment: string;
+}): string {
+  const { kind, suite, name, fragment } = opts;
+  const pretty = escapeHtml(prettyDiagramHtml(fragment));
+  const viewUrl = `/outputs/${kind}/${suite}/${name}/${name}.html`;
+  const positionsUrl = `/outputs/${kind}/${suite}/${name}/${name}-positions.png`;
+  const sourceUrl = `/source/${kind}/${suite}/${name}`;
+  return loadTemplate("positions.html")
+    .replaceAll("__NAME__", escapeHtml(name))
+    .replaceAll("__KIND__", escapeHtml(kind))
+    .replaceAll("__VIEW_URL__", escapeHtml(viewUrl))
+    .replaceAll("__SOURCE_URL__", escapeHtml(sourceUrl))
+    .replaceAll("__POSITIONS_URL__", escapeHtml(positionsUrl))
+    .replace("__PRETTY__", pretty);
 }
 
 /**

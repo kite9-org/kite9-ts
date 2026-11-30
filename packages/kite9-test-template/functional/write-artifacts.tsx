@@ -46,6 +46,11 @@ export type BuildViewHtmlOpts = {
   suite?: string;
   /** When false, hide the Accept button (baseline already matches). */
   canAccept?: boolean;
+  /**
+   * Positions viewer URL when the PNG exists.
+   * Pass `null` to omit the link (PNG missing).
+   */
+  positionsViewUrl?: string | null;
 };
 
 const VIEW_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +69,8 @@ type ViewPageProps = {
   inputHtml: string;
   layoutJsonUrl: string;
   expectedUrl: string;
+  sourceUrl?: string;
+  positionsViewUrl?: string;
   suite?: string;
   canAccept: boolean;
   resultsUrl: string;
@@ -74,10 +81,12 @@ function viewEntryScript(props: {
   layoutJsonUrl: string;
   expectedUrl: string;
   resultsUrl: string;
+  sourceUrl?: string;
 }): string {
   const config = {
     expectedUrl: props.expectedUrl,
     resultsUrl: props.resultsUrl,
+    ...(props.sourceUrl ? { sourceUrl: props.sourceUrl } : {}),
   };
   // fetch + /@fs: preview results HTML is served without transformIndexHtml
   // (avoids html-proxy MIME errors), so bare imports never reach Vite resolve.
@@ -96,6 +105,7 @@ function AcceptBar(props: {
   suite: string;
   name: string;
   canAccept: boolean;
+  positionsViewUrl?: string;
 }) {
   const navAttrs = {
     "data-kind": props.kind,
@@ -123,6 +133,11 @@ function AcceptBar(props: {
       >
         Grid
       </button>
+      {props.positionsViewUrl ? (
+        <a class="artifact-link" href={props.positionsViewUrl}>
+          Positions
+        </a>
+      ) : null}
       <span class="accept-status" id="accept-status" hidden />
     </div>
   );
@@ -149,23 +164,30 @@ function ViewPage(props: ViewPageProps) {
             suite={props.suite}
             name={props.name}
             canAccept={props.canAccept}
+            positionsViewUrl={props.positionsViewUrl}
           />
         ) : null}
-        <div class="compare">
-          <section class="panel actual">
-            <h2>Actual</h2>
-            <div class="mount" id="mount-actual" dangerouslySetInnerHTML={mount} />
-          </section>
-          <section class="panel expected" id="expected-panel">
-            <h2>Expected</h2>
-            <div
-              class="mount"
-              id="mount-expected"
-              dangerouslySetInnerHTML={mount}
-            />
-            <p class="expected-missing" id="expected-missing" hidden>
-              No expected baseline yet.
-            </p>
+        <div class="workspace">
+          <div class="diagrams">
+            <section class="panel actual">
+              <h2>Actual</h2>
+              <div class="mount" id="mount-actual" dangerouslySetInnerHTML={mount} />
+            </section>
+            <section class="panel expected" id="expected-panel">
+              <h2>Expected</h2>
+              <div
+                class="mount"
+                id="mount-expected"
+                dangerouslySetInnerHTML={mount}
+              />
+              <p class="expected-missing" id="expected-missing" hidden>
+                No expected baseline yet.
+              </p>
+            </section>
+          </div>
+          <section class="panel source" id="source-panel" hidden>
+            <h2>Source</h2>
+            <pre class="source-pre" id="source-pre" />
           </section>
         </div>
         <script
@@ -175,6 +197,7 @@ function ViewPage(props: ViewPageProps) {
               layoutJsonUrl: props.layoutJsonUrl,
               expectedUrl: props.expectedUrl,
               resultsUrl: props.resultsUrl,
+              sourceUrl: props.sourceUrl,
             }),
           }}
         />
@@ -196,6 +219,12 @@ export function buildViewHtml(
   const layoutJsonUrl = opts.layoutJsonUrl ?? `./${name}-layout.json`;
   const suite = opts.suite;
   const canAccept = opts.canAccept !== false && !!suite;
+  const sourceUrl = suite ? `/source/${kind}/${suite}/${name}` : undefined;
+  const positionsViewUrl =
+    opts.positionsViewUrl === null
+      ? undefined
+      : (opts.positionsViewUrl ??
+        (suite ? `/positions-view/${kind}/${suite}/${name}` : undefined));
   return (
     "<!doctype html>\n" +
     renderToString(
@@ -205,6 +234,8 @@ export function buildViewHtml(
         inputHtml={inputHtml}
         layoutJsonUrl={layoutJsonUrl}
         expectedUrl={`/expected/${kind}/${name}`}
+        sourceUrl={sourceUrl}
+        positionsViewUrl={positionsViewUrl}
         suite={suite}
         canAccept={canAccept}
         resultsUrl={`/results/?kind=${kind}`}
@@ -231,7 +262,10 @@ export function writeLayoutArtifacts(
   );
   writeFileSync(
     path.join(dir, `${name}.html`),
-    buildViewHtml(name, inputHtml, kind, `./${name}-layout.json`),
+    buildViewHtml(name, inputHtml, kind, {
+      layoutJsonUrl: `./${name}-layout.json`,
+      suite,
+    }),
     "utf8",
   );
   return dir;

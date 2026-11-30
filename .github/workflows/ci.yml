@@ -50,8 +50,13 @@ jobs:
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          # test-template report includes css/model/templating src via aliases
-          files: packages/kite9-test-template/coverage/lcov.info
+          # test-template also covers css/model/templating via source aliases
+          files: |
+            packages/kite9-test-template/coverage/lcov.info
+            packages/kite9-layout/coverage/lcov.info
+            packages/kite9-routes/coverage/lcov.info
+            packages/kite9-css/coverage/lcov.info
+            packages/kite9-ui/coverage/lcov.info
           flags: unit
           disable_search: true
           fail_ci_if_error: true
@@ -63,6 +68,8 @@ jobs:
           name: coverage
           path: |
             packages/kite9-css/coverage/
+            packages/kite9-layout/coverage/
+            packages/kite9-routes/coverage/
             packages/kite9-test-template/coverage/
             packages/kite9-ui/coverage/
           if-no-files-found: warn

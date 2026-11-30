@@ -20,6 +20,7 @@ import { classifyTestError } from "./fail-reason.js";
 import {
   renderExpectedView,
   renderResultsIndex,
+  renderPositionsView,
   renderSourceText,
   renderSourceView,
 } from "./pages.js";
@@ -153,6 +154,8 @@ type ResultRow = {
   viewUrl: string;
   previewUrl?: string;
   positionsUrl?: string;
+  /** HTML viewer: positions PNG beside light-DOM source. */
+  positionsViewUrl?: string;
   compactionUrl?: string;
   logUrl?: string;
   sourceUrl?: string;
@@ -280,6 +283,9 @@ function scanKindSuite(
       viewUrl: existsSync(html) ? `${base}.html` : "",
       previewUrl: existsSync(png) ? `${base}.png` : undefined,
       positionsUrl: existsSync(positions) ? `${base}-positions.png` : undefined,
+      positionsViewUrl: existsSync(positions)
+        ? `/positions-view/${kind}/${suite}/${name}`
+        : undefined,
       compactionUrl: existsSync(compaction)
         ? `${base}-compaction.png`
         : undefined,
@@ -469,16 +475,21 @@ function mountOutputsTree(
                 layoutJsonUrl: string;
                 suite: string;
                 canAccept: boolean;
+                positionsViewUrl?: string | null;
               },
             ) => string;
           };
           const parts = rel.split("/").filter(Boolean);
           // outputs/{kind}/{suite}/{name}/{name}.html
           const suiteFromRel = parts.length >= 4 ? parts[1]! : parts[0]!;
+          const positionsPng = path.join(dir, `${name}-positions.png`);
           html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
             suite: suiteFromRel,
             canAccept: canAcceptLayout(kind, suiteFromRel, name),
+            positionsViewUrl: existsSync(positionsPng)
+              ? `/positions-view/${kind}/${suiteFromRel}/${name}`
+              : null,
           });
         } else {
           html = readFileSync(filePath, "utf8");
@@ -548,7 +559,48 @@ export function kite9ResultsPlugin(): Plugin {
             return;
           }
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(renderSourceView(suite, name, fragment));
+          res.end(renderSourceView(kind, suite, name, fragment));
+          return;
+        }
+
+        const positionsViewMatch = url?.match(
+          /^\/positions-view\/([^/]+)\/([^/]+)\/([^/]+)\/?$/,
+        );
+        if (positionsViewMatch) {
+          const kind = decodeURIComponent(positionsViewMatch[1]!);
+          const suite = decodeURIComponent(positionsViewMatch[2]!);
+          const name = decodeURIComponent(positionsViewMatch[3]!);
+          if (
+            !isKind(kind) ||
+            !isSafeSegment(suite) ||
+            !isSafeSegment(name)
+          ) {
+            res.statusCode = 400;
+            res.end("Invalid kind, suite, or name");
+            return;
+          }
+          const dir = resultDir(kind, suite, name);
+          const positionsPath = path.join(dir, `${name}-positions.png`);
+          const inputPath = path.join(dir, `${name}-input.html`);
+          if (!existsSync(positionsPath)) {
+            res.statusCode = 404;
+            res.end("Positions PNG missing");
+            return;
+          }
+          if (!existsSync(inputPath)) {
+            res.statusCode = 404;
+            res.end("Input HTML missing");
+            return;
+          }
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(
+            renderPositionsView({
+              kind,
+              suite,
+              name,
+              fragment: readFileSync(inputPath, "utf8"),
+            }),
+          );
           return;
         }
 

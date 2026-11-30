@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>__NAME__ — positions</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #0f172a; }
+      body { margin: 0; padding: 1.25rem; background: #f8fafc; }
+      a.back { display: inline-block; margin-bottom: 0.75rem; color: #1d4ed8; font-size: 0.9rem; }
+      .nav { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 0.75rem; }
+      h1 { margin: 0 0 0.35rem; font-size: 1.1rem; font-weight: 500; }
+      p.meta { margin: 0 0 1rem; color: #64748b; font-size: 0.9rem; }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: stretch;
+        min-height: calc(100vh - 9rem);
+      }
+      .panel { min-width: 0; }
+      .panel h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      .panel.source {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .panel.source h2 { color: #0f766e; flex: 0 0 auto; }
+      .mount {
+        display: inline-block;
+        background: #fff;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+        max-width: 100%;
+      }
+      .mount img { display: block; max-width: 100%; height: auto; }
+      pre.source-pre {
+        margin: 0;
+        padding: 1rem 1.1rem;
+        overflow: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        line-height: 1.45;
+      }
+      @media (max-width: 900px) {
+        .workspace { grid-template-columns: 1fr; min-height: 0; }
+        pre.source-pre { min-height: 40vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav">
+      <a class="back" href="/results/?kind=__KIND__">← all results</a>
+      <a class="back" href="__VIEW_URL__">← diagram</a>
+      <a class="back" href="__SOURCE_URL__">source only</a>
+    </div>
+    <h1>__NAME__</h1>
+    <p class="meta">RHD positions beside the original light-DOM input</p>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Positions</h2>
+        <div class="mount">
+          <img src="__POSITIONS_URL__" alt="__NAME__ positions" />
+        </div>
+      </section>
+      <section class="panel source">
+        <h2>Source</h2>
+        <pre class="source-pre">__PRETTY__</pre>
+      </section>
+    </div>
+  </body>
+</html>

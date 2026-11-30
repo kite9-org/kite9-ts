@@ -85,9 +85,9 @@ function hasPortOrHub(
 /** Default socket/port size when mounted on a host edge. */
 const ANCHOR_SIZE = 12;
 
-/** Authored `justify-self` / `align-self` of `stretch` (the grid default) fills that axis. */
+/** Explicit `stretch` fills that axis; `auto` / `center` / `start` keep the content box. */
 function stretches(value: string): boolean {
-  return !value || value === "auto" || value === "normal" || value === "stretch";
+  return value === "stretch";
 }
 
 /** Pixel origin + size of a content cell span in the physical track lattice. */

@@ -1,65 +1,18 @@
 {
   "grid": {
     "contentCols": 6,
-    "contentRows": 6,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      10,
-      12,
-      55,
-      12,
-      10,
-      72
-    ],
-    "contentRowSizes": [
-      10,
-      12,
-      61,
-      61,
-      12,
-      10
-    ],
-    "colSizes": [
-      10,
-      12,
-      55,
-      12,
-      10,
-      72
-    ],
-    "rowSizes": [
-      10,
-      12,
-      61,
-      61,
-      12,
-      10
-    ]
+    "contentRows": 6
   },
   "placements": [
     {
       "id": "a",
       "col": 3,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 3
     },
     {
       "id": "b",
       "col": 3,
-      "row": 4,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 4
     },
     {
       "id": "stack",
@@ -72,13 +25,200 @@
       "id": "side",
       "col": 6,
       "row": 1,
-      "rowEnd": 6,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 6
+    },
+    {
+      "id": "a__hub__left",
+      "onId": "a",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__right",
+      "onId": "a",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__up",
+      "onId": "a",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__down",
+      "onId": "a",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__left",
+      "onId": "b",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__right",
+      "onId": "b",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__up",
+      "onId": "b",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__down",
+      "onId": "b",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "stack__hub__left",
+      "onId": "stack",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "stack__hub__right",
+      "onId": "stack",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "stack__hub__up",
+      "onId": "stack",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "stack__hub__down",
+      "onId": "stack",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "side__hub__left",
+      "onId": "side",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "side__hub__right",
+      "onId": "side",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "side__hub__up",
+      "onId": "side",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "side__hub__down",
+      "onId": "side",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
     }
-  ]
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        55,
+        12,
+        10,
+        72
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        61,
+        61,
+        12,
+        10
+      ],
+      "colSizes": [
+        10,
+        12,
+        55,
+        12,
+        10,
+        72
+      ],
+      "rowSizes": [
+        10,
+        12,
+        61,
+        61,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "a",
+        "size": {
+          "w": 34,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "b",
+        "size": {
+          "w": 35,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "side",
+        "size": {
+          "w": 52,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {}
 }

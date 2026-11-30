@@ -6,6 +6,8 @@ import toggleGridCss from "./toggle-grid.css?inline";
 export type CompareViewConfig = {
   expectedUrl: string;
   resultsUrl: string;
+  /** Pretty light-DOM text from `/source/...`. */
+  sourceUrl?: string;
 };
 
 function normalizeLayout(data: unknown): LayoutData {
@@ -76,6 +78,21 @@ function wireGridToggle(): void {
   });
 }
 
+async function loadSourcePanel(sourceUrl: string | undefined): Promise<void> {
+  if (!sourceUrl) return;
+  const panel = document.getElementById("source-panel");
+  const pre = document.getElementById("source-pre");
+  if (!panel || !pre) return;
+  try {
+    const res = await fetch(`${sourceUrl}?format=text`);
+    if (!res.ok) throw new Error(String(res.status));
+    pre.textContent = await res.text();
+    panel.hidden = false;
+  } catch {
+    panel.hidden = true;
+  }
+}
+
 export async function bootCompareView(
   actualLayout: LayoutData,
   config: CompareViewConfig,
@@ -104,6 +121,7 @@ export async function bootCompareView(
   }
 
   wireGridToggle();
+  await loadSourcePanel(config.sourceUrl);
 
   const acceptBtn = document.getElementById("accept-next");
   const skipBtn = document.getElementById("skip-next");
