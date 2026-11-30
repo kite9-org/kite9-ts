@@ -246,6 +246,93 @@ describe("sizeLayout", () => {
       ]),
     );
   });
+
+  it("stretches a down-stack sibling across a nested left row", () => {
+    const positioned: LayoutData = {
+      grid: { contentCols: 2, contentRows: 2 },
+      placements: [
+        { id: "b", col: 1, row: 1 },
+        { id: "a", col: 2, row: 1 },
+        { id: "row", col: 1, row: 1, colEnd: 2 },
+        { id: "c", col: 1, row: 2, colEnd: 2 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getLayout: () => Layout.DOWN,
+        getContents: () => [
+          frame("row", Layout.LEFT, [
+            glyphBox("a", "34px", "41px"),
+            glyphBox("b", "35px", "41px"),
+          ]),
+          glyphBox("c", "34px", "41px"),
+        ],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+
+    expect(sized.grid).toEqual({ contentCols: 6, contentRows: 6 });
+    expect(sized.sizing?.grid.contentColSizes).toEqual([10, 12, 55, 54, 12, 10]);
+    expect(sized.placements).toEqual(
+      expect.arrayContaining([
+        { id: "b", col: 3, row: 3 },
+        { id: "a", col: 4, row: 3 },
+        { id: "row", col: 2, row: 2, colEnd: 5, rowEnd: 4 },
+        { id: "c", col: 1, row: 6, colEnd: 6 },
+      ]),
+    );
+  });
+
+  it("splits a spanning row's tracks so bl|br stay under each half", () => {
+    const positioned: LayoutData = {
+      grid: { contentCols: 2, contentRows: 2 },
+      placements: [
+        { id: "b", col: 1, row: 1 },
+        { id: "a", col: 2, row: 1 },
+        { id: "row", col: 1, row: 1, colEnd: 2 },
+        { id: "bl", col: 1, row: 2 },
+        { id: "br", col: 2, row: 2 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getLayout: () => Layout.GRID,
+        getContents: () => [
+          frame("row", Layout.LEFT, [
+            glyphBox("a", "34px", "41px"),
+            glyphBox("b", "35px", "41px"),
+          ]),
+          glyphBox("bl", "38px", "41px"),
+          glyphBox("br", "40px", "41px"),
+        ],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+
+    expect(sized.grid).toEqual({ contentCols: 6, contentRows: 6 });
+    expect(sized.sizing?.grid.contentColSizes).toEqual([10, 12, 55, 54, 12, 10]);
+    expect(sized.placements).toEqual(
+      expect.arrayContaining([
+        { id: "b", col: 3, row: 3 },
+        { id: "a", col: 4, row: 3 },
+        { id: "row", col: 2, row: 2, colEnd: 5, rowEnd: 4 },
+        { id: "bl", col: 1, row: 6, colEnd: 3 },
+        { id: "br", col: 4, row: 6, colEnd: 6 },
+      ]),
+    );
+  });
 });
 
 function glyphBox(id: string, w: string, h: string): DiagramElement {

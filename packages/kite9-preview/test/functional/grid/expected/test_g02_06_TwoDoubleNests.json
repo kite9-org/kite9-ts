@@ -5,25 +5,6 @@
   },
   "placements": [
     {
-      "id": "b",
-      "col": 5,
-      "row": 5
-    },
-    {
-      "id": "inner2",
-      "col": 4,
-      "row": 4,
-      "colEnd": 6,
-      "rowEnd": 6
-    },
-    {
-      "id": "outer2",
-      "col": 2,
-      "row": 2,
-      "colEnd": 8,
-      "rowEnd": 8
-    },
-    {
       "id": "a",
       "col": 14,
       "row": 5
@@ -43,88 +24,23 @@
       "rowEnd": 8
     },
     {
-      "id": "b__hub__left",
-      "onId": "b",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
+      "id": "b",
+      "col": 5,
+      "row": 5
     },
     {
-      "id": "b__hub__right",
-      "onId": "b",
-      "edge": "right",
-      "along": 50,
-      "type": "percentage"
+      "id": "inner2",
+      "col": 4,
+      "row": 4,
+      "colEnd": 6,
+      "rowEnd": 6
     },
     {
-      "id": "b__hub__up",
-      "onId": "b",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "b__hub__down",
-      "onId": "b",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "inner2__hub__left",
-      "onId": "inner2",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "inner2__hub__right",
-      "onId": "inner2",
-      "edge": "right",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "inner2__hub__up",
-      "onId": "inner2",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "inner2__hub__down",
-      "onId": "inner2",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "outer2__hub__left",
-      "onId": "outer2",
-      "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "outer2__hub__right",
-      "onId": "outer2",
-      "edge": "right",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "outer2__hub__up",
-      "onId": "outer2",
-      "edge": "up",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "outer2__hub__down",
-      "onId": "outer2",
-      "edge": "down",
-      "along": 50,
-      "type": "percentage"
+      "id": "outer2",
+      "col": 2,
+      "row": 2,
+      "colEnd": 8,
+      "rowEnd": 8
     },
     {
       "id": "a__hub__left",
@@ -206,6 +122,90 @@
     {
       "id": "outer1__hub__down",
       "onId": "outer1",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__left",
+      "onId": "b",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__right",
+      "onId": "b",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__up",
+      "onId": "b",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__down",
+      "onId": "b",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "inner2__hub__left",
+      "onId": "inner2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "inner2__hub__right",
+      "onId": "inner2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "inner2__hub__up",
+      "onId": "inner2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "inner2__hub__down",
+      "onId": "inner2",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "outer2__hub__left",
+      "onId": "outer2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "outer2__hub__right",
+      "onId": "outer2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "outer2__hub__up",
+      "onId": "outer2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "outer2__hub__down",
+      "onId": "outer2",
       "edge": "down",
       "along": 50,
       "type": "percentage"

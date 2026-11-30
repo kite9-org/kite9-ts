@@ -260,6 +260,24 @@ function growTrackRange(sizes: number[], from: number, to: number, need: number)
   for (let i = 0; i < slice.length; i++) sizes[from + i] = slice[i] ?? 0;
 }
 
+/** Spread `extra` whole tracks across `splits[from..to]` (leftover on the first). */
+function distributeExtra(
+  splits: number[],
+  from: number,
+  to: number,
+  extra: number,
+): void {
+  if (extra <= 0) return;
+  const n = to - from + 1;
+  if (n <= 0) return;
+  const each = Math.floor(extra / n);
+  let rem = extra - each * n;
+  for (let i = from; i <= to; i++) {
+    splits[i] = (splits[i] ?? 0) + each + (rem > 0 ? 1 : 0);
+    if (rem > 0) rem -= 1;
+  }
+}
+
 /**
  * Position snapshot → subdivided grid plus {@link LayoutData.sizing}.
  * Nested containers gain a padding track and a margin track on each side.
@@ -359,7 +377,13 @@ export function sizeLayout(
     let combined: Block;
     if (items.length === 1) {
       combined = items[0]!.block;
-    } else if (l === Layout.GRID) {
+    } else if (
+      l === Layout.GRID ||
+      // RHD already placed every child (including cross-axis spans like c
+      // under a left-row in a down stack). Honour those cells via tiling
+      // instead of axis concat, which would pin the narrow sibling to track 1.
+      items.every((it) => rhdOf(it.de.getID()) != null)
+    ) {
       combined = tileBlocks(items);
     } else {
       const horizontal =
@@ -421,7 +445,9 @@ export function sizeLayout(
       }
     }
     // A multi-track block that already spans several RHD cells still needs
-    // enough physical tracks under that span (e.g. stack beside side).
+    // enough physical tracks under that span (e.g. row over bl|br, stack beside side).
+    // Spread extras across the span so each neighbor cell gets a fair share —
+    // dumping into the first cell parks the far neighbor past the container.
     const sumRange = (splits: number[], from: number, to: number): number => {
       let n = 0;
       for (let i = from; i <= to; i++) n += splits[i] ?? 0;
@@ -435,11 +461,11 @@ export function sizeLayout(
       const rEndIndex = rowIndex.get(s.rowEnd ?? s.row) ?? rIndex;
       const colHave = sumRange(colSplit, cIndex, cEndIndex);
       if (it.block.cols > colHave) {
-        colSplit[cIndex] = (colSplit[cIndex] ?? 0) + (it.block.cols - colHave);
+        distributeExtra(colSplit, cIndex, cEndIndex, it.block.cols - colHave);
       }
       const rowHave = sumRange(rowSplit, rIndex, rEndIndex);
       if (it.block.rows > rowHave) {
-        rowSplit[rIndex] = (rowSplit[rIndex] ?? 0) + (it.block.rows - rowHave);
+        distributeExtra(rowSplit, rIndex, rEndIndex, it.block.rows - rowHave);
       }
     }
     const colStart: number[] = [];
@@ -483,19 +509,22 @@ export function sizeLayout(
           self.rowEnd = endRow;
         }
       }
-      // A one-track glyph that spans several cells must not dump its size onto
-      // the first track. A container block keeps every internal track.
-      const singleCol = (s.colEnd ?? s.col) === s.col;
-      const singleRow = (s.rowEnd ?? s.row) === s.row;
-      if (it.block.cols !== 1 || singleCol) {
+      // A one-track glyph covering several physical tracks (RHD span or a
+      // neighbor under a subdivided container) must not dump its size onto
+      // the first track. A multi-track block keeps every internal track.
+      if (it.block.cols !== 1) {
         mergeTrackSizes(colSizes, it.block.colSizes, c0);
-      } else if (endCol > c0) {
+      } else if (endCol - c0 > 1) {
         colSpans.push({ from: c0, to: endCol, need: it.block.colSizes[0] ?? 0 });
+      } else {
+        mergeTrackSizes(colSizes, it.block.colSizes, c0);
       }
-      if (it.block.rows !== 1 || singleRow) {
+      if (it.block.rows !== 1) {
         mergeTrackSizes(rowSizes, it.block.rowSizes, r0);
-      } else if (endRow > r0) {
+      } else if (endRow - r0 > 1) {
         rowSpans.push({ from: r0, to: endRow, need: it.block.rowSizes[0] ?? 0 });
+      } else {
+        mergeTrackSizes(rowSizes, it.block.rowSizes, r0);
       }
     }
     fillEmptyTracks(colSizes);
