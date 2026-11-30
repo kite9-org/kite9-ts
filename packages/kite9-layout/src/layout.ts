@@ -17,6 +17,7 @@ import {
   PositionRoutableHandler2D,
   Util,
   isCompoundGroup,
+  type ContradictionHandler,
   type Group,
   type GroupResult,
 } from "./planarization/index.js";
@@ -25,6 +26,7 @@ import { rhdToLayoutData } from "./rhd-to-layout-data.js";
 export type LayoutResult = {
   grouping: GroupResult;
   routable: PositionRoutableHandler2D;
+  contradictions: ContradictionHandler;
 };
 
 function ensureLogFactory(): void {
@@ -72,7 +74,7 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
     kite9Log({ prefix: "NGA ", isLoggingEnabled: true }),
   );
 
-  return { grouping, routable };
+  return { grouping, routable, contradictions: ch };
 }
 
 /** Indented compound-group tree, written after placement. */
@@ -102,5 +104,5 @@ function outputGroupInfo(
  * Sizing is `@kite9/templating`; routing is `@kite9/routes`.
  */
 export const layout: Layout = (diagram: Diagram): LayoutData => {
-  return rhdToLayoutData(layoutRhd(diagram), diagram);
+  return rhdToLayoutData(layoutRhd(diagram));
 };

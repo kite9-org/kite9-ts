@@ -4,6 +4,7 @@ import type {
   Connected,
   ConnectedRectangular,
   Connection,
+  ConnectionContradiction,
   DiagramElement,
   IntegerRange,
   Port,
@@ -18,7 +19,6 @@ import {
 import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
 import type { Logable } from "../../../logging/Logable.js";
 import { LogicException } from "../../../logging/LogicException.js";
-import { Tools } from "../../Tools.js";
 import { GroupPhase } from "../GroupPhase.js";
 import { getXOccupies, getYOccupies } from "../grid-contents.js";
 import type { ContradictionHandler } from "./ContradictionHandler.js";
@@ -26,6 +26,7 @@ import type { LinkDetail } from "./LinkManager.js";
 
 export class BasicContradictionHandler implements Logable, ContradictionHandler {
   private readonly log: Kite9Log = kite9Log(this);
+  private readonly contradictions: Record<string, ConnectionContradiction> = {};
 
   get prefix(): string {
     return "CH  ";
@@ -33,6 +34,14 @@ export class BasicContradictionHandler implements Logable, ContradictionHandler 
 
   get isLoggingEnabled(): boolean {
     return true;
+  }
+
+  getContradictions(): Readonly<Record<string, ConnectionContradiction>> {
+    return this.contradictions;
+  }
+
+  isContradicting(c: Connection): boolean {
+    return Object.prototype.hasOwnProperty.call(this.contradictions, c.getID());
   }
 
   setContradicting(connections: Iterable<BiDirectional<Connected>>, dontRender: boolean): void {
@@ -44,7 +53,10 @@ export class BasicContradictionHandler implements Logable, ContradictionHandler 
   setContradiction(bic: BiDirectional<Connected>, dontRender: boolean): void {
     this.log.error(`Contradiction: ${bic}`);
     if (isConnection(bic)) {
-      Tools.setConnectionContradiction(bic, true, !dontRender);
+      // Match Java Tools.setConnectionContradiction: only directed links.
+      if (bic.getDrawDirection() != null) {
+        this.contradictions[bic.getID()] = { rendered: !dontRender };
+      }
     } else {
       // this will only get called when we are adding an illegal.
       // however, this would be setting a contradiction on a layout, so
@@ -176,7 +188,7 @@ export class BasicContradictionHandler implements Logable, ContradictionHandler 
 
     if (badDirecteds.length > 0) {
       for (const it of badDirecteds) {
-        Tools.setConnectionContradiction(it, true, Tools.isConnectionRendered(it));
+        this.setContradiction(it, false);
         this.log.send(`Direction of ${it} not same as port side`);
       }
     }
@@ -188,7 +200,7 @@ export class BasicContradictionHandler implements Logable, ContradictionHandler 
       remaining
         .filter((_v, i) => i < remaining.length - 1)
         .forEach((it) => {
-          Tools.setConnectionContradiction(it, true, Tools.isConnectionRendered(it));
+          this.setContradiction(it, false);
           this.log.send(`Port Leaver ${it} goes in fixed direction, but we already have one`);
         });
     }

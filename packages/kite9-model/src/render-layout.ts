@@ -14,10 +14,11 @@ export type ConnectionRenderLayout = {
   toPoint: Point2D;
   /**
    * Optional decoration styles — prefer reading from the link host in
-   * {@link RenderSvgFn}. Kept for callers that already resolved styles.
+   * the connection painter. Kept for callers that already resolved styles.
    */
   fromStyle?: string;
   toStyle?: string;
+  contradicting?: boolean;
 };
 
 /** Terminator pose + decoration style at a link end (hit-box + marker def). */

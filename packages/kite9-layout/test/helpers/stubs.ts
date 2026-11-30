@@ -126,7 +126,6 @@ export function stubUndirectedConnection(
   to: StubConnected,
 ): Connection {
   const ri: RouteRenderingInformation = {
-    isContradicting: false,
     rendered: true,
   } as RouteRenderingInformation;
 

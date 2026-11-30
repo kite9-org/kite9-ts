@@ -98,7 +98,6 @@ export function createRouteRI(): RouteRenderingInformation {
     isHop(pos: number) {
       return hops[pos] ?? false;
     },
-    isContradicting: false,
   };
 }
 

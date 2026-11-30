@@ -70,7 +70,7 @@ window.__runFunctionalLayout = (
     new RecordingKite9Log(logFor, (line) => logLines.push(line));
   const rhd = layoutRhd(diagram);
   const positionsPngBase64 = drawPositionsPng(rhd.grouping, rhd.routable);
-  const placed = sizeLayout(diagram, rhdToLayoutData(rhd, diagram), sizer);
+  const placed = sizeLayout(diagram, rhdToLayoutData(rhd), sizer);
   const { layout, graph, remap } = routeConnectionsWithGraph(diagram, placed);
   // applyLayout may rewrite paint routes onto a LayoutData sink — clone so
   // artifacts keep GridVertex `route` / startId / endId.

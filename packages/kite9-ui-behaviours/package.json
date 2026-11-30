@@ -25,6 +25,10 @@
     "./resizable": {
       "types": "./dist/resizable/index.d.ts",
       "import": "./dist/resizable/index.js"
+    },
+    "./inspectable": {
+      "types": "./dist/inspectable/index.d.ts",
+      "import": "./dist/inspectable/index.js"
     }
   },
   "files": ["dist", "src", "icons", "README.md"],

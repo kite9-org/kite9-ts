@@ -6,9 +6,9 @@ export {
   type TemplatePack,
   type TemplateEntry,
   type RenderHtmlFn,
-  type RenderSvgFn,
+  type RenderConnectionFn,
   type RenderDefsFn,
-  type RenderSvgLabelFn,
+  type RenderLabelFn,
 } from "./template-pack.js";
 export {
   applyHostCapabilities,

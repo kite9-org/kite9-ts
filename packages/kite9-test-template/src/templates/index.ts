@@ -40,7 +40,7 @@ export {
   LinkChrome,
   LINK_STYLES,
   renderLinkChrome,
-  renderSvg,
+  renderConnection,
   type LinkChromeProps,
 } from "./link/index.js";
 export {

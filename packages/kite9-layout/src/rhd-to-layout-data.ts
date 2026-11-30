@@ -3,11 +3,10 @@
  * into content grid cells. Pixel sizes are filled later by templating.
  */
 
-import type { Diagram, DiagramElement, LayoutData, LayoutPlacement } from "@kite9/model";
-import { isConnected, isConnectedRectangular, isRectangular } from "./common/elements/TypeGuards.js";
+import type { LayoutData, LayoutPlacement } from "@kite9/model";
+import { isConnectedRectangular } from "./common/elements/TypeGuards.js";
 import type { LayoutResult } from "./layout.js";
 import { LogicException } from "./logging/LogicException.js";
-import { Tools } from "./planarization/Tools.js";
 import {
   isCompoundGroup,
   isLeafGroup,
@@ -58,34 +57,11 @@ function edgeIndex(breaks: number[], edge: number): number {
   throw new LogicException(`Breakpoint ${edge} not found in ${breaks.join(",")}`);
 }
 
-function collectContradictions(
-  diagram: Diagram,
-): LayoutData["contradictions"] {
-  const out: LayoutData["contradictions"] = {};
-  const seen = new Set<string>();
-  const walk = (de: DiagramElement): void => {
-    if (isConnected(de)) {
-      for (const link of de.getLinks()) {
-        const id = link.getID();
-        if (seen.has(id)) continue;
-        seen.add(id);
-        if (!Tools.isConnectionContradicting(link)) continue;
-        out[id] = { rendered: Tools.isConnectionRendered(link) };
-      }
-    }
-    if (isRectangular(de)) {
-      for (const child of de.getContents()) walk(child);
-    }
-  };
-  walk(diagram);
-  return out;
-}
-
-function emptyGrid(diagram: Diagram): LayoutData {
+function emptyGrid(contradictions: LayoutData["contradictions"]): LayoutData {
   return {
     grid: { contentCols: 1, contentRows: 1 },
     placements: [],
-    contradictions: collectContradictions(diagram),
+    contradictions: { ...contradictions },
   };
 }
 
@@ -96,10 +72,8 @@ function emptyGrid(diagram: Diagram): LayoutData {
  * the paint element is {@link LeafGroup.container}. Multiple leaves that share
  * a container (directed hubs) have their unit-square bounds unioned.
  */
-export function rhdToLayoutData(
-  result: LayoutResult,
-  diagram: Diagram,
-): LayoutData {
+export function rhdToLayoutData(result: LayoutResult): LayoutData {
+  const contradictions = { ...result.contradictions.getContradictions() };
   const groups = [...result.grouping.groups()];
   if (groups.length !== 1) {
     throw new LogicException(
@@ -150,7 +124,7 @@ export function rhdToLayoutData(
 
   const boxes = [...byId.values()];
   if (boxes.length === 0) {
-    return emptyGrid(diagram);
+    return emptyGrid(contradictions);
   }
 
   const edges = [...boxes, ...seams];
@@ -181,6 +155,6 @@ export function rhdToLayoutData(
   return {
     grid: { contentCols, contentRows },
     placements,
-    contradictions: collectContradictions(diagram),
+    contradictions,
   };
 }

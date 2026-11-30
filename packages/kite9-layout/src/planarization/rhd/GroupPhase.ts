@@ -487,21 +487,34 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       if (value.size !== 2) {
         throw new LogicException("Should be two ends for every connection");
       }
+      const fromEnd = c.getFrom();
+      const toEnd = c.getTo();
+      if (isPort(fromEnd)) this.ch.checkForPortContradiction(fromEnd);
+      if (isPort(toEnd)) this.ch.checkForPortContradiction(toEnd);
+      this.ch.checkForContainerContradiction(c);
+
       const from = value.get(true)!;
       const to = value.get(false)!;
+      let fromDir = c.getDrawDirectionFrom(from.container as unknown as Connected);
+      let toDir = c.getDrawDirectionFrom(to.container as unknown as Connected);
+      if (this.ch.isContradicting(c)) {
+        fromDir = null;
+        toDir = null;
+      }
+      // Real connections are not ordering links (Java setupLinks uses ordering=false).
       from.sortLink(
-        c.getDrawDirectionFrom(from.container as unknown as Connected),
+        fromDir,
         to,
         GroupPhase.LINK_WEIGHT,
-        true,
+        false,
         getLinkRank(c),
         this.single(c),
       );
       to.sortLink(
-        c.getDrawDirectionFrom(to.container as unknown as Connected),
+        toDir,
         from,
         GroupPhase.LINK_WEIGHT,
-        true,
+        false,
         INT_MAX,
         this.single(c),
       );

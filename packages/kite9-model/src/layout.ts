@@ -88,7 +88,10 @@ export type GridSize = {
   minRow: number;
 };
 
-/** RHD marked this connection contradicting. `rendered` is whether it is still drawn. */
+/**
+ * Layout and/or routes marked this connection contradicting.
+ * `rendered` is whether it is still drawn.
+ */
 export type ConnectionContradiction = {
   rendered: boolean;
 };
@@ -96,7 +99,7 @@ export type ConnectionContradiction = {
 /**
  * Position snapshot from RHD, plus optional sizing (templating) and routes.
  * `contradictions` is always present; an empty record means every connection
- * was consistent.
+ * was consistent. Written by `@kite9/layout` then merged by `@kite9/routes`.
  */
 export type LayoutData = {
   grid: GridLayout;

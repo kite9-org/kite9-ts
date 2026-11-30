@@ -605,8 +605,13 @@ export function applyLayout(
 
   const NS = "http://www.w3.org/2000/svg";
   for (const [id, route] of Object.entries(adj.routes)) {
+    const contradiction = adj.contradictions[id];
+    // Contradicting + dontRender: omit from the links layer entirely.
+    if (contradiction && contradiction.rendered === false) continue;
+
     const g = document.createElementNS(NS, "g") as SVGGElement;
     g.setAttribute("data-link-id", id);
+    if (contradiction) g.setAttribute("data-contradicting", "yes");
     linksSvg.appendChild(g);
 
     const linkEl = diagram.querySelector(`#${CSS.escape(id)}`);
@@ -622,9 +627,10 @@ export function applyLayout(
         d,
         fromPoint,
         toPoint,
+        ...(contradiction ? { contradicting: true } : {}),
       };
       // Link template parses fromDecoration / toDecoration from the host.
-      linkEntry?.renderSvg?.(g, connection, linkEl);
+      linkEntry?.renderConnection?.(g, connection, linkEl);
     }
 
     for (const [labelId, pos] of Object.entries(route.labels)) {

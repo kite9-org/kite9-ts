@@ -4,11 +4,11 @@ import { isConnection } from "../../../common/elements/TypeGuards.js";
 import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
 import type { Logable } from "../../../logging/Logable.js";
 import { LogicException } from "../../../logging/LogicException.js";
-import { Tools } from "../../Tools.js";
 import type { AbstractCompoundGroup } from "../grouping/basic/group/AbstractCompoundGroup.js";
 import { isCompoundGroup, type Group } from "../grouping/basic/group/Group.js";
 import type { RoutableHandler2D } from "../position/RoutableHandler2D.js";
 import type { ConnectionManager, MutableIterator } from "./ConnectionManager.js";
+import type { ContradictionHandler } from "./ContradictionHandler.js";
 
 type BD = BiDirectional<Connected>;
 
@@ -42,7 +42,10 @@ export class RankBasedConnectionQueue implements ConnectionManager, Logable {
   readonly y: BD[] = [];
   readonly u: BD[] = [];
 
-  constructor(_rh: RoutableHandler2D) {}
+  constructor(
+    _rh: RoutableHandler2D,
+    private readonly contradictionHandler: ContradictionHandler,
+  ) {}
 
   get prefix(): string {
     return "CQ  ";
@@ -157,7 +160,8 @@ export class RankBasedConnectionQueue implements ConnectionManager, Logable {
 
   add(element: BD): boolean {
     const d = element.getDrawDirection();
-    const contradiction = isConnection(element) && Tools.isConnectionContradicting(element);
+    const contradiction =
+      isConnection(element) && this.contradictionHandler.isContradicting(element);
     if (contradiction) {
       this._hasContradictions = true;
     }
