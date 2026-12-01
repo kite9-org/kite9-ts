@@ -1,6 +1,7 @@
 export {
   routeConnections,
   routeConnectionsWithGraph,
+  pathTurns,
   type RouteConnectionsResult,
 } from "./route-connections.js";
 export {

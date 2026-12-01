@@ -120,6 +120,8 @@ describe("routeConnections contradictions", () => {
 
     expect(out.contradictions.prior).toEqual({ rendered: true });
     expect(out.routes?.l1).toBeTruthy();
+    // Straight side-by-side directed link must not be contradicted.
+    expect(out.contradictions.l1).toBeUndefined();
   });
 
   it("flags when no terminals exist for a connection", () => {
@@ -151,5 +153,51 @@ describe("routeConnections contradictions", () => {
     // ghost is in diagram but not in placements → no hubs / rects.
     const { layout: out } = routeConnectionsWithGraph(diagram, layout);
     expect(out.contradictions.missing).toEqual({ rendered: true });
+  });
+
+  it("flags a directed link that must turn around another glyph", () => {
+    // two — meets — one — three, all on one row; meets→three RIGHT must bend.
+    const layout: LayoutData = {
+      grid: { contentCols: 4, contentRows: 1 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40, 40],
+          contentRowSizes: [40],
+          colSizes: [40, 40, 40, 40],
+          rowSizes: [40],
+        },
+        elements: [
+          { id: "meets", margin: { top: 10, right: 10, bottom: 10, left: 10 } },
+          { id: "one", margin: { top: 10, right: 10, bottom: 10, left: 10 } },
+          { id: "three", margin: { top: 10, right: 10, bottom: 10, left: 10 } },
+        ],
+      },
+      contradictions: {},
+      placements: [
+        { id: "meets", col: 1, row: 1 },
+        { id: "one", col: 2, row: 1 },
+        { id: "three", col: 4, row: 1 },
+      ],
+    };
+    const diagram = mockDiagram(
+      [
+        mockRect("meets", BorderTraversal.PREVENT),
+        mockRect("one", BorderTraversal.PREVENT),
+        mockRect("three", BorderTraversal.PREVENT),
+      ],
+      [
+        {
+          id: "l3",
+          from: "meets",
+          to: "three",
+          drawDirection: Direction.RIGHT,
+        },
+      ],
+    );
+    const { layout: out } = routeConnectionsWithGraph(diagram, layout);
+    expect(out.routes?.l3).toBeTruthy();
+    expect(out.contradictions.l3).toEqual({ rendered: true });
   });
 });

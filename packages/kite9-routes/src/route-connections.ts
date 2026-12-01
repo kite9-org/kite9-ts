@@ -18,7 +18,11 @@ import {
   type RoutedConnection,
   type SeamRemap,
 } from "./inflate.js";
-import { markTracksUsed, shortestPath } from "./routing/ssp.js";
+import {
+  markTracksUsed,
+  shortestPath,
+  type RouteStep,
+} from "./routing/ssp.js";
 import {
   buildTrackGraph,
   createHub,
@@ -117,6 +121,23 @@ function flagContradiction(layout: LayoutData, id: string): void {
   layout.contradictions[id] = { rendered: true };
 }
 
+/**
+ * True when the path changes axis on any travelled track (including own stubs).
+ * Any turn is a contradiction for directed links.
+ */
+export function pathTurns(steps: RouteStep[]): boolean {
+  const axes: Array<"h" | "v"> = [];
+  for (const s of steps) {
+    const along = s.along;
+    if (!along) continue;
+    if (along.kind === "terminal") continue;
+    if (axes.length === 0 || axes[axes.length - 1] !== along.axis) {
+      axes.push(along.axis);
+    }
+  }
+  return axes.length > 1;
+}
+
 export type RouteConnectionsResult = {
   layout: LayoutData;
   graph: TrackGraph;
@@ -179,6 +200,16 @@ export function routeConnectionsWithGraph(
       continue;
     }
 
+    // Directed links must be straight and leave/enter on the declared sides
+    if (dir != null) {
+      const opposite = reverseDirection(dir)!;
+      const wrongSides =
+        path.start.edge !== dir || path.end.edge !== opposite;
+      if (wrongSides || pathTurns(path.steps)) {
+        flagContradiction(cloned, id);
+      }
+    }
+
     markTracksUsed(path.steps, id, path.start, path.end);
     routed.push({
       id,
@@ -190,5 +221,7 @@ export function routeConnectionsWithGraph(
   }
 
   const inflated = inflateLayout(graph, routed);
+  // Inflate deep-clones layout; copy contradiction flags onto the result.
+  inflated.layout.contradictions = { ...cloned.contradictions };
   return { layout: inflated.layout, graph, remap: inflated.remap };
 }
