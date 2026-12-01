@@ -15,6 +15,7 @@ import {
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { PlacementDebug } from "@kite9/model";
 import type { Plugin, ViteDevServer } from "vite";
 import { classifyTestError } from "./fail-reason.js";
 import {
@@ -51,6 +52,8 @@ function isKind(s: string): s is FunctionalKind {
 
 type RerunStatus = {
   kind: FunctionalKind;
+  /** When set, Playwright `-g` filter for a single test title. */
+  name?: string;
   status: "running" | "passed" | "failed";
   startedAt: string;
   finishedAt?: string;
@@ -71,30 +74,36 @@ function appendRerunLog(chunk: string): void {
 
 function startSuiteRerun(
   kind: FunctionalKind,
+  name?: string,
 ): { ok: true; rerun: RerunStatus } | { error: string } {
   if (rerunChild && rerunState?.status === "running") {
+    const running =
+      rerunState.name != null
+        ? `${rerunState.kind}/${rerunState.name}`
+        : rerunState.kind;
     return {
-      error: `Already running ${rerunState.kind} (started ${rerunState.startedAt})`,
+      error: `Already running ${running} (started ${rerunState.startedAt})`,
     };
   }
 
   const startedAt = new Date().toISOString();
   rerunState = {
     kind,
+    ...(name != null ? { name } : {}),
     status: "running",
     startedAt,
     logTail: "",
   };
 
-  const child = spawn(
-    "pnpm",
-    ["exec", "playwright", "test", `--project=${kind}`],
-    {
-      cwd: previewRoot,
-      env: { ...process.env, FORCE_COLOR: "0" },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
+  const args = ["exec", "playwright", "test", `--project=${kind}`];
+  if (name != null) {
+    args.push("-g", name);
+  }
+  const child = spawn("pnpm", args, {
+    cwd: previewRoot,
+    env: { ...process.env, FORCE_COLOR: "0" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   rerunChild = child;
 
   child.stdout?.setEncoding("utf8");
@@ -406,6 +415,11 @@ function acceptLayout(
   } catch {
     return { error: "Actual layout is not valid JSON" };
   }
+  // RHD placement debug is not part of expected baselines.
+  if (layout && typeof layout === "object" && "debug" in layout) {
+    const { debug: _debug, ...rest } = layout as Record<string, unknown>;
+    layout = rest;
+  }
 
   const expectedRoot = expectedRootFor(kind);
   mkdirSync(expectedRoot, { recursive: true });
@@ -602,6 +616,7 @@ export function kite9ResultsPlugin(): Plugin {
           const dir = resultDir(kind, suite, name);
           const positionsPath = path.join(dir, `${name}-positions.png`);
           const positionsJsonPath = path.join(dir, `${name}-positions.json`);
+          const logPath = path.join(dir, `${name}-log.txt`);
           if (!existsSync(positionsPath)) {
             res.statusCode = 404;
             res.end("Positions PNG missing");
@@ -622,29 +637,26 @@ export function kite9ResultsPlugin(): Plugin {
             res.end("Invalid positions JSON");
             return;
           }
+          let layoutResultLogFallback: string | undefined;
+          if (existsSync(logPath)) {
+            try {
+              layoutResultLogFallback = readFileSync(logPath, "utf8")
+                .split(/\r?\n/)
+                .filter((line) => line.startsWith("NGA "))
+                .map((line) => line.slice(4))
+                .join("\n");
+            } catch {
+              layoutResultLogFallback = undefined;
+            }
+          }
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.end(
             renderPositionsView({
               kind,
               suite,
               name,
-              positions: positions as {
-                unit?: string;
-                leaves?: Array<{
-                  label: string;
-                  groupNumber: number;
-                  connectedId: string | null;
-                  containerId: string | null;
-                  minX: number;
-                  minY: number;
-                  maxX: number;
-                  maxY: number;
-                  width: number;
-                  height: number;
-                  centerX: number;
-                  centerY: number;
-                }>;
-              },
+              positions: positions as Partial<PlacementDebug>,
+              layoutResultLogFallback,
             }),
           );
           return;
@@ -798,12 +810,19 @@ export function kite9ResultsPlugin(): Plugin {
         if (url === "/api/rerun" && req.method === "POST") {
           void readJsonBody(req)
             .then((body) => {
-              const { kind } = (body ?? {}) as { kind?: string };
+              const { kind, name } = (body ?? {}) as {
+                kind?: string;
+                name?: string;
+              };
               if (!kind || !isKind(kind)) {
                 sendJson(res, 400, { error: "kind required" });
                 return;
               }
-              const result = startSuiteRerun(kind);
+              if (name != null && !isSafeSegment(name)) {
+                sendJson(res, 400, { error: "invalid name" });
+                return;
+              }
+              const result = startSuiteRerun(kind, name);
               if ("error" in result) {
                 sendJson(res, 409, result);
                 return;

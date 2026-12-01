@@ -27,26 +27,22 @@
     {
       "id": "asks",
       "col": 5,
-      "row": 1,
-      "rowEnd": 3
+      "row": 1
     },
     {
       "id": "looks",
       "col": 6,
-      "row": 1,
-      "rowEnd": 3
+      "row": 1
     },
     {
       "id": "three",
       "col": 3,
-      "row": 1,
-      "rowEnd": 3
+      "row": 1
     },
     {
       "id": "four",
       "col": 8,
-      "row": 1,
-      "rowEnd": 3
+      "row": 1
     },
     {
       "id": "one__hub__left",
@@ -450,8 +446,8 @@
       "endId": "three__hub__right",
       "route": [
         {
-          "yi": 1,
-          "track": "h1s:asks.l"
+          "yi": 0,
+          "track": "h0s:asks.l"
         },
         {
           "xi": 3,
@@ -464,8 +460,8 @@
       "endId": "four__hub__left",
       "route": [
         {
-          "yi": 1,
-          "track": "h1s:looks.r"
+          "yi": 0,
+          "track": "h0s:looks.r"
         },
         {
           "xi": 6,

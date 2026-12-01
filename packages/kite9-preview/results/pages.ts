@@ -3,9 +3,19 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type {
+  PlacementCompoundLayout,
+  PlacementDebug,
+  PlacementLayer,
+  PlacementLayerDecision,
+  PlacementLeaf,
+} from "@kite9/model";
 import { prettyDiagramHtml } from "./pretty-html.js";
 
 export { prettyDiagramHtml } from "./pretty-html.js";
+
+/** Positions JSON may predate some fields — treat as partial {@link PlacementDebug}. */
+type PositionsData = Partial<PlacementDebug>;
 
 const resultsDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -54,26 +64,6 @@ export function renderSourceText(fragment: string): string {
   return prettyDiagramHtml(fragment);
 }
 
-type PositionLeaf = {
-  label: string;
-  groupNumber: number;
-  connectedId: string | null;
-  containerId: string | null;
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-  width: number;
-  height: number;
-  centerX: number;
-  centerY: number;
-};
-
-type PositionsData = {
-  unit?: string;
-  leaves?: PositionLeaf[];
-};
-
 /** Pastel swatches for distinct overlap clusters (CSS class `overlap-N`). */
 const OVERLAP_PALETTE_SIZE = 8;
 
@@ -81,7 +71,7 @@ function fmt(n: number): string {
   return Number.isFinite(n) ? n.toFixed(4).replace(/\.?0+$/, "") : "—";
 }
 
-function rectsOverlap(a: PositionLeaf, b: PositionLeaf): boolean {
+function rectsOverlap(a: PlacementLeaf, b: PlacementLeaf): boolean {
   return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
 }
 
@@ -89,7 +79,7 @@ function rectsOverlap(a: PositionLeaf, b: PositionLeaf): boolean {
  * Connected components of the leaf-overlap graph.
  * Returns a colour index (0..OVERLAP_PALETTE_SIZE-1) per leaf, or -1 if not in any overlap.
  */
-function assignOverlapColours(leaves: PositionLeaf[]): number[] {
+function assignOverlapColours(leaves: PlacementLeaf[]): number[] {
   const n = leaves.length;
   const parent = Array.from({ length: n }, (_, i) => i);
   const find = (i: number): number => {
@@ -138,7 +128,7 @@ function assignOverlapColours(leaves: PositionLeaf[]): number[] {
   return colours;
 }
 
-/** HTML table of RHD unit-square leaves (same walk as the positions PNG). */
+/** HTML table of ordered-layer leaf cells. */
 export function renderPositionsLeavesTable(data: PositionsData): {
   summary: string;
   table: string;
@@ -184,7 +174,143 @@ export function renderPositionsLeavesTable(data: PositionsData): {
       ? " · no overlaps"
       : ` · ${overlapClusters} overlap region${overlapClusters === 1 ? "" : "s"}`;
   return {
-    summary: `${leaves.length} leaf group${leaves.length === 1 ? "" : "s"} · unit square [0,1]²${overlapNote}`,
+    summary: `${leaves.length} leaf group${leaves.length === 1 ? "" : "s"} · ordered-layer cells${overlapNote}`,
+    table,
+  };
+}
+
+function renderPositionsLayersTable(
+  layers: PlacementLayer[] | undefined,
+  axisLabel: string,
+  sourceNote: string,
+): { summary: string; table: string } {
+  const rows = layers ?? [];
+  const body = rows
+    .map(
+      (layer) => `<tr>
+          <td class="num">${escapeHtml(String(layer.index))}</td>
+          <td class="labels">${escapeHtml(layer.labels.join(", ") || "—")}</td>
+        </tr>`,
+    )
+    .join("\n");
+  const table = `<table class="layers-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Leaves</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${body || `<tr><td colspan="2" class="muted">No layers</td></tr>`}
+      </tbody>
+    </table>`;
+  return {
+    summary: `${rows.length} ${axisLabel} layer${rows.length === 1 ? "" : "s"} ${sourceNote}`,
+    table,
+  };
+}
+
+function formatDecisionOptions(
+  options: PlacementLayerDecision["options"] | undefined,
+  kind: "exit" | "internal",
+): string {
+  if (options == null || options.length === 0) return "—";
+  return options
+    .map((o) => {
+      const part =
+        kind === "exit"
+          ? (o.exitScore ?? o.score)
+          : (o.internalScore ?? 0);
+      return `${o.layout} (${part})`;
+    })
+    .join(", ");
+}
+
+function renderLayerDecisionsTable(
+  rows: PlacementLayerDecision[] | undefined,
+): { summary: string; table: string } {
+  const list = rows ?? [];
+  const body = list
+    .map(
+      (r) => `<tr>
+          <td class="num">${escapeHtml(String(r.order))}</td>
+          <td class="num">${escapeHtml(String(r.groupNumber))}</td>
+          <td class="num">${r.networkSize == null ? "—" : escapeHtml(String(r.networkSize))}</td>
+          <td class="num">${escapeHtml(String(r.groupSize))}</td>
+          <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
+          <td class="id">${escapeHtml(r.axis)}</td>
+          <td class="id${r.leafOverlap === 0 ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
+          <td class="muted">${escapeHtml(formatDecisionOptions(r.options, "exit"))}</td>
+          <td class="muted">${escapeHtml(formatDecisionOptions(r.options, "internal"))}</td>
+          <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
+          <td class="labels">${escapeHtml(r.aLabel)}</td>
+          <td class="labels">${escapeHtml(r.bLabel)}</td>
+        </tr>`,
+    )
+    .join("\n");
+  const table = `<table class="layers-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Group</th>
+          <th>Network</th>
+          <th>Size</th>
+          <th>Leaf overlap</th>
+          <th>Axis</th>
+          <th>Chosen</th>
+          <th>External</th>
+          <th>Internal</th>
+          <th>Set point</th>
+          <th>A</th>
+          <th>B</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
+      </tbody>
+    </table>`;
+  return {
+    summary: `${list.length} decision${list.length === 1 ? "" : "s"} (prescribed then queue)`,
+    table,
+  };
+}
+
+function renderPlaneLayoutsTable(
+  rows: PlacementCompoundLayout[] | undefined,
+  planeLabel: string,
+): { summary: string; table: string } {
+  const list = rows ?? [];
+  const body = list
+    .map(
+      (r) => `<tr>
+          <td class="num">${escapeHtml(String(r.groupNumber))}</td>
+          <td class="id">${escapeHtml(r.layout ?? "null")}</td>
+          <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
+          <td class="muted">${r.layoutRequired ? "LR" : "—"}</td>
+          <td class="muted">${escapeHtml(r.position)}</td>
+          <td class="labels">${escapeHtml(r.aLabel)}</td>
+          <td class="labels">${escapeHtml(r.bLabel)}</td>
+        </tr>`,
+    )
+    .join("\n");
+  const table = `<table class="layers-table">
+      <thead>
+        <tr>
+          <th>Group</th>
+          <th>Layout</th>
+          <th>Set point</th>
+          <th>LR</th>
+          <th>Position</th>
+          <th>A</th>
+          <th>B</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${body || `<tr><td colspan="7" class="muted">No ${escapeHtml(planeLabel)} compounds</td></tr>`}
+      </tbody>
+    </table>`;
+  return {
+    summary: `${list.length} ${planeLabel} compound${list.length === 1 ? "" : "s"}`,
     table,
   };
 }
@@ -194,13 +320,52 @@ export function renderPositionsView(opts: {
   suite: string;
   name: string;
   positions: PositionsData;
+  /** Fallback when positions.json predates `layoutResultLog` (NGA lines from `-log.txt`). */
+  layoutResultLogFallback?: string;
 }): string {
-  const { kind, suite, name, positions } = opts;
+  const { kind, suite, name, positions, layoutResultLogFallback } = opts;
   const viewUrl = `/outputs/${kind}/${suite}/${name}/${name}.html`;
   const positionsUrl = `/outputs/${kind}/${suite}/${name}/${name}-positions.png`;
   const positionsJsonUrl = `/outputs/${kind}/${suite}/${name}/${name}-positions.json`;
   const sourceUrl = `/source/${kind}/${suite}/${name}`;
   const { summary, table } = renderPositionsLeavesTable(positions);
+  const hLayers = renderPositionsLayersTable(
+    positions.orderedHorizontalLayers,
+    "ordered horizontal",
+    "unordered sets sorted by compound LEFT/RIGHT",
+  );
+  const vLayers = renderPositionsLayersTable(
+    positions.orderedVerticalLayers,
+    "ordered vertical",
+    "unordered sets sorted by compound UP/DOWN",
+  );
+  const uhLayers = renderPositionsLayersTable(
+    positions.unorderedHorizontalLayers,
+    "unordered horizontal",
+    "via UP/DOWN links",
+  );
+  const uvLayers = renderPositionsLayersTable(
+    positions.unorderedVerticalLayers,
+    "unordered vertical",
+    "via LEFT/RIGHT links",
+  );
+  const leftRight = renderPlaneLayoutsTable(
+    positions.leftRightLayouts,
+    "LEFT/RIGHT",
+  );
+  const upDown = renderPlaneLayoutsTable(positions.upDownLayouts, "UP/DOWN");
+  const layerDecisions = renderLayerDecisionsTable(positions.layerDecisions);
+  const rawLayoutLog =
+    positions.layoutResultLog || layoutResultLogFallback || "";
+  const layoutLog = rawLayoutLog.replace(/\s+$/, "");
+  const hasLayoutLog = layoutLog.length > 0;
+  const layoutLogHtml = hasLayoutLog
+    ? escapeHtml(layoutLog)
+    : "No layout-result log — re-run the functional test to generate it";
+  const layoutLogLines = hasLayoutLog ? layoutLog.split("\n").length : 0;
+  const layoutLogSummary = hasLayoutLog
+    ? `${layoutLogLines} group line${layoutLogLines === 1 ? "" : "s"} (same as NGA log)`
+    : "missing";
   return loadTemplate("positions.html")
     .replaceAll("__NAME__", escapeHtml(name))
     .replaceAll("__KIND__", escapeHtml(kind))
@@ -208,8 +373,25 @@ export function renderPositionsView(opts: {
     .replaceAll("__SOURCE_URL__", escapeHtml(sourceUrl))
     .replaceAll("__POSITIONS_URL__", escapeHtml(positionsUrl))
     .replaceAll("__POSITIONS_JSON_URL__", escapeHtml(positionsJsonUrl))
+    .replace("__POSITIONS_CLIENT__", resultsAssetUrl("positions-rerun.ts"))
     .replace("__LEAVES_SUMMARY__", escapeHtml(summary))
-    .replace("__LEAVES_TABLE__", table);
+    .replace("__LEAVES_TABLE__", table)
+    .replace("__H_LAYERS_SUMMARY__", escapeHtml(hLayers.summary))
+    .replace("__H_LAYERS_TABLE__", hLayers.table)
+    .replace("__V_LAYERS_SUMMARY__", escapeHtml(vLayers.summary))
+    .replace("__V_LAYERS_TABLE__", vLayers.table)
+    .replace("__UH_LAYERS_SUMMARY__", escapeHtml(uhLayers.summary))
+    .replace("__UH_LAYERS_TABLE__", uhLayers.table)
+    .replace("__UV_LAYERS_SUMMARY__", escapeHtml(uvLayers.summary))
+    .replace("__UV_LAYERS_TABLE__", uvLayers.table)
+    .replace("__LEFT_RIGHT_SUMMARY__", escapeHtml(leftRight.summary))
+    .replace("__LEFT_RIGHT_TABLE__", leftRight.table)
+    .replace("__UP_DOWN_SUMMARY__", escapeHtml(upDown.summary))
+    .replace("__UP_DOWN_TABLE__", upDown.table)
+    .replace("__LAYER_DECISIONS_SUMMARY__", escapeHtml(layerDecisions.summary))
+    .replace("__LAYER_DECISIONS_TABLE__", layerDecisions.table)
+    .replace("__LAYOUT_LOG_SUMMARY__", escapeHtml(layoutLogSummary))
+    .replace("__LAYOUT_RESULT_LOG__", layoutLogHtml);
 }
 
 /**

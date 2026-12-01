@@ -103,11 +103,15 @@ function loadExpected(dir: string, file: string): LayoutData {
   return JSON.parse(readFileSync(full, "utf8")) as LayoutData;
 }
 
-/** Drop optional route `track` debug labels before equality (compaction ids). */
-function stripRouteTrackLabels(layout: LayoutData): LayoutData {
-  if (!layout.routes) return layout;
+/**
+ * Drop non-baseline fields before equality: optional route `track` labels
+ * (compaction ids) and RHD `debug` placement payload.
+ */
+function stripForExpectedCompare(layout: LayoutData): LayoutData {
+  const { debug: _debug, ...rest } = layout;
+  if (!rest.routes) return rest;
   const routes: LayoutData["routes"] = {};
-  for (const [id, r] of Object.entries(layout.routes)) {
+  for (const [id, r] of Object.entries(rest.routes)) {
     routes[id] = {
       ...r,
       route: r.route.map((v) => {
@@ -118,7 +122,7 @@ function stripRouteTrackLabels(layout: LayoutData): LayoutData {
       }),
     };
   }
-  return { ...layout, routes };
+  return { ...rest, routes };
 }
 
 async function runInBrowser(
@@ -237,8 +241,8 @@ function registerLayoutTest(
             `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/${kind}/expected/${name}.json`,
           );
         }
-        expect(stripRouteTrackLabels(layoutData)).toEqual(
-          stripRouteTrackLabels(loadExpected(expectedRoot, `${name}.json`)),
+        expect(stripForExpectedCompare(layoutData)).toEqual(
+          stripForExpectedCompare(loadExpected(expectedRoot, `${name}.json`)),
         );
       }
       writeTestResult(dir, kind, suite, name, "passed", undefined, metrics);

@@ -6,7 +6,10 @@ import { GroupPhase } from "../../GroupPhase.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { LinkDetail, LinkProcessor } from "../../links/LinkManager.js";
 import type { GroupLinkNode } from "../GroupLinkNode.js";
-import type { CompoundGroup } from "../basic/group/CompoundGroup.js";
+import {
+  LayoutSetPoint,
+  type CompoundGroup,
+} from "../basic/group/CompoundGroup.js";
 import type { Group } from "../basic/group/Group.js";
 import type { LeafGroup } from "../basic/group/LeafGroup.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
@@ -63,7 +66,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     this.log.send(
       this.log.go()
         ? null
-        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout}\n\taxis:${out.axis}\n\tlinks:`,
+        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout} aligned=${out.aligned}\n\taxis:${out.axis}\n\tlinks:`,
       (out.linkManager as DirectedLinkManager).links,
     );
 
@@ -155,6 +158,8 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     const lda = out.internalLinkA;
     const ldb = out.internalLinkB;
     this.checkForInternalContradictions(out, out.internalLinkA, out.internalLinkB, ms);
+
+    // Directed internal link(s) → concrete layout + aligned (can create layers).
     if (lda != null && ldb != null) {
       const layout = GroupPhase.getLayoutForDirection(
         ms.contradictionHandler.checkContradiction(
@@ -169,28 +174,36 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
           layoutDirection,
         ),
       );
-      out.layout = layout;
+      if (layout != null) {
+        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
+      }
     } else if (lda != null) {
-      out.layout = GroupPhase.getLayoutForDirection(lda.direction);
+      const layout = GroupPhase.getLayoutForDirection(lda.direction);
+      if (layout != null) {
+        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
+      }
     } else if (ldb != null) {
-      out.layout = GroupPhase.getLayoutForDirection(ldb.direction);
+      const layout = GroupPhase.getLayoutForDirection(ldb.direction);
+      if (layout != null) {
+        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
+      }
     }
 
-    // we may be able to establish a layout from one or more of the
-    // containers that the groups are in.  Layout will be horizontal or vertical,
-    // unless there is a contradiction.
+    // Container axis may establish or constrain layout (also aligned).
     const layoutNeeded = c != null;
     if (!layoutNeeded && out.layout == null) {
       DirectedGroupAxis.getType(out).isLayoutRequired = false;
     } else if (out.layout == null) {
-      out.layout = layoutDirection;
+      if (layoutDirection != null) {
+        out.setLayout(layoutDirection, LayoutSetPoint.ON_CREATION, true);
+      }
     } else if (out.layout === Layout.UP || out.layout === Layout.DOWN) {
       if (layoutDirection === Layout.HORIZONTAL) {
-        out.layout = Layout.HORIZONTAL;
+        out.setLayout(Layout.HORIZONTAL, LayoutSetPoint.ON_CREATION, true);
       }
     } else if (out.layout === Layout.LEFT || out.layout === Layout.RIGHT) {
       if (layoutDirection === Layout.VERTICAL) {
-        out.layout = Layout.VERTICAL;
+        out.setLayout(Layout.VERTICAL, LayoutSetPoint.ON_CREATION, true);
       }
     } else if (out.layout !== layoutDirection) {
       throw new LogicException("Layout contradiction");
@@ -259,11 +272,14 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
         axis.isHorizontal = false;
         axis.isVertical = false;
         axis.state = MergePlane.UNKNOWN;
+        axis.isLayoutRequired = false;
+        // H+V axis combine: no polarity — leave layout null at ON_CREATION.
+        out.setLayout(null, LayoutSetPoint.ON_CREATION, false);
 
         this.log.send(
           this.log.go()
             ? null
-            : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t NON-LAYOUT \n\taxis:${out.axis}\n\tlinks:`,
+            : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t NON-LAYOUT aligned=${out.aligned}\n\taxis:${out.axis}\n\tlinks:`,
           lm.links,
         );
 

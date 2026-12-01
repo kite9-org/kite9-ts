@@ -1,13 +1,9 @@
-import { Direction, Layout, reverseLayout, type Port } from "@kite9/model";
-import type { RoutingInfo } from "../../../../../common/elements/RoutingInfo.js";
-import { isPort } from "../../../../../common/elements/TypeGuards.js";
-import type { Bounds } from "../../../../../common/objects/Bounds.js";
+import { Direction, Layout, reverseLayout } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { GroupAxis } from "../../../GroupAxis.js";
-import type { RoutableHandler2D } from "../../../position/RoutableHandler2D.js";
 import type { CompoundGroup } from "../../basic/group/CompoundGroup.js";
-import { isLeafGroup, type Group } from "../../basic/group/Group.js";
+import type { Group } from "../../basic/group/Group.js";
 import { MergePlane } from "../MergePlane.js";
 
 export class DirectedGroupAxis implements GroupAxis {
@@ -34,74 +30,6 @@ export class DirectedGroupAxis implements GroupAxis {
 
   getParentGroup(horizontal: boolean): CompoundGroup | null {
     return horizontal ? this.horizParentGroup : this.vertParentGroup;
-  }
-
-  isSet(_rh: RoutableHandler2D | null, ri: Bounds | null, _horiz: boolean): boolean {
-    return ri != null;
-  }
-
-  getPosition1D(rh: RoutableHandler2D, temp: boolean, horiz: boolean): Bounds {
-    const g = this.g;
-    let ri = rh.getPosition(g, horiz);
-
-    if (ri == null && temp) {
-      ri = rh.getTempPosition(g, horiz);
-    }
-
-    if (ri == null) {
-      // ok, calculate via parent groups.
-      let out: Bounds;
-      const parent: Group | null = horiz ? this.horizParentGroup : this.vertParentGroup;
-      if (parent != null) {
-        if (parent.axis.isLayoutRequired) {
-          const l = DirectedGroupAxis.getLayoutFor(parent, g);
-          out = rh.narrow(
-            l,
-            (parent.axis as DirectedGroupAxis).getPosition1D(rh, temp, horiz),
-            horiz,
-          );
-        } else {
-          out = (parent.axis as DirectedGroupAxis).getPosition1D(rh, temp, horiz);
-        }
-      } else {
-        // no parent group = top
-        out = rh.getTopLevelBounds(horiz);
-      }
-
-      const port = DirectedGroupAxis.getPortGroup(g);
-      if (port != null) {
-        out = rh.portEdge(port.getPortDirection(), out, horiz);
-      }
-
-      if (temp) {
-        rh.setTempPosition(g, out, horiz);
-      } else {
-        this.log.send("Placed: " + g.groupNumber + " " + horiz + " " + out);
-        rh.setPlacedPosition(g, out, horiz);
-      }
-      if (!temp && isLeafGroup(g)) {
-        // this means the routable handler also has final positions for each contained element
-        rh.setPlacedPosition(g.connected, out, horiz);
-      }
-      return out;
-    } else {
-      return ri;
-    }
-  }
-
-  private static getPortGroup(g: Group): Port | null {
-    if (isLeafGroup(g)) {
-      const c: unknown = g.connected;
-      return isPort(c) ? c : null;
-    } else {
-      return null;
-    }
-  }
-
-  getPosition(rh: RoutableHandler2D, temp: boolean): RoutingInfo {
-    const xBounds = this.getPosition1D(rh, temp, true);
-    const yBounds = this.getPosition1D(rh, temp, false);
-    return rh.createRouting(xBounds, yBounds);
   }
 
   isReadyToPosition(completedGroups: ReadonlySet<Group>): boolean {

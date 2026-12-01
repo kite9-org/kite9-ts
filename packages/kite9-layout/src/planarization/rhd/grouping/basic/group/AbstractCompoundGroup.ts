@@ -3,7 +3,7 @@ import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { LinkDetail, LinkProcessor } from "../../../links/LinkManager.js";
 import { AbstractGroup } from "./AbstractGroup.js";
-import type { CompoundGroup } from "./CompoundGroup.js";
+import { LayoutSetPoint, type CompoundGroup } from "./CompoundGroup.js";
 import type { Group } from "./Group.js";
 
 const EMPTY_HINTS: Hints = new Map();
@@ -18,6 +18,8 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   readonly height: number;
   readonly hints: Hints = EMPTY_HINTS;
   layout: Layout | null = null;
+  aligned = false;
+  private _layoutSetPoint: LayoutSetPoint | null = null;
 
   abstract readonly internalLinkA: LinkDetail | null;
   abstract readonly internalLinkB: LinkDetail | null;
@@ -34,6 +36,32 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
     super(groupNumber, hc);
     this.groupOrdinal = Math.min(a.groupOrdinal, b.groupOrdinal);
     this.height = Math.max(a.height, b.height) + 1;
+  }
+
+  setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {
+    if (layout !== this.layout) {
+      if (this._layoutSetPoint != null && this._layoutSetPoint !== t) {
+        // Later pipeline phases may refine an earlier decision (e.g. ON_CREATION
+        // HORIZONTAL → PLACEMENT_APPROACH RIGHT). Reject only regressions.
+        const order: Record<LayoutSetPoint, number> = {
+          [LayoutSetPoint.ON_CREATION]: 0,
+          [LayoutSetPoint.AXIS_FORCED]: 1,
+          [LayoutSetPoint.PLACEMENT_APPROACH]: 2,
+        };
+        if (order[t] < order[this._layoutSetPoint]) {
+          throw new LogicException("Layout already set");
+        }
+      }
+      this.layout = layout;
+      this._layoutSetPoint = t;
+    } else if (this._layoutSetPoint == null) {
+      this._layoutSetPoint = t;
+    }
+    this.aligned = aligned;
+  }
+
+  getLayoutSetPoint(): LayoutSetPoint | null {
+    return this._layoutSetPoint;
   }
 
   addLeafGroupOrdinalsToSet(s: Set<number>): void {

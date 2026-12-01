@@ -63,6 +63,7 @@ const ICON_LAYOUT_JSON =
 
 type RerunStatus = {
   kind: FunctionalKind;
+  name?: string;
   status: "running" | "passed" | "failed";
   startedAt: string;
   finishedAt?: string;
@@ -412,7 +413,8 @@ function showRerunStatus(rerun: RerunStatus | null): void {
     rerunStatusEl.removeAttribute("data-state");
     return;
   }
-  const label = rerun.kind.charAt(0).toUpperCase() + rerun.kind.slice(1);
+  const kindLabel = rerun.kind.charAt(0).toUpperCase() + rerun.kind.slice(1);
+  const label = rerun.name != null ? `${kindLabel} · ${rerun.name}` : kindLabel;
   rerunStatusEl.hidden = false;
   rerunStatusEl.dataset.state = rerun.status;
   if (rerun.status === "running") {

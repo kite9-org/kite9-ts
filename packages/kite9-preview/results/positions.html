@@ -8,7 +8,22 @@
       :root { color-scheme: light; font-family: system-ui, sans-serif; color: #0f172a; }
       body { margin: 0; padding: 1.25rem; background: #f8fafc; }
       a.back { display: inline-block; margin-bottom: 0.75rem; color: #1d4ed8; font-size: 0.9rem; }
-      .nav { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 0.75rem; }
+      .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 0.75rem; }
+      .nav .rerun {
+        display: inline-flex; align-items: center; gap: 0.65rem;
+        margin-left: auto;
+      }
+      .nav .rerun button {
+        font: inherit; font-size: 0.85rem; cursor: pointer;
+        border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+        border-radius: 6px; padding: 0.3rem 0.7rem;
+      }
+      .nav .rerun button:hover:not(:disabled) { background: #f1f5f9; }
+      .nav .rerun button:disabled { opacity: 0.55; cursor: default; }
+      .nav .rerun-status { font-size: 0.8rem; color: #64748b; }
+      .nav .rerun-status[data-state="running"] { color: #1d4ed8; }
+      .nav .rerun-status[data-state="passed"] { color: #15803d; }
+      .nav .rerun-status[data-state="failed"] { color: #b91c1c; }
       h1 { margin: 0 0 0.35rem; font-size: 1.1rem; font-weight: 500; }
       p.meta { margin: 0 0 1rem; color: #64748b; font-size: 0.9rem; }
       .workspace {
@@ -100,9 +115,81 @@
         font-size: 0.8rem;
         color: #64748b;
       }
+      .layers {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        margin-top: 1.5rem;
+      }
+      .layers .panel h2 { color: #64748b; }
+      .layers-scroll {
+        margin: 0;
+        overflow: auto;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+      }
+      table.layers-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      table.layers-table th,
+      table.layers-table td {
+        padding: 0.4rem 0.65rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+      }
+      table.layers-table th {
+        position: sticky;
+        top: 0;
+        background: #f1f5f9;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      table.layers-table td.num { text-align: right; white-space: nowrap; width: 4rem; }
+      table.layers-table td.labels {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        white-space: normal;
+        word-break: break-word;
+      }
+      table.layers-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
+      table.layers-table td.muted { color: #64748b; }
+      table.layers-table td.noop {
+        text-decoration: line-through;
+        color: #94a3b8;
+        font-weight: 500;
+      }
+      table.layers-table tbody tr:hover { background: #f8fafc; }
+      .layout-log {
+        margin-top: 1.5rem;
+      }
+      .layout-log .panel h2 { color: #64748b; }
+      pre.layout-result-log {
+        margin: 0;
+        padding: 0.75rem 1rem;
+        overflow: auto;
+        max-height: min(70vh, 48rem);
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        white-space: pre;
+      }
       @media (max-width: 900px) {
         .workspace { grid-template-columns: 1fr; min-height: 0; }
         .leaves-scroll { min-height: 40vh; }
+        .layers { grid-template-columns: 1fr; }
       }
     </style>
   </head>
@@ -112,9 +199,20 @@
       <a class="back" href="__VIEW_URL__">← diagram</a>
       <a class="back" href="__SOURCE_URL__">source only</a>
       <a class="back" href="__POSITIONS_JSON_URL__">positions.json</a>
+      <div class="rerun">
+        <button
+          type="button"
+          id="rerun-test"
+          data-kind="__KIND__"
+          data-name="__NAME__"
+        >
+          Rerun test
+        </button>
+        <span class="rerun-status" id="rerun-status" hidden></span>
+      </div>
     </div>
     <h1>__NAME__</h1>
-    <p class="meta">RHD unit-square leaf positions (same data as the PNG)</p>
+    <p class="meta">Ordered-layer leaf cells (cols/rows from link components)</p>
     <div class="workspace">
       <section class="panel">
         <h2>Positions</h2>
@@ -130,5 +228,70 @@
         </div>
       </section>
     </div>
+    <div class="layers">
+      <section class="panel">
+        <h2>Ordered horizontal layers (left → right)</h2>
+        <p class="leaves-summary">__H_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __H_LAYERS_TABLE__
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Ordered vertical layers (top → bottom)</h2>
+        <p class="leaves-summary">__V_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __V_LAYERS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layers">
+      <section class="panel">
+        <h2>Unordered horizontal layers (up/down links)</h2>
+        <p class="leaves-summary">__UH_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __UH_LAYERS_TABLE__
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Unordered vertical layers (left/right links)</h2>
+        <p class="leaves-summary">__UV_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __UV_LAYERS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layers">
+      <section class="panel">
+        <h2>LEFT / RIGHT layouts</h2>
+        <p class="leaves-summary">__LEFT_RIGHT_SUMMARY__</p>
+        <div class="layers-scroll">
+          __LEFT_RIGHT_TABLE__
+        </div>
+      </section>
+      <section class="panel">
+        <h2>UP / DOWN layouts</h2>
+        <p class="leaves-summary">__UP_DOWN_SUMMARY__</p>
+        <div class="layers-scroll">
+          __UP_DOWN_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layer decisions (queue order)</h2>
+        <p class="leaves-summary">__LAYER_DECISIONS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __LAYER_DECISIONS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layout result (NGA)</h2>
+        <p class="leaves-summary">__LAYOUT_LOG_SUMMARY__</p>
+        <pre class="layout-result-log">__LAYOUT_RESULT_LOG__</pre>
+      </section>
+    </div>
+    <script type="module" src="__POSITIONS_CLIENT__"></script>
   </body>
 </html>

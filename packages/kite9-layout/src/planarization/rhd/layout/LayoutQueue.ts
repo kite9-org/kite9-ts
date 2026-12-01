@@ -13,6 +13,12 @@ export interface LayoutQueue {
   complete(item: CompoundGroup): void;
 
   /**
+   * Mark a group completed without network bumps (e.g. prescribed ON_CREATION
+   * parents settled before seeding undecided compounds).
+   */
+  markCompleted(item: Group): void;
+
+  /**
    * Retrieves the next group to do, or null if we're finished
    */
   poll(): Group | null;

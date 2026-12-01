@@ -1,11 +1,10 @@
-import { Direction, Layout } from "@kite9/model";
-import type { RoutingInfo } from "../../../common/elements/RoutingInfo.js";
-import { BasicBounds } from "../../../common/objects/BasicBounds.js";
-import type { Bounds } from "../../../common/objects/Bounds.js";
+import { Layout } from "@kite9/model";
 import { LogicException } from "../../../logging/LogicException.js";
 import type { Group } from "../grouping/basic/group/Group.js";
+import { isLeafGroup } from "../grouping/basic/group/Group.js";
+import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
 import type { LinkDetail } from "../links/LinkManager.js";
-import { DPos, type RoutableHandler2D } from "../position/RoutableHandler2D.js";
+import type { LayerPos } from "./LayerPlacementContext.js";
 
 /** Numeric values are the Kotlin ordinals, used as matrix indices. */
 export enum RelativeSide {
@@ -14,39 +13,33 @@ export enum RelativeSide {
   OPPOSITE,
 }
 
-/** Kotlin `Direction.ordinal` (UP, LEFT, DOWN, RIGHT). */
-function directionOrdinal(d: Direction): number {
-  switch (d) {
-    case Direction.UP:
-      return 0;
-    case Direction.LEFT:
-      return 1;
-    case Direction.DOWN:
-      return 2;
-    case Direction.RIGHT:
-      return 3;
-  }
+/** Relative order of destination vs origin on one axis. */
+export enum DPos {
+  BEFORE,
+  OVERLAP,
+  AFTER,
+}
+
+function compareRank(dest: number, origin: number): DPos {
+  if (dest === origin) return DPos.OVERLAP;
+  return dest < origin ? DPos.BEFORE : DPos.AFTER;
+}
+
+function leafPos(
+  g: Group,
+  getPos: (leaf: LeafGroup) => LayerPos,
+): LayerPos {
+  if (isLeafGroup(g)) return getPos(g);
+  // Lowest-level processors should pass leaves; fall back to origin.
+  return { x: 0, y: 0 };
 }
 
 /**
- * The exit matrix keeps track of links leaving a group in order that we can perform
- * evaluation of the best way to layout it's parent.
- *
- * @author robmoffat
+ * Tracks links leaving a group so we can score polarity (above/below or
+ * left/right) via overlap counts — layer ranks, not RoutableHandler2D.
  */
 export class ExitMatrix {
   private counts: number[][];
-
-  private spans: Bounds[] = [
-    BasicBounds.EMPTY_BOUNDS,
-    BasicBounds.EMPTY_BOUNDS,
-    BasicBounds.EMPTY_BOUNDS,
-    BasicBounds.EMPTY_BOUNDS,
-  ];
-
-  private sizex: Bounds = BasicBounds.EMPTY_BOUNDS;
-  private sizey: Bounds = BasicBounds.EMPTY_BOUNDS;
-
   private _isEmpty = true;
 
   constructor(counts?: number[][], empty?: boolean) {
@@ -76,10 +69,7 @@ export class ExitMatrix {
   }
 
   toString(): string {
-    let sb = "ExitMatrix[spans=";
-    for (const it of this.spans) {
-      sb += `${it} `;
-    }
+    let sb = "ExitMatrix[";
     for (const row of this.counts) {
       sb += row.map((it) => `${it} `).join("") + " / ";
     }
@@ -87,48 +77,18 @@ export class ExitMatrix {
     return sb;
   }
 
-  setSpans(spans: Bounds[]): void {
-    this.spans = spans;
-  }
-
-  setSize(x: Bounds, y: Bounds): void {
-    this.sizex = x;
-    this.sizey = y;
-  }
-
   addLink(
     originatingGroup: Group,
     destinationGroup: Group,
     ld: LinkDetail,
-    rh: RoutableHandler2D,
+    getPos: (leaf: LeafGroup) => LayerPos,
   ): void {
-    const oPos = originatingGroup.axis.getPosition(rh, true);
-    const dPos = destinationGroup.axis.getPosition(rh, true);
-    const xCompare = rh.compareBounds(rh.getBoundsOf(dPos, true), rh.getBoundsOf(oPos, true));
-    const yCompare = rh.compareBounds(rh.getBoundsOf(dPos, false), rh.getBoundsOf(oPos, false));
+    const oPos = leafPos(originatingGroup, getPos);
+    const dPos = leafPos(destinationGroup, getPos);
+    const xCompare = compareRank(dPos.x, oPos.x);
+    const yCompare = compareRank(dPos.y, oPos.y);
     this.incrCount(xCompare, yCompare, ld.numberOfLinks);
-    if (yCompare === DPos.OVERLAP) {
-      if (xCompare === DPos.BEFORE) {
-        this.expandBounds(Direction.LEFT, oPos, rh);
-      } else if (xCompare === DPos.AFTER) {
-        this.expandBounds(Direction.RIGHT, oPos, rh);
-      }
-    }
-    if (xCompare === DPos.OVERLAP) {
-      if (yCompare === DPos.BEFORE) {
-        this.expandBounds(Direction.UP, oPos, rh);
-      } else if (yCompare === DPos.AFTER) {
-        this.expandBounds(Direction.DOWN, oPos, rh);
-      }
-    }
     this._isEmpty = false;
-  }
-
-  private expandBounds(d: Direction, oPos: RoutingInfo, rh: RoutableHandler2D): void {
-    const horizontalSpan = d === Direction.UP || d === Direction.DOWN;
-    const b = rh.getBoundsOf(oPos, horizontalSpan);
-    const i = directionOrdinal(d);
-    this.spans[i] = this.spans[i]!.expand(b);
   }
 
   getLinkCount(d: Layout | null, rs: RelativeSide, rank: number): number {
@@ -144,32 +104,6 @@ export class ExitMatrix {
         return this.getCount(2 - rsRank, rank + 1);
       default:
         throw new LogicException("Not sure what to return");
-    }
-  }
-
-  getSpanInDirectionOfLayout(d: Layout): Bounds | null {
-    switch (d) {
-      case Layout.UP:
-        return this.spans[directionOrdinal(Direction.UP)]!;
-      case Layout.DOWN:
-        return this.spans[directionOrdinal(Direction.DOWN)]!;
-      case Layout.LEFT:
-        return this.spans[directionOrdinal(Direction.LEFT)]!;
-      case Layout.RIGHT:
-        return this.spans[directionOrdinal(Direction.RIGHT)]!;
-      default:
-        throw new LogicException(`Span not defined for ${d}`);
-    }
-  }
-
-  getSizeInDirectionOfLayout(d: Layout | null): Bounds {
-    switch (d) {
-      case Layout.DOWN:
-      case Layout.UP:
-      case Layout.VERTICAL:
-        return this.sizey;
-      default:
-        return this.sizex;
     }
   }
 }

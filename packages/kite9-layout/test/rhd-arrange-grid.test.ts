@@ -18,23 +18,33 @@ function loadExpected(name: string): LayoutData {
   return JSON.parse(readFileSync(file, "utf8")) as LayoutData;
 }
 
+/** Baselines omit RHD `debug`; strip before equality. */
+function withoutDebug(data: LayoutData): LayoutData {
+  const { debug: _debug, ...rest } = data;
+  return rest;
+}
+
 describe("layout (RHD → naive LayoutData)", () => {
   it("empty diagram", () => {
     const diagram = stubDiagram([]);
-    expect(layout(diagram)).toEqual(loadExpected("empty"));
+    const placed = layout(diagram);
+    expect(withoutDebug(placed)).toEqual(loadExpected("empty"));
+    expect(placed.debug?.unit).toBe("layer");
   });
 
   it("single connected rectangular", () => {
     const a = stubConnected("a");
     const diagram = stubDiagram([a]);
-    expect(layout(diagram)).toEqual(loadExpected("single"));
+    expect(withoutDebug(layout(diagram))).toEqual(loadExpected("single"));
   });
 
   it("two unconnected rectangulars", () => {
     const a = stubConnected("a");
     const b = stubConnected("b");
     const diagram = stubDiagram([a, b]);
-    expect(layout(diagram)).toEqual(loadExpected("two-unconnected"));
+    expect(withoutDebug(layout(diagram))).toEqual(
+      loadExpected("two-unconnected"),
+    );
   });
 
   it("mixed grid spans place only the real elements", () => {
@@ -53,6 +63,7 @@ describe("layout (RHD → naive LayoutData)", () => {
       { id: "d", col: 2, row: 3 },
     ]);
     expect(placed.placements.map((p) => p.id).join(" ")).not.toMatch(/tmp|bareleaf/);
+    expect(placed.debug?.leaves.length).toBeGreaterThan(0);
   });
 
   it("two connected rectangulars (undirected)", () => {
@@ -60,6 +71,8 @@ describe("layout (RHD → naive LayoutData)", () => {
     const b = stubConnected("b");
     const link = stubUndirectedConnection("link", a, b);
     const diagram = stubDiagram([a, b], [link]);
-    expect(layout(diagram)).toEqual(loadExpected("two-connected"));
+    expect(withoutDebug(layout(diagram))).toEqual(
+      loadExpected("two-connected"),
+    );
   });
 });

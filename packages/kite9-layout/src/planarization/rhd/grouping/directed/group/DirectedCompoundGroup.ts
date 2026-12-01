@@ -59,14 +59,16 @@ export class DirectedCompoundGroup extends AbstractCompoundGroup {
     */
     switch (axis) {
       case MergePlane.X_FIRST_MERGE:
+        // X_FIRST owns left/right placement (horizontal).
         used.state = MergePlane.X_FIRST_MERGE;
-        used.isHorizontal = false;
-        used.isVertical = true;
-        break;
-      case MergePlane.Y_FIRST_MERGE:
-        used.state = MergePlane.Y_FIRST_MERGE;
         used.isHorizontal = true;
         used.isVertical = false;
+        break;
+      case MergePlane.Y_FIRST_MERGE:
+        // Y_FIRST owns up/down placement (vertical).
+        used.state = MergePlane.Y_FIRST_MERGE;
+        used.isHorizontal = false;
+        used.isVertical = true;
         break;
       default:
         used.state = MergePlane.UNKNOWN;

@@ -97,6 +97,125 @@ export type ConnectionContradiction = {
 };
 
 /**
+ * One leaf’s cell in the ordered-layer grid (debug / positions view).
+ * Coordinates are 0-based layer indices (`unit: "layer"`).
+ */
+export type PlacementLeaf = {
+  /** Label drawn on the positions PNG (`g3(A-und)`). */
+  label: string;
+  groupNumber: number;
+  /** Temporary hub id when present (`A-und`). */
+  connectedId: string | null;
+  /** Paint element id (`A`). */
+  containerId: string | null;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+};
+
+/** Ordered or unordered leaf labels in one H or V layer. */
+export type PlacementLayer = {
+  index: number;
+  labels: string[];
+};
+
+/** One compound group’s directed layout decision (LEFT/RIGHT or UP/DOWN). */
+export type PlacementCompoundLayout = {
+  groupNumber: number;
+  layout: string | null;
+  layoutSetPoint: string | null;
+  layoutRequired: boolean;
+  position: string;
+  a: number;
+  b: number;
+  aLabel: string;
+  bLabel: string;
+};
+
+/** One scored polarity considered for a layer decision. */
+export type PlacementLayerOption = {
+  layout: string;
+  /** Combined exit + internal score (lower is better). */
+  score: number;
+  /** ExitMatrix external overlap count. */
+  exitScore?: number;
+  /** InternalMatrix A↔B Manhattan sum. */
+  internalScore?: number;
+};
+
+/**
+ * One polarity choice made during queue-driven layer placement, in order.
+ * Option scores are ExitMatrix overlaps + InternalMatrix Manhattan (lower better).
+ */
+export type PlacementLayerDecision = {
+  /** 0-based chronology (prescribed phase then queue order). */
+  order: number;
+  groupNumber: number;
+  axis: "H" | "V";
+  /** Chosen LEFT|RIGHT|UP|DOWN. */
+  chosen: string;
+  /** Attempted polarities in try order (up to four when layout is open). */
+  options: PlacementLayerOption[];
+  aLabel: string;
+  bLabel: string;
+  layoutSetPoint: string | null;
+  /**
+   * {@link NetworkedItem} size — links into already-completed groups when
+   * polled from MostNetworkedFirst. Null for phase-1 prescribed decisions.
+   */
+  networkSize: number | null;
+  /** Compound/leaf size used as the queue's secondary priority key. */
+  groupSize: number;
+  /**
+   * Leaves of A∪B that still share a Layer.position with the other side on
+   * the decision axis, counted before applying this polarity.
+   */
+  leafOverlap: number;
+};
+
+/**
+ * RHD placement debug: unit-square leaves, ordered/unordered layers, and
+ * directed layout tables. Set on {@link LayoutData.debug} by `@kite9/layout`
+ * (carried through `@kite9/routes`); preview only displays it. Omitted from
+ * expected baselines.
+ */
+export type PlacementDebug = {
+  /** Leaves use ordered-layer cell coordinates (col/row indices). */
+  unit: "layer";
+  leaves: PlacementLeaf[];
+  /**
+   * Same sets as {@link unorderedHorizontalLayers}, sorted left→right by
+   * compound LEFT/RIGHT. Leaf cells use compound axis layers for cols.
+   */
+  orderedHorizontalLayers: PlacementLayer[];
+  /**
+   * Same sets as {@link unorderedVerticalLayers}, sorted top→bottom by
+   * compound UP/DOWN. Leaf cells use compound axis layers for rows.
+   */
+  orderedVerticalLayers: PlacementLayer[];
+  /**
+   * Indented compound-group tree after placement (same lines as the `NGA `
+   * log from `layoutRhd` / `outputGroupInfo`).
+   */
+  layoutResultLog: string;
+  /** Compounds with layout LEFT or RIGHT. */
+  leftRightLayouts: PlacementCompoundLayout[];
+  /** Compounds with layout UP or DOWN. */
+  upDownLayouts: PlacementCompoundLayout[];
+  /** Unordered leaf sets connected by UP/DOWN links (perpendicular axis). */
+  unorderedHorizontalLayers: PlacementLayer[];
+  /** Unordered leaf sets connected by LEFT/RIGHT links (perpendicular axis). */
+  unorderedVerticalLayers: PlacementLayer[];
+  /** Polarity decisions in MostNetworkedFirst queue order. */
+  layerDecisions: PlacementLayerDecision[];
+};
+
+/**
  * Position snapshot from RHD, plus optional sizing (templating) and routes.
  * `contradictions` is always present; an empty record means every connection
  * was consistent. Written by `@kite9/layout` then merged by `@kite9/routes`.
@@ -111,4 +230,6 @@ export type LayoutData = {
   contradictions: Record<string, ConnectionContradiction>;
   /** Omitted until `@kite9/routes` writes them. */
   routes?: Record<string, RouteLayout>;
+  /** RHD placement layers / leaves — not part of expected baselines. */
+  debug?: PlacementDebug;
 };

@@ -1,41 +1,9 @@
 /**
- * Browser-side RHD positions PNG / JSON (Java TestingEngine.drawPositions).
+ * Browser-side positions PNG from ordered-layer leaf cells
+ * ({@link PlacementDebug} on {@link LayoutData.debug}).
  */
 
-import {
-  isCompoundGroup,
-  isLeafGroup,
-  PositionRoutingInfo,
-  type Group,
-  type GroupResult,
-  type LeafGroup,
-  type PositionRoutableHandler2D,
-} from "@kite9/layout";
-
-/** One leaf’s unit-square placement — same data as the positions PNG. */
-export type PositionLeaf = {
-  /** Label drawn on the PNG (`g3(A-und)`). */
-  label: string;
-  groupNumber: number;
-  /** Temporary hub id when present (`A-und`). */
-  connectedId: string | null;
-  /** Paint element id (`A`). */
-  containerId: string | null;
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-  width: number;
-  height: number;
-  centerX: number;
-  centerY: number;
-};
-
-export type PositionsData = {
-  /** Unit square is [0,1]×[0,1]; PNG uses scale 1000. */
-  unit: "square";
-  leaves: PositionLeaf[];
-};
+import type { PlacementDebug, PlacementLeaf } from "@kite9/model";
 
 function canvasToPngBase64(canvas: HTMLCanvasElement): string {
   const dataUrl = canvas.toDataURL("image/png");
@@ -60,120 +28,106 @@ function roundRect(
   ctx.closePath();
 }
 
-function leafLabel(group: LeafGroup): string {
-  let id = `g${group.groupNumber}`;
-  const connected = group.connected;
-  if (connected != null) {
-    id += `(${connected.getID()})`;
-  }
-  return id;
-}
-
-function leafFromPri(
-  group: LeafGroup,
-  pri: PositionRoutingInfo,
-): PositionLeaf {
-  const connected = group.connected;
-  const container = group.container;
-  return {
-    label: leafLabel(group),
-    groupNumber: group.groupNumber,
-    connectedId: connected != null ? connected.getID() : null,
-    containerId: container != null ? container.getID() : null,
-    minX: pri.getMinX(),
-    minY: pri.getMinY(),
-    maxX: pri.getMaxX(),
-    maxY: pri.getMaxY(),
-    width: pri.getWidth(),
-    height: pri.getHeight(),
-    centerX: pri.centerX(),
-    centerY: pri.centerY(),
-  };
-}
-
-function walkLeaves(
-  group: Group,
-  rr: PositionRoutableHandler2D,
-  out: PositionLeaf[],
-  done: Set<Group>,
-): void {
-  if (isLeafGroup(group)) {
-    if (done.has(group)) return;
-    const pri = rr.getPlacedPosition(group);
-    if (pri instanceof PositionRoutingInfo) {
-      out.push(leafFromPri(group, pri));
+/** One palette colour per container (shared by all of its leaves). */
+function colourByContainer(
+  leaves: PlacementLeaf[],
+  palette: string[],
+): Map<number, string> {
+  const containerColour = new Map<string, string>();
+  let next = 0;
+  const out = new Map<number, string>();
+  for (const leaf of leaves) {
+    const key = leaf.containerId ?? leaf.connectedId ?? `g${leaf.groupNumber}`;
+    let colour = containerColour.get(key);
+    if (!colour) {
+      colour = palette[next % palette.length]!;
+      containerColour.set(key, colour);
+      next++;
     }
-    done.add(group);
-  } else if (isCompoundGroup(group)) {
-    walkLeaves(group.a, rr, out, done);
-    walkLeaves(group.b, rr, out, done);
+    out.set(leaf.groupNumber, colour);
   }
+  return out;
 }
 
-/** Collect unit-square leaf placements (same walk as the positions PNG). */
-export function collectPositions(
-  gr: GroupResult,
-  rr: PositionRoutableHandler2D,
-): PositionsData {
-  const leaves: PositionLeaf[] = [];
-  const top = gr.groups()[Symbol.iterator]().next().value as Group | undefined;
-  if (top) walkLeaves(top, rr, leaves, new Set());
-  leaves.sort((a, b) => a.groupNumber - b.groupNumber);
-  return { unit: "square", leaves };
-}
+/**
+ * Ordered-layer leaf cells → PNG base64 (no data: prefix).
+ * Cell coords are 0-based layer indices (`unit: "layer"`).
+ */
+export function drawPositionsPng(debug: PlacementDebug): string {
+  const leaves = debug.leaves;
+  const cols = Math.max(
+    1,
+    debug.orderedHorizontalLayers.length,
+    ...leaves.map((l) => l.maxX),
+  );
+  const rows = Math.max(
+    1,
+    debug.orderedVerticalLayers.length,
+    ...leaves.map((l) => l.maxY),
+  );
 
-function drawGroup(
-  group: Group,
-  rr: PositionRoutableHandler2D,
-  cols: string[],
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  done: Set<Group>,
-): void {
-  if (isLeafGroup(group)) {
-    if (done.has(group)) return;
-    const pri = rr.getPlacedPosition(group);
-    if (pri instanceof PositionRoutingInfo) {
-      ctx.strokeStyle = cols[Math.abs(group.hashCode()) % cols.length]!;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([]);
-      const x = pri.getMinX() * size;
-      const y = pri.getMinY() * size;
-      const w = pri.getWidth() * size;
-      const h = pri.getHeight() * size;
-      roundRect(ctx, x, y, w, h, 3);
-      ctx.stroke();
-
-      const id = leafLabel(group);
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.font = "12px sans-serif";
-      ctx.fillText(id, pri.centerX() * size, pri.centerY() * size);
-    }
-    done.add(group);
-  } else if (isCompoundGroup(group)) {
-    drawGroup(group.a, rr, cols, ctx, size, done);
-    drawGroup(group.b, rr, cols, ctx, size, done);
-  }
-}
-
-/** Unit-square leaf placements → PNG base64 (no data: prefix). */
-export function drawPositionsPng(
-  gr: GroupResult,
-  rr: PositionRoutableHandler2D,
-): string {
-  const size = 1000;
+  const pad = 40;
+  const cell = 80;
   const canvas = document.createElement("canvas");
-  canvas.width = size + 60;
-  canvas.height = size + 60;
+  canvas.width = cols * cell + pad * 2;
+  canvas.height = rows * cell + pad * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("drawPositionsPng: no 2d context");
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const cols = ["#008000", "#ff0000", "#0000ff", "#a9a9a9"];
-  const top = gr.groups()[Symbol.iterator]().next().value as Group | undefined;
-  if (top) drawGroup(top, rr, cols, ctx, size, new Set());
+  // Light grid
+  ctx.strokeStyle = "#e8e8e8";
+  ctx.lineWidth = 1;
+  for (let c = 0; c <= cols; c++) {
+    const x = pad + c * cell;
+    ctx.beginPath();
+    ctx.moveTo(x, pad);
+    ctx.lineTo(x, pad + rows * cell);
+    ctx.stroke();
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = pad + r * cell;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(pad + cols * cell, y);
+    ctx.stroke();
+  }
+
+  const palette = [
+    "#008000",
+    "#ff0000",
+    "#0000ff",
+    "#a9a9a9",
+    "#c06000",
+    "#800080",
+    "#008080",
+    "#808000",
+  ];
+  const colours = colourByContainer(leaves, palette);
+  for (const leaf of leaves) {
+    const x = pad + leaf.minX * cell + 4;
+    const y = pad + leaf.minY * cell + 4;
+    const w = Math.max(8, leaf.width * cell - 8);
+    const h = Math.max(8, leaf.height * cell - 8);
+    const stroke = colours.get(leaf.groupNumber) ?? palette[0]!;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    roundRect(ctx, x, y, w, h, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = stroke;
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      leaf.label,
+      pad + leaf.centerX * cell,
+      pad + leaf.centerY * cell,
+    );
+  }
 
   return canvasToPngBase64(canvas);
 }

@@ -10,6 +10,10 @@ function cmp(a: number, b: number): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function isAligned(g: Group): boolean {
+  return isCompoundGroup(g) && g.aligned;
+}
+
 export class NetworkedItem {
   constructor(
     readonly group: Group,
@@ -17,7 +21,8 @@ export class NetworkedItem {
   ) {}
 
   toString(): string {
-    return "NI: " + this.group.groupNumber + " size = " + this.size;
+    const aligned = isAligned(this.group) ? " aligned" : "";
+    return "NI: " + this.group.groupNumber + " size = " + this.size + aligned;
   }
 }
 
@@ -35,24 +40,28 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
 
   constructor(size: number) {
     this.todo = new PriorityQueue<NetworkedItem>(size, (arg0, arg1) => {
-      /*
-       * Although priority is top down, within a given level, do groups in the
-       * same order than they were merged in. This means that we do "hub" groups
-       * before "edge" ones.
-       */
-      // most networked first
-      let a0d = arg0.size;
-      let a1d = arg1.size;
+      // Prefer aligned compounds first — they can create layers.
+      const a0Aligned = isAligned(arg0.group) ? 1 : 0;
+      const a1Aligned = isAligned(arg1.group) ? 1 : 0;
+      if (a0Aligned !== a1Aligned) {
+        return -cmp(a0Aligned, a1Aligned);
+      }
+
+
+      // largest first
+      let a0d = arg0.group.size;
+      let a1d = arg1.group.size;
       if (a0d !== a1d) {
         return -cmp(a0d, a1d);
       }
 
-      // largest first
-      a0d = arg0.group.size;
-      a1d = arg1.group.size;
+      // most networked first
+      a0d = arg0.size;
+      a1d = arg1.size;
       if (a0d !== a1d) {
         return -cmp(a0d, a1d);
       }
+
 
       // lowest number first
       return cmp(arg0.group.groupNumber, arg1.group.groupNumber);
@@ -118,6 +127,10 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
       }
     }
     return null;
+  }
+
+  markCompleted(item: Group): void {
+    this.completedGroups.add(item);
   }
 
   /** Updates (by creating new NetworkedItems) the groups currently in todo. */
