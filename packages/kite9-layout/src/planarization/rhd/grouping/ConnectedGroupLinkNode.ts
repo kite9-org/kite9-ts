@@ -3,6 +3,7 @@ import type {
   Connected,
   Connection,
   Dimension,
+  GroupLinkNode,
   PlacementPositioned,
   Placement,
   RectangleRenderingInformation,
@@ -12,7 +13,6 @@ import type {
 import { AbstractDiagramElement } from "../../../common/elements/factory/AbstractDiagramElement.js";
 import { RectangleRenderingInformationImpl } from "../../../common/elements/RectangleRenderingInformationImpl.js";
 import { isAlignedRectangular } from "../../../common/elements/TypeGuards.js";
-import type { GroupLinkNode } from "./GroupLinkNode.js";
 
 /**
  * This is created for containers that need to participate in grouping,

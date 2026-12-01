@@ -18,10 +18,14 @@ DiagramElement
 │   │       └── Label
 │   ├── Connected
 │   │   ├── ConnectedRectangular
-│   │   └── Port  (+ PlacementPositioned)
+│   │   └── GroupLinkNode          ← RHD linkable ends
+│   │       └── Port  (+ PlacementPositioned)
 │   └── PlacementPositioned
 └── Connection  (extends BiDirectional<Connected>)
 ```
+
+`GroupLinkNode` is the marker for things grouping can attach connections to. Model defines `Port`; layout adds temporary hubs (`ConnectedGroupLinkNode` in `@kite9/layout`).
+
 
 `Rectangular` is the container: `getContents()`, `getLayout()`, `getGridColumns()` / `getGridRows()`, traversal rules.
 

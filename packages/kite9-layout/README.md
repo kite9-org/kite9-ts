@@ -50,7 +50,32 @@ Historical Kotlin did the same grouping + placement, then compaction. Compaction
 | `LEFT` / `RIGHT` / `UP` / `DOWN` | Children are chained in order with temporary directed links so sequence survives into merges. |
 | Other / null | Recurse contents; no temporary ordering chain. |
 
-Connections get dedicated leaf ends (directed and undirected) wired through `linkEndMap`. Ports and hub nodes (`ConnectedGroupLinkNode`) participate as linkable ends.
+Connections get dedicated leaf ends (directed and undirected) wired through `linkEndMap`. Linkable ends are [`GroupLinkNode`](../kite9-model/src/elements.ts)s:
+
+```mermaid
+flowchart TB
+  Connected["Connected"]
+  GroupLinkNode["GroupLinkNode"]
+  Port["Port"]
+  ConnectedGroupLinkNode["ConnectedGroupLinkNode"]
+
+  Connected --> GroupLinkNode
+  GroupLinkNode --> Port
+  GroupLinkNode --> ConnectedGroupLinkNode
+```
+
+- **`Port`** — real model edge endpoints (declared `extends GroupLinkNode` in `@kite9/model`)
+- **`ConnectedGroupLinkNode`** — temporary hubs on a glyph/container so connections and layout order have a leaf to attach to. Suffixes (id = `{ownerId}{suffix}`):
+
+| Suffix | When created | Role |
+| --- | --- | --- |
+| `-dl1`, `-dl2`, … | Element has directed links | One hub per directed “slot” (count = max of H-directed and V-directed link counts). Each hub owns one H link and/or one V link via `linkEndMap`. |
+| `-und` | Element has undirected links | Single shared hub for all undirected connections on that element. |
+| `-bareleaf` | Element has no connections | Placeholder leaf so an unconnected rectangular still occupies space in the group tree. No real connections attach (`linkEndMap` unused); sibling `LEFT`/`RIGHT`/`UP`/`DOWN` ordering temporaries may still `sortLink` to it. |
+| `-hub` | Child needs a leaf for `LEFT`/`RIGHT`/`UP`/`DOWN` container ordering but none was created yet | Stand-in leaf so temporary ordering edges can chain siblings. |
+| `-grid-(x, y)` | Parent has `GRID` layout | One hub per grid cell (with `[x,y]`). Empty cells use `placeholder: true` (gaps, not paint). Neighbours get temporary `RIGHT` / `DOWN` links. |
+
+`LeafGroup.connected` is always a `GroupLinkNode`.
 
 `BasicContradictionHandler` resolves conflicting directions (prefer ordering temporaries, then rank) and marks illegal container/port situations rather than aborting the whole run.
 

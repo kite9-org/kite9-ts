@@ -64,6 +64,13 @@ export interface Connected extends Positioned {
   isConnectedDirectlyTo(c: Connected): boolean;
 }
 
+/**
+ * Marker for things that can be linked to in RHD grouping.
+ * Any links not meeting a GroupLinkNode must be transferred onto one.
+ * Layout hubs (`ConnectedGroupLinkNode`) and model `Port`s are the two kinds.
+ */
+export interface GroupLinkNode extends Connected {}
+
 export interface ConnectedRectangular extends Rectangular, Connected {
   getType(): DiagramElementType.CONNECTED_RECTANGULAR;
   getLinkGutter(): number;
@@ -105,7 +112,7 @@ export interface Label extends AlignedRectangular {
 }
 
 export interface Port
-  extends Omit<Connected, "getContainerPosition">, PlacementPositioned {
+  extends Omit<GroupLinkNode, "getContainerPosition">, PlacementPositioned {
   getType(): DiagramElementType.PORT;
   getPortDirection(): Direction;
   getParent(): Rectangular;
