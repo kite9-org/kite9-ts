@@ -120,4 +120,42 @@ describe("hub terminalIntersection", () => {
       expect(continuedOnStub).toBe(true);
     }
   });
+
+  it("does not travel along a foreign PREVENT stub (perimeter permeability)", () => {
+    const layout: LayoutData = {
+      grid: { contentCols: 4, contentRows: 3 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
+      placements: [
+        { id: "a", col: 1, row: 2 },
+        { id: "b", col: 2, row: 1, colEnd: 3, rowEnd: 2 },
+        { id: "c", col: 4, row: 2 },
+      ],
+    };
+    const diagram = mockDiagram([
+      mockRect("a", BorderTraversal.PREVENT),
+      mockRect("b", BorderTraversal.PREVENT),
+      mockRect("c", BorderTraversal.PREVENT),
+    ]);
+    const graph = buildTrackGraph(diagram, layout);
+    const starts = graph.hubs.filter((h) => h.onId === "a");
+    const ends = graph.hubs.filter((h) => h.onId === "c");
+    const path = shortestPath(starts, ends);
+    expect(path).toBeTruthy();
+    for (const step of path!.steps) {
+      if (step.along?.kind === "stub") {
+        expect(step.along.id.startsWith("b__")).toBe(false);
+      }
+    }
+  });
 });

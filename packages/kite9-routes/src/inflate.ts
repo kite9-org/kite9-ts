@@ -1,6 +1,7 @@
 /** Insert used routing lanes into the grid and remap placements / routes. */
 
 import {
+  Direction,
   type BoxInsets,
   type GridSize,
   type GridVertex,
@@ -87,8 +88,10 @@ function edgeCoords(sizes: readonly number[]): number[] {
 }
 
 /**
- * Inflated content-track index for a stub corridor (column/row **centre**).
- * Stubs do not insert lanes; paint uses the owner placement’s mid cell.
+ * Inflated content-track index for a stub corridor.
+ * Stubs do not insert lanes; paint uses the owner placement’s **edge cell** on
+ * {@link HubTerminal.edge} (perimeter), not the geometric mid of a multi-cell
+ * span — so routes cannot paint through a multi-cell body via the stub axis.
  */
 export function stubContentTrackIndex(
   stub: Track,
@@ -99,14 +102,30 @@ export function stubContentTrackIndex(
   if (!hub) return undefined;
   const p = inflatedLayout.placements.find((pl) => pl.id === hub.onId);
   if (!p || !isRect(p)) return undefined;
-  if (stub.axis === "v") {
-    const c0 = p.col - 1;
-    const c1 = (p.colEnd ?? p.col) - 1;
-    return Math.floor((c0 + c1) / 2);
-  }
+  const c0 = p.col - 1;
+  const c1 = (p.colEnd ?? p.col) - 1;
   const r0 = p.row - 1;
   const r1 = (p.rowEnd ?? p.row) - 1;
-  return Math.floor((r0 + r1) / 2);
+  if (stub.axis === "v") {
+    // UP/DOWN hubs: column under the hub along the top/bottom edge.
+    // LEFT/RIGHT would emit column at that side if ever paired with a V stub.
+    switch (hub.edge) {
+      case Direction.LEFT:
+        return c0;
+      case Direction.RIGHT:
+        return c1;
+      default:
+        return Math.floor((c0 + c1) / 2);
+    }
+  }
+  switch (hub.edge) {
+    case Direction.UP:
+      return r0;
+    case Direction.DOWN:
+      return r1;
+    default:
+      return Math.floor((r0 + r1) / 2);
+  }
 }
 
 /** Compaction-PNG style id for a track (`v3`, `h2s:one.u`, `v1i`). */
@@ -126,15 +145,34 @@ export function trackDebugLabel(t: Track, graph: TrackGraph): string {
   return `${t.axis}${t.after}`;
 }
 
-/** Emit index for one axis of an intersection (undefined for terminal partner). */
+/** Stub track id is `${onId}__hub__${edge}__stub`. */
+function stubOwnerId(stub: Track): string | undefined {
+  const m = /^(.+)__hub__(?:left|right|up|down)__stub$/.exec(stub.id);
+  return m?.[1];
+}
+
+/**
+ * Emit index for one axis of an intersection (undefined for terminal partner).
+ * Foreign stubs (owner ∉ connection ends) are omitted so colocated hops onto
+ * another element’s stub cannot paint through that body.
+ */
 function axisEmitIndex(
   track: Track,
   graph: TrackGraph,
   layout: LayoutData,
   remapEdge: Map<number, number>,
+  allowedStubOwners?: Set<string>,
 ): number | undefined {
   if (track.kind === "terminal") return undefined;
   if (track.kind === "stub") {
+    const owner = stubOwnerId(track);
+    if (
+      allowedStubOwners != null &&
+      owner != null &&
+      !allowedStubOwners.has(owner)
+    ) {
+      return undefined;
+    }
     return stubContentTrackIndex(track, graph, layout);
   }
   return remapEdge.get(track.after) ?? track.after;
@@ -230,15 +268,28 @@ export function inflateLayout(
     }
 
     // Emit single-axis track targets: push {xi} / {yi} when that axis changes.
-    // Stub → owner content-cell centre; terminal partner → omit; seam → remap.
+    // Stub → owner edge cell (incident ends only); terminal → omit; seam → remap.
     // Optional `track` matches compaction PNG labels (debug only).
+    const allowedStubOwners = new Set([r.start.onId, r.end.onId]);
     const vertices: GridVertex[] = [];
     let prevXi: number | undefined;
     let prevYi: number | undefined;
     for (const step of r.steps) {
       const ix = step.intersection;
-      const xi = axisEmitIndex(ix.v, graph, layout, remap.vEdge);
-      const yi = axisEmitIndex(ix.h, graph, layout, remap.hEdge);
+      const xi = axisEmitIndex(
+        ix.v,
+        graph,
+        layout,
+        remap.vEdge,
+        allowedStubOwners,
+      );
+      const yi = axisEmitIndex(
+        ix.h,
+        graph,
+        layout,
+        remap.hEdge,
+        allowedStubOwners,
+      );
       const vLabel = trackDebugLabel(ix.v, graph);
       const hLabel = trackDebugLabel(ix.h, graph);
 

@@ -14,8 +14,10 @@ import {
 } from "@kite9/model";
 import {
   buildTraversalTables,
+  canCrossAtPerimeter,
   canTraverseHorizontal,
   canTraverseVertical,
+  indexRectangulars,
   type TraversalTables,
 } from "./traversal-tables.js";
 
@@ -189,6 +191,90 @@ function collectContainerIds(diagram: Diagram): Set<string> {
   return out;
 }
 
+/**
+ * Remove content indices `[interiorFrom, interiorTo]` from a track’s segments,
+ * keeping coverage outside so perimeter intersections remain.
+ */
+function punchSegments(
+  t: Track,
+  interiorFrom: number,
+  interiorTo: number,
+): void {
+  if (interiorTo < interiorFrom) return;
+  const next: TrackSegment[] = [];
+  for (const seg of t.segments) {
+    if (seg.to < interiorFrom || seg.from > interiorTo) {
+      next.push(seg);
+      continue;
+    }
+    if (seg.from < interiorFrom) {
+      next.push({ from: seg.from, to: interiorFrom - 1 });
+    }
+    if (seg.to > interiorTo) {
+      next.push({ from: interiorTo + 1, to: seg.to });
+    }
+  }
+  t.segments = next.filter((s) => s.from <= s.to);
+}
+
+/**
+ * Seams that pass *between* cells of a multi-cell rectangular must not run
+ * through an impermeable body. Punch the interior so H×V intersections stop at
+ * the perimeter; {@link canCrossAtPerimeter} decides whether the body is open.
+ *
+ * Internal V seams (`after` in `[col, colEnd)`): punch rows `(row .. rowEnd-1]`
+ * when vertical entry is PREVENT. Internal H seams analogously for columns.
+ */
+function punchInternalSeamsForSolidBodies(
+  tracks: Track[],
+  layout: LayoutData,
+  diagram: Diagram,
+): void {
+  const byId = indexRectangulars(diagram);
+  for (const p of layout.placements) {
+    if (!isRect(p)) continue;
+    const el = byId.get(p.id);
+    if (!el) continue;
+
+    const c0 = p.col;
+    const c1 = p.colEnd ?? p.col;
+    const r0 = p.row;
+    const r1 = p.rowEnd ?? p.row;
+
+    const blockVertical =
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.UP), false) &&
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.DOWN), false);
+    const blockHorizontal =
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.LEFT), false) &&
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.RIGHT), false);
+
+    for (const t of tracks) {
+      if (t.kind !== "seam") continue;
+      // V seams between the span’s columns (after = c0 .. c1-1).
+      if (
+        t.axis === "v" &&
+        c1 > c0 &&
+        t.after >= c0 &&
+        t.after < c1 &&
+        blockVertical
+      ) {
+        // Keep top (along r0-1) and bottom (along r1) perimeter coverage.
+        punchSegments(t, r0, r1 - 1);
+      }
+      // H seams between the span’s rows (after = r0 .. r1-1).
+      if (
+        t.axis === "h" &&
+        r1 > r0 &&
+        t.after >= r0 &&
+        t.after < r1 &&
+        blockHorizontal
+      ) {
+        punchSegments(t, c0, c1 - 1);
+      }
+    }
+  }
+}
+
 /** Build seam + inner-circuit tracks and their intersections. */
 export function buildTrackGraph(
   diagram: Diagram,
@@ -228,6 +314,11 @@ export function buildTrackGraph(
       usedBy: new Set(),
     });
   }
+
+  // Multi-cell PREVENT bodies: punch seams that run between their cells so
+  // routes meet the perimeter (where permeability is checked) instead of
+  // tunneling through the interior.
+  punchInternalSeamsForSolidBodies(tracks, layout, diagram);
 
   // Inner circuits for containers: tracks halfway through padding chrome.
   // Represented as seams just inside the container's content span.

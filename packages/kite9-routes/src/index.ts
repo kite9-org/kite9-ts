@@ -33,6 +33,7 @@ export {
 export { shortestPath, markTracksUsed, type RouteStep } from "./routing/ssp.js";
 export {
   buildTraversalTables,
+  canCrossAtPerimeter,
   canTraverseHorizontal,
   canTraverseVertical,
   indexRectangulars,

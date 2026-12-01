@@ -96,7 +96,7 @@ describe("buildTraversalTables", () => {
     expect(canTraverseVertical(tables, 3, 2)).toBe(true);
   });
 
-  it("only clears the axis matching a PREVENT border", () => {
+  it("LEFT PREVENT clears horizontal for the whole multi-cell span (solid body)", () => {
     const layout: LayoutData = {
       grid: { contentCols: 2, contentRows: 2 },
       sizing: {
@@ -125,11 +125,92 @@ describe("buildTraversalTables", () => {
 
     const tables = buildTraversalTables(diagram, layout);
 
-    // LEFT PREVENT clears horizontal on left edge cells (col 1) only
+    // Solid body: LEFT PREVENT clears H across the full span
     expect(canTraverseHorizontal(tables, 1, 1)).toBe(false);
-    expect(canTraverseHorizontal(tables, 2, 1)).toBe(true);
+    expect(canTraverseHorizontal(tables, 2, 1)).toBe(false);
     expect(canTraverseVertical(tables, 1, 1)).toBe(true);
     expect(canTraverseVertical(tables, 2, 1)).toBe(true);
+  });
+
+  it("multi-cell PREVENT clears H and V for every cell in the span", () => {
+    const layout: LayoutData = {
+      grid: { contentCols: 3, contentRows: 3 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
+      placements: [{ id: "g", col: 1, row: 1, colEnd: 2, rowEnd: 2 }],
+    };
+
+    const diagram = mockDiagram([
+      mockRect("g", BorderTraversal.PREVENT),
+    ]);
+
+    const tables = buildTraversalTables(diagram, layout);
+
+    for (const col of [1, 2]) {
+      for (const row of [1, 2]) {
+        expect(canTraverseHorizontal(tables, col, row)).toBe(false);
+        expect(canTraverseVertical(tables, col, row)).toBe(false);
+      }
+    }
+    expect(canTraverseHorizontal(tables, 3, 1)).toBe(true);
+    expect(canTraverseVertical(tables, 3, 3)).toBe(true);
+  });
+});
+
+describe("internal seams through multi-cell PREVENT", () => {
+  it("punches V seams between cells so interior row coverage is gone", () => {
+    const layout: LayoutData = {
+      grid: { contentCols: 3, contentRows: 3 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
+      placements: [{ id: "g", col: 1, row: 1, colEnd: 3, rowEnd: 3 }],
+    };
+    const diagram = mockDiagram([mockRect("g", BorderTraversal.PREVENT)]);
+    const graph = buildTrackGraph(diagram, layout);
+
+    // Internal V seam after=1 (between col 1 and 2) and after=2 (between 2 and 3)
+    const v1 = graph.tracks.find(
+      (t) => t.kind === "seam" && t.axis === "v" && t.after === 1,
+    )!;
+    const v2 = graph.tracks.find(
+      (t) => t.kind === "seam" && t.axis === "v" && t.after === 2,
+    )!;
+    // Interior rows 1..2 punched; perimeter row 3 kept for bottom edge
+    const covers = (t: typeof v1, row: number) =>
+      t.segments.some((s) => row >= s.from && row <= s.to);
+    expect(covers(v1, 1)).toBe(false);
+    expect(covers(v1, 2)).toBe(false);
+    expect(covers(v1, 3)).toBe(true);
+    expect(covers(v2, 1)).toBe(false);
+    expect(covers(v2, 2)).toBe(false);
+    expect(covers(v2, 3)).toBe(true);
+
+    // Outer left seam after=0 is not internal — full coverage
+    const v0 = graph.tracks.find(
+      (t) => t.kind === "seam" && t.axis === "v" && t.after === 0,
+    )!;
+    expect(covers(v0, 1)).toBe(true);
+    expect(covers(v0, 2)).toBe(true);
   });
 });
 

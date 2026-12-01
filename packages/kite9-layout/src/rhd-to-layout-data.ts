@@ -23,7 +23,21 @@ type LeafBox = {
   maxX: number;
   minY: number;
   maxY: number;
+  /**
+   * True when a single connection-hub leaf (`-und` / `-dl*`) owned a large RHD
+   * slot — paint as 1×1 at the slot centre; keep full bounds as grid breaks.
+   * Cleared when multiple leaves union (directed hubs) or for `-bareleaf` /
+   * grid occupies.
+   */
+  shrinkToCell: boolean;
 };
+
+/** Connection hubs (not bareleaf / placeholders) may shrink to one paint cell. */
+function isShrinkableHubLeaf(leaf: LeafGroup): boolean {
+  if (!(leaf.connected instanceof ConnectedGroupLinkNode)) return false;
+  if (leaf.connected.placeholder) return false;
+  return !leaf.connected.getID().endsWith("-bareleaf");
+}
 
 function collectLeaves(g: Group, out: LeafGroup[]): void {
   if (isLeafGroup(g)) {
@@ -71,6 +85,10 @@ function emptyGrid(contradictions: LayoutData["contradictions"]): LayoutData {
  * Leaf groups for glyphs are usually temporary hubs (`ConnectedGroupLinkNode`);
  * the paint element is {@link LeafGroup.container}. Multiple leaves that share
  * a container (directed hubs) have their unit-square bounds unioned.
+ *
+ * A single undirected/directed hub leaf often owns a large binary RHD slot —
+ * that slot still contributes grid breaks, but the paint placement is the
+ * centre 1×1 cell so stretching the glyph cannot fill planarization space.
  */
 export function rhdToLayoutData(result: LayoutResult): LayoutData {
   const contradictions = { ...result.contradictions.getContradictions() };
@@ -116,10 +134,16 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
       existing.maxX = Math.max(existing.maxX, pri.getMaxX());
       existing.minY = Math.min(existing.minY, pri.getMinY());
       existing.maxY = Math.max(existing.maxY, pri.getMaxY());
+      // Directed multi-hub union — keep full span.
+      existing.shrinkToCell = false;
       continue;
     }
 
-    byId.set(id, { id, ...bounds });
+    byId.set(id, {
+      id,
+      ...bounds,
+      shrinkToCell: isShrinkableHubLeaf(leaf),
+    });
   }
 
   const boxes = [...byId.values()];
@@ -127,6 +151,7 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
     return emptyGrid(contradictions);
   }
 
+  // Full leaf (and placeholder) bounds drive breaks — including shrink slots.
   const edges = [...boxes, ...seams];
   const xBreaks = uniqueSorted(edges.flatMap((b) => [b.minX, b.maxX]));
   const yBreaks = uniqueSorted(edges.flatMap((b) => [b.minY, b.maxY]));
@@ -140,6 +165,15 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
     const colEnd = edgeIndex(xBreaks, box.maxX) - 1;
     const row = edgeIndex(yBreaks, box.minY);
     const rowEnd = edgeIndex(yBreaks, box.maxY) - 1;
+
+    if (box.shrinkToCell && (colEnd > col || rowEnd > row)) {
+      placements.push({
+        id: box.id,
+        col: Math.floor((col + colEnd) / 2),
+        row: Math.floor((row + rowEnd) / 2),
+      });
+      continue;
+    }
 
     placements.push({
       id: box.id,

@@ -1,13 +1,13 @@
 {
   "grid": {
     "contentCols": 3,
-    "contentRows": 4
+    "contentRows": 5
   },
   "placements": [
     {
       "id": "one",
       "col": 3,
-      "row": 4
+      "row": 5
     },
     {
       "id": "two",
@@ -149,6 +149,7 @@
         61,
         40,
         61,
+        40,
         61
       ],
       "colSizes": [
@@ -160,6 +161,7 @@
         61,
         40,
         61,
+        40,
         61
       ],
       "minCol": 40,
@@ -222,28 +224,28 @@
   },
   "routes": {
     "l1": {
-      "startId": "meets__hub__left",
-      "endId": "one__hub__left",
+      "startId": "meets__hub__down",
+      "endId": "one__hub__up",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:meets.l"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
+          "xi": 2,
+          "track": "v1s:meets.d"
         },
         {
           "yi": 1,
           "track": "h1"
         },
         {
-          "yi": 2,
-          "track": "h1s:three.l"
+          "xi": 1,
+          "track": "v1"
         },
         {
           "yi": 3,
           "track": "h2"
+        },
+        {
+          "xi": 2,
+          "track": "v1s:one.u"
         }
       ]
     },
