@@ -27,12 +27,12 @@
         text-transform: uppercase;
         color: #64748b;
       }
-      .panel.source {
+      .panel.leaves {
         display: flex;
         flex-direction: column;
         min-height: 0;
       }
-      .panel.source h2 { color: #0f766e; flex: 0 0 auto; }
+      .panel.leaves h2 { color: #0f766e; flex: 0 0 auto; }
       .mount {
         display: inline-block;
         background: #fff;
@@ -40,21 +40,69 @@
         max-width: 100%;
       }
       .mount img { display: block; max-width: 100%; height: auto; }
-      pre.source-pre {
+      .leaves-scroll {
         margin: 0;
-        padding: 1rem 1.1rem;
         overflow: auto;
         flex: 1 1 auto;
         min-height: 0;
-        background: #0f172a;
-        color: #e2e8f0;
+        background: #fff;
         border-radius: 8px;
-        font-size: 0.85rem;
-        line-height: 1.45;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+      }
+      table.leaves-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      table.leaves-table th,
+      table.leaves-table td {
+        padding: 0.4rem 0.65rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+        white-space: nowrap;
+      }
+      table.leaves-table th {
+        position: sticky;
+        top: 0;
+        background: #f1f5f9;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      table.leaves-table td.num { text-align: right; }
+      table.leaves-table tbody tr:hover { background: #f8fafc; }
+      /* Pastel row tints for connected overlap clusters */
+      table.leaves-table tbody tr.overlap-0 { background: #fecdd3; }
+      table.leaves-table tbody tr.overlap-0:hover { background: #fda4af; }
+      table.leaves-table tbody tr.overlap-1 { background: #fde68a; }
+      table.leaves-table tbody tr.overlap-1:hover { background: #fcd34d; }
+      table.leaves-table tbody tr.overlap-2 { background: #bbf7d0; }
+      table.leaves-table tbody tr.overlap-2:hover { background: #86efac; }
+      table.leaves-table tbody tr.overlap-3 { background: #a5f3fc; }
+      table.leaves-table tbody tr.overlap-3:hover { background: #67e8f9; }
+      table.leaves-table tbody tr.overlap-4 { background: #ddd6fe; }
+      table.leaves-table tbody tr.overlap-4:hover { background: #c4b5fd; }
+      table.leaves-table tbody tr.overlap-5 { background: #fbcfe8; }
+      table.leaves-table tbody tr.overlap-5:hover { background: #f9a8d4; }
+      table.leaves-table tbody tr.overlap-6 { background: #fed7aa; }
+      table.leaves-table tbody tr.overlap-6:hover { background: #fdba74; }
+      table.leaves-table tbody tr.overlap-7 { background: #d9f99d; }
+      table.leaves-table tbody tr.overlap-7:hover { background: #bef264; }
+      table.leaves-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
+      table.leaves-table td.muted { color: #64748b; }
+      p.leaves-summary {
+        margin: 0 0 0.5rem;
+        font-size: 0.8rem;
+        color: #64748b;
       }
       @media (max-width: 900px) {
         .workspace { grid-template-columns: 1fr; min-height: 0; }
-        pre.source-pre { min-height: 40vh; }
+        .leaves-scroll { min-height: 40vh; }
       }
     </style>
   </head>
@@ -63,9 +111,10 @@
       <a class="back" href="/results/?kind=__KIND__">← all results</a>
       <a class="back" href="__VIEW_URL__">← diagram</a>
       <a class="back" href="__SOURCE_URL__">source only</a>
+      <a class="back" href="__POSITIONS_JSON_URL__">positions.json</a>
     </div>
     <h1>__NAME__</h1>
-    <p class="meta">RHD positions beside the original light-DOM input</p>
+    <p class="meta">RHD unit-square leaf positions (same data as the PNG)</p>
     <div class="workspace">
       <section class="panel">
         <h2>Positions</h2>
@@ -73,9 +122,12 @@
           <img src="__POSITIONS_URL__" alt="__NAME__ positions" />
         </div>
       </section>
-      <section class="panel source">
-        <h2>Source</h2>
-        <pre class="source-pre">__PRETTY__</pre>
+      <section class="panel leaves">
+        <h2>Leaves</h2>
+        <p class="leaves-summary">__LEAVES_SUMMARY__</p>
+        <div class="leaves-scroll">
+          __LEAVES_TABLE__
+        </div>
       </section>
     </div>
   </body>

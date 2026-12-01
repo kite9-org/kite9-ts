@@ -155,7 +155,7 @@ type ResultRow = {
   viewUrl: string;
   previewUrl?: string;
   positionsUrl?: string;
-  /** HTML viewer: positions PNG beside light-DOM source. */
+  /** HTML viewer: positions PNG beside RHD leaves table. */
   positionsViewUrl?: string;
   compactionUrl?: string;
   logUrl?: string;
@@ -601,15 +601,25 @@ export function kite9ResultsPlugin(): Plugin {
           }
           const dir = resultDir(kind, suite, name);
           const positionsPath = path.join(dir, `${name}-positions.png`);
-          const inputPath = path.join(dir, `${name}-input.html`);
+          const positionsJsonPath = path.join(dir, `${name}-positions.json`);
           if (!existsSync(positionsPath)) {
             res.statusCode = 404;
             res.end("Positions PNG missing");
             return;
           }
-          if (!existsSync(inputPath)) {
+          if (!existsSync(positionsJsonPath)) {
             res.statusCode = 404;
-            res.end("Input HTML missing");
+            res.end(
+              "Positions JSON missing — re-run the functional test to generate it",
+            );
+            return;
+          }
+          let positions: unknown;
+          try {
+            positions = JSON.parse(readFileSync(positionsJsonPath, "utf8"));
+          } catch {
+            res.statusCode = 500;
+            res.end("Invalid positions JSON");
             return;
           }
           res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -618,7 +628,23 @@ export function kite9ResultsPlugin(): Plugin {
               kind,
               suite,
               name,
-              fragment: readFileSync(inputPath, "utf8"),
+              positions: positions as {
+                unit?: string;
+                leaves?: Array<{
+                  label: string;
+                  groupNumber: number;
+                  connectedId: string | null;
+                  containerId: string | null;
+                  minX: number;
+                  minY: number;
+                  maxX: number;
+                  maxY: number;
+                  width: number;
+                  height: number;
+                  centerX: number;
+                  centerY: number;
+                }>;
+              },
             }),
           );
           return;

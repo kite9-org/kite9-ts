@@ -26,7 +26,10 @@ import {
 import { DomElementSizer } from "@kite9/size";
 import { isHorizontalDirection } from "@kite9/model";
 import { hubAnchorPoint } from "@kite9/ui";
-import { drawPositionsPng } from "./helpers/draw-positions.ts";
+import {
+  collectPositions,
+  drawPositionsPng,
+} from "./helpers/draw-positions.ts";
 
 declare global {
   interface Window {
@@ -69,6 +72,7 @@ window.__runFunctionalLayout = (
   Kite9LogFactory.factory = (logFor) =>
     new RecordingKite9Log(logFor, (line) => logLines.push(line));
   const rhd = layoutRhd(diagram);
+  const positions = collectPositions(rhd.grouping, rhd.routable);
   const positionsPngBase64 = drawPositionsPng(rhd.grouping, rhd.routable);
   const placed = sizeLayout(diagram, rhdToLayoutData(rhd), sizer);
   const { layout, graph, remap } = routeConnectionsWithGraph(diagram, placed);
@@ -281,6 +285,7 @@ window.__runFunctionalLayout = (
 
   const run: FunctionalLayoutRun = {
     layout,
+    positions,
     positionsPngBase64,
     compactionPngBase64,
     logText: logLines.join("\n"),

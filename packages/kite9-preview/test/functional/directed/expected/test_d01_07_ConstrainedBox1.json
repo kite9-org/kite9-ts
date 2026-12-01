@@ -436,16 +436,8 @@
           "track": "v3"
         },
         {
-          "xi": 4,
-          "track": "v2s:BR.u"
-        },
-        {
           "xi": 3,
           "track": "v2"
-        },
-        {
-          "xi": 2,
-          "track": "v1s:bottom.u"
         },
         {
           "xi": 1,
@@ -508,10 +500,6 @@
           "track": "h2"
         },
         {
-          "yi": 2,
-          "track": "h1s:right.l"
-        },
-        {
           "yi": 1,
           "track": "h1"
         }
@@ -558,10 +546,6 @@
           "track": "v4"
         },
         {
-          "xi": 6,
-          "track": "v3s:top.d"
-        },
-        {
           "xi": 5,
           "track": "v3"
         },
@@ -572,10 +556,6 @@
         {
           "yi": 3,
           "track": "h2"
-        },
-        {
-          "yi": 4,
-          "track": "h2s:left.r"
         },
         {
           "yi": 5,

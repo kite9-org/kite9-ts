@@ -137,7 +137,11 @@
       "type": "percentage"
     }
   ],
-  "contradictions": {},
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    }
+  },
   "sizing": {
     "grid": {
       "contentColSizes": [

@@ -194,6 +194,13 @@ function registerLayoutTest(
         layoutData,
       );
 
+      if (run.positions) {
+        writeFileSync(
+          path.join(dir, `${name}-positions.json`),
+          `${JSON.stringify(run.positions, null, 2)}\n`,
+          "utf8",
+        );
+      }
       if (run.positionsPngBase64) {
         writeFileSync(
           path.join(dir, `${name}-positions.png`),

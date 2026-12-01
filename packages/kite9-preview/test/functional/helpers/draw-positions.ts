@@ -1,5 +1,5 @@
 /**
- * Browser-side RHD positions PNG (Java TestingEngine.drawPositions).
+ * Browser-side RHD positions PNG / JSON (Java TestingEngine.drawPositions).
  */
 
 import {
@@ -8,8 +8,34 @@ import {
   PositionRoutingInfo,
   type Group,
   type GroupResult,
+  type LeafGroup,
   type PositionRoutableHandler2D,
 } from "@kite9/layout";
+
+/** One leaf’s unit-square placement — same data as the positions PNG. */
+export type PositionLeaf = {
+  /** Label drawn on the PNG (`g3(A-und)`). */
+  label: string;
+  groupNumber: number;
+  /** Temporary hub id when present (`A-und`). */
+  connectedId: string | null;
+  /** Paint element id (`A`). */
+  containerId: string | null;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+};
+
+export type PositionsData = {
+  /** Unit square is [0,1]×[0,1]; PNG uses scale 1000. */
+  unit: "square";
+  leaves: PositionLeaf[];
+};
 
 function canvasToPngBase64(canvas: HTMLCanvasElement): string {
   const dataUrl = canvas.toDataURL("image/png");
@@ -34,6 +60,68 @@ function roundRect(
   ctx.closePath();
 }
 
+function leafLabel(group: LeafGroup): string {
+  let id = `g${group.groupNumber}`;
+  const connected = group.connected;
+  if (connected != null) {
+    id += `(${connected.getID()})`;
+  }
+  return id;
+}
+
+function leafFromPri(
+  group: LeafGroup,
+  pri: PositionRoutingInfo,
+): PositionLeaf {
+  const connected = group.connected;
+  const container = group.container;
+  return {
+    label: leafLabel(group),
+    groupNumber: group.groupNumber,
+    connectedId: connected != null ? connected.getID() : null,
+    containerId: container != null ? container.getID() : null,
+    minX: pri.getMinX(),
+    minY: pri.getMinY(),
+    maxX: pri.getMaxX(),
+    maxY: pri.getMaxY(),
+    width: pri.getWidth(),
+    height: pri.getHeight(),
+    centerX: pri.centerX(),
+    centerY: pri.centerY(),
+  };
+}
+
+function walkLeaves(
+  group: Group,
+  rr: PositionRoutableHandler2D,
+  out: PositionLeaf[],
+  done: Set<Group>,
+): void {
+  if (isLeafGroup(group)) {
+    if (done.has(group)) return;
+    const pri = rr.getPlacedPosition(group);
+    if (pri instanceof PositionRoutingInfo) {
+      out.push(leafFromPri(group, pri));
+    }
+    done.add(group);
+  } else if (isCompoundGroup(group)) {
+    walkLeaves(group.a, rr, out, done);
+    walkLeaves(group.b, rr, out, done);
+  }
+}
+
+/** Collect unit-square leaf placements (same walk as the positions PNG). */
+export function collectPositions(
+  gr: GroupResult,
+  rr: PositionRoutableHandler2D,
+): PositionsData {
+  const leaves: PositionLeaf[] = [];
+  const top = gr.groups()[Symbol.iterator]().next().value as Group | undefined;
+  if (top) walkLeaves(top, rr, leaves, new Set());
+  leaves.sort((a, b) => a.groupNumber - b.groupNumber);
+  return { unit: "square", leaves };
+}
+
 function drawGroup(
   group: Group,
   rr: PositionRoutableHandler2D,
@@ -56,11 +144,7 @@ function drawGroup(
       roundRect(ctx, x, y, w, h, 3);
       ctx.stroke();
 
-      let id = `g${group.groupNumber}`;
-      const connected = group.connected;
-      if (connected != null) {
-        id += `(${connected.getID()})`;
-      }
+      const id = leafLabel(group);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.font = "12px sans-serif";
       ctx.fillText(id, pri.centerX() * size, pri.centerY() * size);
