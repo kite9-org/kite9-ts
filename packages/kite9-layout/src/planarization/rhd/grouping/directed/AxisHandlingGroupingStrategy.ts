@@ -1,4 +1,10 @@
-import { Layout, reverseDirection, type DiagramElement, type Rectangular } from "@kite9/model";
+import {
+  Direction,
+  Layout,
+  reverseDirection,
+  type DiagramElement,
+  type Rectangular,
+} from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
 import { isConnectedRectangular } from "../../../../common/elements/TypeGuards.js";
 import { LogicException } from "../../../../logging/LogicException.js";
@@ -61,7 +67,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     mo: MergeOption,
   ): CompoundGroup {
     const out = this.createCompoundGroup(mo.mk.a, mo.mk.b, false, mo);
-    this.identifyGroupDirection(out, ms);
+    this.identifyGroupDirection(out, ms, mo);
 
     this.log.send(
       this.log.go()
@@ -152,16 +158,23 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     );
   }
 
-  identifyGroupDirection(out: CompoundGroup, ms: BasicMergeState): void {
+  /**
+   * Set layout at ON_CREATION when evidence exists; leave null for undirected
+   * UNKNOWN merges (four-way placement). Directed links keep polarity (L/R/U/D)
+   * with aligned=true; buddy stamps H/V with aligned=false; MergePlane / container
+   * may stamp H/V with aligned=true when polarity is still open.
+   */
+  identifyGroupDirection(out: CompoundGroup, ms: BasicMergeState, mo?: MergeOption): void {
     const c = this.getCommonContainer(out, ms);
-    const layoutDirection = this.getAxisLayoutForContainer(c);
+    const containerAxis = this.getAxisLayoutForContainer(c);
     const lda = out.internalLinkA;
     const ldb = out.internalLinkB;
     this.checkForInternalContradictions(out, out.internalLinkA, out.internalLinkB, ms);
 
-    // Directed internal link(s) → concrete layout + aligned (can create layers).
+    // Directed internal link(s) → fixed polarity + aligned (prescribed layers).
+    let fromLink: Layout | null = null;
     if (lda != null && ldb != null) {
-      const layout = GroupPhase.getLayoutForDirection(
+      fromLink = GroupPhase.getLayoutForDirection(
         ms.contradictionHandler.checkContradiction(
           lda.direction,
           lda.isOrderingLink,
@@ -171,42 +184,32 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
           ldb.isOrderingLink,
           ldb.linkRank,
           ldb.connections,
-          layoutDirection,
+          containerAxis,
         ),
       );
-      if (layout != null) {
-        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
-      }
     } else if (lda != null) {
-      const layout = GroupPhase.getLayoutForDirection(lda.direction);
-      if (layout != null) {
-        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
-      }
+      fromLink = GroupPhase.getLayoutForDirection(lda.direction);
     } else if (ldb != null) {
-      const layout = GroupPhase.getLayoutForDirection(ldb.direction);
-      if (layout != null) {
-        out.setLayout(layout, LayoutSetPoint.ON_CREATION, true);
+      fromLink = GroupPhase.getLayoutForDirection(ldb.direction);
+    }
+    if (fromLink != null) {
+      out.setLayout(fromLink, LayoutSetPoint.ON_CREATION, true);
+    }
+
+    // Buddy merge: hub side is perpendicular to A↔B layout (see generators README).
+    if (out.layout == null && mo?.alignedDirection != null) {
+      const buddyAxis = axisLayoutFromAlignedSide(mo.alignedDirection);
+      if (buddyAxis != null) {
+        out.setLayout(buddyAxis, LayoutSetPoint.ON_CREATION, false);
       }
     }
 
-    // Container axis may establish or constrain layout (also aligned).
+    // Container axis only if still unset (do not overwrite directed polarity).
     const layoutNeeded = c != null;
     if (!layoutNeeded && out.layout == null) {
       DirectedGroupAxis.getType(out).isLayoutRequired = false;
-    } else if (out.layout == null) {
-      if (layoutDirection != null) {
-        out.setLayout(layoutDirection, LayoutSetPoint.ON_CREATION, true);
-      }
-    } else if (out.layout === Layout.UP || out.layout === Layout.DOWN) {
-      if (layoutDirection === Layout.HORIZONTAL) {
-        out.setLayout(Layout.HORIZONTAL, LayoutSetPoint.ON_CREATION, true);
-      }
-    } else if (out.layout === Layout.LEFT || out.layout === Layout.RIGHT) {
-      if (layoutDirection === Layout.VERTICAL) {
-        out.setLayout(Layout.VERTICAL, LayoutSetPoint.ON_CREATION, true);
-      }
-    } else if (out.layout !== layoutDirection) {
-      throw new LogicException("Layout contradiction");
+    } else if (out.layout == null && containerAxis != null) {
+      out.setLayout(containerAxis, LayoutSetPoint.ON_CREATION, true);
     }
   }
 
@@ -216,16 +219,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
 
     // sanitize to a single axis
     if (layoutDirection != null) {
-      switch (layoutDirection) {
-        case Layout.LEFT:
-        case Layout.RIGHT:
-          layoutDirection = Layout.HORIZONTAL;
-          break;
-        case Layout.UP:
-        case Layout.DOWN:
-          layoutDirection = Layout.VERTICAL;
-          break;
-      }
+      layoutDirection = toAxisLayout(layoutDirection);
     }
     return layoutDirection;
   }
@@ -421,5 +415,38 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       (fax === MergePlane.X_FIRST_MERGE && sax === MergePlane.Y_FIRST_MERGE) ||
       (fax === MergePlane.Y_FIRST_MERGE && sax === MergePlane.X_FIRST_MERGE)
     );
+  }
+}
+
+/** Reduce directed polarity to an axis so placement can choose L/R or U/D. */
+function toAxisLayout(layout: Layout): Layout {
+  switch (layout) {
+    case Layout.LEFT:
+    case Layout.RIGHT:
+    case Layout.HORIZONTAL:
+      return Layout.HORIZONTAL;
+    case Layout.UP:
+    case Layout.DOWN:
+    case Layout.VERTICAL:
+      return Layout.VERTICAL;
+    default:
+      return layout;
+  }
+}
+
+/**
+ * Buddy hub side is perpendicular to A↔B layout:
+ * L/R alignedSide → vertical buddy; U/D → horizontal buddy.
+ */
+function axisLayoutFromAlignedSide(side: Direction): Layout | null {
+  switch (side) {
+    case Direction.LEFT:
+    case Direction.RIGHT:
+      return Layout.VERTICAL;
+    case Direction.UP:
+    case Direction.DOWN:
+      return Layout.HORIZONTAL;
+    default:
+      return null;
   }
 }

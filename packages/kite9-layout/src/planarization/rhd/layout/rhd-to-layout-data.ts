@@ -21,9 +21,7 @@ import {
 } from "../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
 import { ConnectedGroupLinkNode } from "../grouping/ConnectedGroupLinkNode.js";
-import type { LayerPlacementResult } from "../layout/LayerPlacementContext.js";
-import { bucketsToLeafLayers } from "../layout/LayerPlacementContext.js";
-import { collectAllLeaves } from "./collect-link-layers.js";
+import { bucketsToLeafLayers } from "./LayerPlacementContext.js";
 
 type LeafBox = {
   id: string;
@@ -31,6 +29,25 @@ type LeafBox = {
   rows: number[];
   shrinkToCell: boolean;
 };
+
+function collectAllLeaves(top: Group): LeafGroup[] {
+  const leafGroups: LeafGroup[] = [];
+  const walk = (group: Group, done: Set<Group>): void => {
+    if (isLeafGroup(group)) {
+      if (done.has(group)) return;
+      done.add(group);
+      leafGroups.push(group);
+      return;
+    }
+    if (isCompoundGroup(group)) {
+      walk(group.a, done);
+      walk(group.b, done);
+    }
+  };
+  walk(top, new Set());
+  leafGroups.sort((a, b) => a.groupNumber - b.groupNumber);
+  return leafGroups;
+}
 
 function leafLabel(group: LeafGroup): string {
   let id = `g${group.groupNumber}`;
@@ -72,41 +89,6 @@ function toPlacementLayers(layers: LeafGroup[][]): PlacementLayer[] {
       .sort((a, b) => a.groupNumber - b.groupNumber)
       .map(leafLabel),
   }));
-}
-
-function appendLayoutResultLog(
-  g: Group,
-  spc: number,
-  placement: LayerPlacementResult,
-  lines: string[],
-): void {
-  const indent = " ".repeat(spc);
-  if (isCompoundGroup(g)) {
-    const aligned = g.aligned ? "aligned" : "       ";
-    const lr = g.axis.isLayoutRequired ? "LR " : " ";
-    const setPoint = g.getLayoutSetPoint() ?? "null";
-    lines.push(
-      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${lr}${g.a.groupNumber} ${g.b.groupNumber}`,
-    );
-    appendLayoutResultLog(g.a, spc + 1, placement, lines);
-    appendLayoutResultLog(g.b, spc + 1, placement, lines);
-    return;
-  }
-  const pos = placement.position.get(g.groupNumber);
-  const cell = pos != null ? `${pos.x},${pos.y}` : "?";
-  lines.push(
-    `${indent}${g.groupNumber} ${g.toString()} @${cell} l=${g.linkManager.linkCount}`,
-  );
-}
-
-function formatLayoutResultLog(
-  top: Group | undefined,
-  placement: LayerPlacementResult,
-): string {
-  if (!top) return "";
-  const lines: string[] = [];
-  appendLayoutResultLog(top, 1, placement, lines);
-  return lines.join("\n");
 }
 
 function childLabel(g: Group): string {
@@ -229,7 +211,8 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
     orderedVerticalLayers: toPlacementLayers(orderedV),
     unorderedHorizontalLayers: toPlacementLayers(unorderedH),
     unorderedVerticalLayers: toPlacementLayers(unorderedV),
-    layoutResultLog: formatLayoutResultLog(top, placed),
+    layoutBeforeLog: result.layoutBeforeLog,
+    layoutResultLog: result.layoutResultLog,
     leftRightLayouts: collectDirectionLayouts(top, [Layout.LEFT, Layout.RIGHT]),
     upDownLayouts: collectDirectionLayouts(top, [Layout.UP, Layout.DOWN]),
     layerDecisions: placed.decisions,

@@ -3,7 +3,7 @@
  * Connection routes are added later by `@kite9/routes`.
  */
 
-import { Direction, type Diagram, type LayoutData } from "@kite9/model";
+import type { Diagram, LayoutData } from "@kite9/model";
 import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
 import { Kite9LogFactory, kite9Log, type Kite9Log } from "./logging/Kite9Log.js";
@@ -15,9 +15,7 @@ import {
   GeneratorBasedGroupingStrategyImpl,
   MostNetworkedFirstLayoutQueue,
   Util,
-  isCompoundGroup,
   type ContradictionHandler,
-  type Group,
   type GroupResult,
 } from "./planarization/index.js";
 import {
@@ -25,17 +23,23 @@ import {
   type LayerPlacementResult,
 } from "./planarization/rhd/layout/LayerPlacementContext.js";
 import {
-  collectAllLeaves,
-  collectLinkConnectedLeafGroups,
-} from "./planarization/rhd/placement/collect-link-layers.js";
-import { rhdToLayoutData } from "./planarization/rhd/placement/rhd-to-layout-data.js";
+  applyConsumedConstraints,
+  createLayers,
+  type CreateLayersResult,
+} from "./planarization/rhd/layout/collect-link-layers.js";
+import { formatGroupTree } from "./planarization/rhd/layout/format-group-tree.js";
+import { rhdToLayoutData } from "./planarization/rhd/layout/rhd-to-layout-data.js";
 
 export type LayoutResult = {
   grouping: GroupResult;
   placement: LayerPlacementResult;
   contradictions: ContradictionHandler;
-  unorderedH: ReturnType<typeof collectLinkConnectedLeafGroups>;
-  unorderedV: ReturnType<typeof collectLinkConnectedLeafGroups>;
+  unorderedH: CreateLayersResult["unorderedH"];
+  unorderedV: CreateLayersResult["unorderedV"];
+  /** NGA tree after grouping, before polarity placement. */
+  layoutBeforeLog: string;
+  /** NGA tree after polarity placement / densify. */
+  layoutResultLog: string;
 };
 
 function ensureLogFactory(): void {
@@ -71,56 +75,39 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
   }
   const top = groups[0]!;
 
-  const leafGroups = collectAllLeaves(top);
-  const unorderedH = collectLinkConnectedLeafGroups(leafGroups, [
-    Direction.UP,
-    Direction.DOWN,
-  ]);
-  const unorderedV = collectLinkConnectedLeafGroups(leafGroups, [
-    Direction.LEFT,
-    Direction.RIGHT,
-  ]);
+  const { unorderedH, unorderedV, consumed } = createLayers(top);
+  const ngaLog = kite9Log({ prefix: "NGA ", isLoggingEnabled: true });
+  const layoutBeforeLog = formatGroupTree(top);
+  emitGroupTreeLog(ngaLog, "before placement", layoutBeforeLog);
+
   const ctx = new LayerPlacementContext(unorderedH, unorderedV);
-  const placementStrategy = new DirectionLayoutStrategy(ctx);
+  applyConsumedConstraints(ctx, consumed);
+  const placementStrategy = new DirectionLayoutStrategy(ctx, consumed);
   placementStrategy.layout(
     grouping,
     new MostNetworkedFirstLayoutQueue(top.groupNumber),
   );
   const placement = ctx.densify(top);
-  outputGroupInfo(
-    top,
-    1,
-    placement,
-    kite9Log({ prefix: "NGA ", isLoggingEnabled: true }),
-  );
+  const layoutResultLog = formatGroupTree(top, placement.position);
+  emitGroupTreeLog(ngaLog, "after placement", layoutResultLog);
 
-  return { grouping, placement, contradictions: ch, unorderedH, unorderedV };
+  return {
+    grouping,
+    placement,
+    contradictions: ch,
+    unorderedH,
+    unorderedV,
+    layoutBeforeLog,
+    layoutResultLog,
+  };
 }
 
-/** Indented compound-group tree, written after placement. */
-function outputGroupInfo(
-  g: Group,
-  spc: number,
-  placement: LayerPlacementResult,
-  log: Kite9Log,
-): void {
-  const indent = " ".repeat(spc);
-  if (isCompoundGroup(g)) {
-    const aligned = g.aligned ? "aligned" : "       ";
-    const lr = g.axis.isLayoutRequired ? "LR " : " ";
-    const setPoint = g.getLayoutSetPoint() ?? "null";
-    log.send(
-      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${lr}${g.a.groupNumber} ${g.b.groupNumber}`,
-    );
-    outputGroupInfo(g.a, spc + 1, placement, log);
-    outputGroupInfo(g.b, spc + 1, placement, log);
-    return;
+function emitGroupTreeLog(log: Kite9Log, label: string, tree: string): void {
+  log.send(`--- ${label} ---`);
+  if (!tree) return;
+  for (const line of tree.split("\n")) {
+    log.send(line);
   }
-  const pos = placement.position.get(g.groupNumber);
-  const cell = pos != null ? `${pos.x},${pos.y}` : "?";
-  log.send(
-    `${indent}${g.groupNumber} ${g.toString()} @${cell} l=${g.linkManager.linkCount}`,
-  );
 }
 
 /**

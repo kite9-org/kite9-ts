@@ -162,10 +162,21 @@
       }
       table.layers-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
       table.layers-table td.muted { color: #64748b; }
+      table.layers-table td.multi-layer {
+        background: #fecaca;
+      }
+      table.layers-table td.assumption-violated {
+        background: #fecaca;
+      }
       table.layers-table td.noop {
         text-decoration: line-through;
         color: #94a3b8;
         font-weight: 500;
+      }
+      table.layers-table td.eval {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        white-space: normal;
       }
       table.layers-table tbody tr:hover { background: #f8fafc; }
       .layout-log {
@@ -260,22 +271,6 @@
         </div>
       </section>
     </div>
-    <div class="layers">
-      <section class="panel">
-        <h2>LEFT / RIGHT layouts</h2>
-        <p class="leaves-summary">__LEFT_RIGHT_SUMMARY__</p>
-        <div class="layers-scroll">
-          __LEFT_RIGHT_TABLE__
-        </div>
-      </section>
-      <section class="panel">
-        <h2>UP / DOWN layouts</h2>
-        <p class="leaves-summary">__UP_DOWN_SUMMARY__</p>
-        <div class="layers-scroll">
-          __UP_DOWN_TABLE__
-        </div>
-      </section>
-    </div>
     <div class="layout-log">
       <section class="panel">
         <h2>Layer decisions (queue order)</h2>
@@ -287,11 +282,19 @@
     </div>
     <div class="layout-log">
       <section class="panel">
-        <h2>Layout result (NGA)</h2>
+        <h2>Layout before placement (NGA)</h2>
+        <p class="leaves-summary">__LAYOUT_BEFORE_SUMMARY__</p>
+        <pre class="layout-result-log">__LAYOUT_BEFORE_LOG__</pre>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layout after placement (NGA)</h2>
         <p class="leaves-summary">__LAYOUT_LOG_SUMMARY__</p>
         <pre class="layout-result-log">__LAYOUT_RESULT_LOG__</pre>
       </section>
     </div>
+    
     <script type="module" src="__POSITIONS_CLIENT__"></script>
   </body>
 </html>

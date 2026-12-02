@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
-  PlacementCompoundLayout,
   PlacementDebug,
   PlacementLayer,
   PlacementLayerDecision,
@@ -212,18 +211,35 @@ function renderPositionsLayersTable(
 
 function formatDecisionOptions(
   options: PlacementLayerDecision["options"] | undefined,
-  kind: "exit" | "internal",
 ): string {
   if (options == null || options.length === 0) return "—";
   return options
-    .map((o) => {
-      const part =
-        kind === "exit"
-          ? (o.exitScore ?? o.score)
-          : (o.internalScore ?? 0);
-      return `${o.layout} (${part})`;
-    })
+    .map((o) =>
+      o.skipped
+        ? `${o.layout} (skip)`
+        : `${o.layout} (${o.exitScore ?? o.score})`,
+    )
     .join(", ");
+}
+
+/** Side labels use `HL0: …; HL1: …` — one colon per layer. */
+function labelHasMultipleLayers(label: string | undefined): boolean {
+  if (label == null || label.length === 0) return false;
+  let n = 0;
+  for (let i = 0; i < label.length; i++) {
+    if (label.charCodeAt(i) === 58 /* : */) n++;
+    if (n > 1) return true;
+  }
+  return false;
+}
+
+function formatEvaluation(r: PlacementLayerDecision): string {
+  const opts = formatDecisionOptions(r.options);
+  if (r.layoutSkipped) return `${opts} · no overlap`;
+  if (r.rankStart != null && r.rankEnd != null) {
+    return `${opts} · [${r.rankStart}..${r.rankEnd})`;
+  }
+  return opts;
 }
 
 function renderLayerDecisionsTable(
@@ -231,86 +247,44 @@ function renderLayerDecisionsTable(
 ): { summary: string; table: string } {
   const list = rows ?? [];
   const body = list
-    .map(
-      (r) => `<tr>
+    .map((r) => {
+      const skipped = !!r.layoutSkipped;
+      return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="num">${escapeHtml(String(r.groupNumber))}</td>
-          <td class="num">${r.networkSize == null ? "—" : escapeHtml(String(r.networkSize))}</td>
-          <td class="num">${escapeHtml(String(r.groupSize))}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
-          <td class="id">${escapeHtml(r.axis)}</td>
-          <td class="id${r.leafOverlap === 0 ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
-          <td class="muted">${escapeHtml(formatDecisionOptions(r.options, "exit"))}</td>
-          <td class="muted">${escapeHtml(formatDecisionOptions(r.options, "internal"))}</td>
+          <td class="id${r.leafOverlap === 0 || skipped ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
+          <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
           <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
-          <td class="labels">${escapeHtml(r.aLabel)}</td>
-          <td class="labels">${escapeHtml(r.bLabel)}</td>
-        </tr>`,
-    )
+          <td class="labels${labelHasMultipleLayers(r.aHLabel) ? " multi-layer" : ""}">${escapeHtml(r.aHLabel ?? "")}</td>
+          <td class="labels${labelHasMultipleLayers(r.bHLabel) ? " multi-layer" : ""}">${escapeHtml(r.bHLabel ?? "")}</td>
+          <td class="labels${labelHasMultipleLayers(r.aVLabel) ? " multi-layer" : ""}">${escapeHtml(r.aVLabel ?? "")}</td>
+          <td class="labels${labelHasMultipleLayers(r.bVLabel) ? " multi-layer" : ""}">${escapeHtml(r.bVLabel ?? "")}</td>
+        </tr>`;
+    })
     .join("\n");
   const table = `<table class="layers-table">
       <thead>
         <tr>
           <th>#</th>
           <th>Group</th>
-          <th>Network</th>
-          <th>Size</th>
           <th>Leaf overlap</th>
-          <th>Axis</th>
           <th>Chosen</th>
-          <th>External</th>
-          <th>Internal</th>
+          <th>Evaluation</th>
           <th>Set point</th>
-          <th>A</th>
-          <th>B</th>
+          <th>A(h)</th>
+          <th>B(h)</th>
+          <th>A(v)</th>
+          <th>B(v)</th>
         </tr>
       </thead>
       <tbody>
+        ${body || `<tr><td colspan="10" class="muted">No layer decisions</td></tr>`}
         ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {
     summary: `${list.length} decision${list.length === 1 ? "" : "s"} (prescribed then queue)`,
-    table,
-  };
-}
-
-function renderPlaneLayoutsTable(
-  rows: PlacementCompoundLayout[] | undefined,
-  planeLabel: string,
-): { summary: string; table: string } {
-  const list = rows ?? [];
-  const body = list
-    .map(
-      (r) => `<tr>
-          <td class="num">${escapeHtml(String(r.groupNumber))}</td>
-          <td class="id">${escapeHtml(r.layout ?? "null")}</td>
-          <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
-          <td class="muted">${r.layoutRequired ? "LR" : "—"}</td>
-          <td class="muted">${escapeHtml(r.position)}</td>
-          <td class="labels">${escapeHtml(r.aLabel)}</td>
-          <td class="labels">${escapeHtml(r.bLabel)}</td>
-        </tr>`,
-    )
-    .join("\n");
-  const table = `<table class="layers-table">
-      <thead>
-        <tr>
-          <th>Group</th>
-          <th>Layout</th>
-          <th>Set point</th>
-          <th>LR</th>
-          <th>Position</th>
-          <th>A</th>
-          <th>B</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${body || `<tr><td colspan="7" class="muted">No ${escapeHtml(planeLabel)} compounds</td></tr>`}
-      </tbody>
-    </table>`;
-  return {
-    summary: `${list.length} ${planeLabel} compound${list.length === 1 ? "" : "s"}`,
     table,
   };
 }
@@ -348,24 +322,15 @@ export function renderPositionsView(opts: {
     positions.unorderedVerticalLayers,
     "unordered vertical",
     "via LEFT/RIGHT links",
-  );
-  const leftRight = renderPlaneLayoutsTable(
-    positions.leftRightLayouts,
-    "LEFT/RIGHT",
-  );
-  const upDown = renderPlaneLayoutsTable(positions.upDownLayouts, "UP/DOWN");
   const layerDecisions = renderLayerDecisionsTable(positions.layerDecisions);
-  const rawLayoutLog =
-    positions.layoutResultLog || layoutResultLogFallback || "";
-  const layoutLog = rawLayoutLog.replace(/\s+$/, "");
-  const hasLayoutLog = layoutLog.length > 0;
-  const layoutLogHtml = hasLayoutLog
-    ? escapeHtml(layoutLog)
-    : "No layout-result log — re-run the functional test to generate it";
-  const layoutLogLines = hasLayoutLog ? layoutLog.split("\n").length : 0;
-  const layoutLogSummary = hasLayoutLog
-    ? `${layoutLogLines} group line${layoutLogLines === 1 ? "" : "s"} (same as NGA log)`
-    : "missing";
+  const before = formatLayoutLogBlock(
+    positions.layoutBeforeLog,
+    "No before-placement log — re-run the functional test to generate it",
+  );
+  const after = formatLayoutLogBlock(
+    positions.layoutResultLog || layoutResultLogFallback,
+    "No after-placement log — re-run the functional test to generate it",
+  );
   return loadTemplate("positions.html")
     .replaceAll("__NAME__", escapeHtml(name))
     .replaceAll("__KIND__", escapeHtml(kind))
@@ -384,13 +349,27 @@ export function renderPositionsView(opts: {
     .replace("__UH_LAYERS_TABLE__", uhLayers.table)
     .replace("__UV_LAYERS_SUMMARY__", escapeHtml(uvLayers.summary))
     .replace("__UV_LAYERS_TABLE__", uvLayers.table)
-    .replace("__LEFT_RIGHT_SUMMARY__", escapeHtml(leftRight.summary))
-    .replace("__LEFT_RIGHT_TABLE__", leftRight.table)
-    .replace("__UP_DOWN_SUMMARY__", escapeHtml(upDown.summary))
-    .replace("__UP_DOWN_TABLE__", upDown.table)
     .replace("__LAYER_DECISIONS_SUMMARY__", escapeHtml(layerDecisions.summary))
     .replace("__LAYER_DECISIONS_TABLE__", layerDecisions.table)
-    .replace("__LAYOUT_LOG_SUMMARY__", escapeHtml(layoutLogSummary))
+    .replace("__LAYOUT_BEFORE_SUMMARY__", escapeHtml(before.summary))
+    .replace("__LAYOUT_BEFORE_LOG__", before.html)
+    .replace("__LAYOUT_LOG_SUMMARY__", escapeHtml(after.summary))
+    .replace("__LAYOUT_RESULT_LOG__", after.html);
+}
+
+function formatLayoutLogBlock(
+  raw: string | undefined,
+  missingMessage: string,
+): { summary: string; html: string } {
+  const layoutLog = (raw ?? "").replace(/\s+$/, "");
+  if (!layoutLog) {
+    return { summary: "missing", html: missingMessage };
+  }
+  const lines = layoutLog.split("\n").length;
+  return {
+    summary: `${lines} group line${lines === 1 ? "" : "s"} (same as NGA log)`,
+    html: escapeHtml(layoutLog),
+  };
     .replace("__LAYOUT_RESULT_LOG__", layoutLogHtml);
 }
 

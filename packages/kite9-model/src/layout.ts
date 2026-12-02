@@ -140,17 +140,17 @@ export type PlacementCompoundLayout = {
 /** One scored polarity considered for a layer decision. */
 export type PlacementLayerOption = {
   layout: string;
-  /** Combined exit + internal score (lower is better). */
+  /** LayoutEvaluator crossing cost (lower is better). */
   score: number;
-  /** ExitMatrix external overlap count. */
+  /** Same as score when evaluated; omitted when skipped. */
   exitScore?: number;
-  /** InternalMatrix A↔B Manhattan sum. */
-  internalScore?: number;
+  /** True when ranks(A) ∩ ranks(B) was empty for this axis. */
+  skipped?: boolean;
 };
 
 /**
  * One polarity choice made during queue-driven layer placement, in order.
- * Option scores are ExitMatrix overlaps + InternalMatrix Manhattan (lower better).
+ * Option scores are LayoutEvaluator crossing costs (lower better).
  */
 export type PlacementLayerDecision = {
   /** 0-based chronology (prescribed phase then queue order). */
@@ -161,8 +161,14 @@ export type PlacementLayerDecision = {
   chosen: string;
   /** Attempted polarities in try order (up to four when layout is open). */
   options: PlacementLayerOption[];
-  aLabel: string;
-  bLabel: string;
+  /** Side A leaves grouped by unordered H layer (`HL…`). */
+  aHLabel: string;
+  /** Side A leaves grouped by unordered V layer (`VL…`). */
+  aVLabel: string;
+  /** Side B leaves grouped by unordered H layer (`HL…`). */
+  bHLabel: string;
+  /** Side B leaves grouped by unordered V layer (`VL…`). */
+  bVLabel: string;
   layoutSetPoint: string | null;
   /**
    * {@link NetworkedItem} size — links into already-completed groups when
@@ -172,10 +178,18 @@ export type PlacementLayerDecision = {
   /** Compound/leaf size used as the queue's secondary priority key. */
   groupSize: number;
   /**
-   * Leaves of A∪B that still share a Layer.position with the other side on
-   * the decision axis, counted before applying this polarity.
+   * Leaves of A∪B that still share a live (h,v) cell with the other side,
+   * counted before applying this polarity.
    */
   leafOverlap: number;
+  /**
+   * True when there was no 2D leaf overlap (or no shared decision-axis rank) —
+   * layout constraints were not applied.
+   */
+  layoutSkipped?: boolean;
+  /** Shared-rank cut: min(shared), max(shared)+1 when not skipped. */
+  rankStart?: number | null;
+  rankEnd?: number | null;
 };
 
 /**
@@ -199,8 +213,13 @@ export type PlacementDebug = {
    */
   orderedVerticalLayers: PlacementLayer[];
   /**
+   * Indented compound-group tree after grouping / createLayers, before
+   * polarity placement (same format as the `NGA ` log).
+   */
+  layoutBeforeLog: string;
+  /**
    * Indented compound-group tree after placement (same lines as the `NGA `
-   * log from `layoutRhd` / `outputGroupInfo`).
+   * log from `layoutRhd` / `formatGroupTree`).
    */
   layoutResultLog: string;
   /** Compounds with layout LEFT or RIGHT. */

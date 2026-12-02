@@ -1,0 +1,223 @@
+# Merge generators
+
+Generators propose `MergeOption`s for `GeneratorBasedGroupingStrategyImpl`.
+Priority constants are from `AbstractRuleBasedGroupingStrategy` (lower = preferred).
+
+**MergePlane of the poll group** decides which options fire:
+
+| Plane | Meaning |
+|-------|---------|
+| `UNKNOWN` | undirected — no committed axis yet |
+| `X_FIRST_MERGE` | x-axis — owns horizontal (LEFT/RIGHT) completion |
+| `Y_FIRST_MERGE` | y-axis — owns vertical (UP/DOWN) completion |
+
+The three layout columns list how **A is placed relative to B** in the resultant compound for each plane (not the MergePlane / axis-ownership of the compound). `n/a` means the generator does not produce options in that plane.
+
+Buddy merges are perpendicular to the hub side: L/R `alignedSide` → compound laid out U/D; U/D `alignedSide` → L/R.
+
+## Summary
+
+| Generator | Code | Prio | What it merges | undirected | x-axis | y-axis |
+|-----------|------|------|----------------|------------|--------|--------|
+| `AxisSingleMergeGenerator` | `AxisSingle` | 0 | Mutual single directed partner in one direction (can span containers) | L, R, U, D | L, R | U, D |
+| `AxisAlignedMergeGenerator` | `InAxisBuddy` | 1 | Buddy pair sharing a common neighbour *along* the axis | L, R, U, D | U, D | L, R |
+| `AxisNeighbourMergeGenerator` | `AxisNeighbour` | 0 | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
+| `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | 6 | Undirected in-container links | L, R, U, D | n/a¹ | n/a¹ |
+| `ContainerUndirectedAlignedMergeGenerator` | `ContainerUndirectedAligned` | 7 | In-container buddy pair sharing an undirected common neighbour | L, R, U, D | n/a¹ | n/a¹ |
+| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 8 | Ordinal-adjacent live groups in a container (no link required) | L, R, U, D | L, R | U, D |
+| `PerpendicularAlignedMergeGenerator` | `ContainerPerpAligned` | 4 | Buddy pair sharing a neighbour *perpendicular* to the axis | n/a | L, R | U, D |
+| `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | 3 | Directed nearest-neighbours perpendicular to the axis | U, D & L, R | U, D | L, R |
+
+¹ Generator still iterates; merges into an already-directed plane are usually rejected by `canGroupsMerge` / `getMergePlane` unless the partner is compatible. Resulting plane for two `UNKNOWN` groups with no directed A↔B link is `UNKNOWN` (any layout).
+
+Registration order in `setupMergeState`: AxisSingle → AxisAligned → AxisNeighbour → ContainerUndirectedLinked → ContainerUndirectedAligned → ContainerNeighbour → PerpendicularAligned → PerpendicularDirected.
+
+### Notes
+
+**Axis vs perpendicular (quick mental model)**
+
+For **Y-first** (axis = vertical): axis generators build columns via U/D; perpendicular generators group those columns via L/R.
+For **X-first**, swap axes.
+
+**Live containers**
+
+Container merging is bottom-up. A container is *mergeable* only when it has no incomplete child containers (`incompleteSubcontainers` empty). Then `startContainerMerge` makes it *live* (`addLiveContainer`) and its contents enter the merge queue.
+
+Once those contents are fully merged, `completeContainer` takes it out of the live set (`removeLiveContainer`), promotes groups into the parent, and may start the parent. So a container is live only while its children are finished and its own contents are still being merged — not before children complete, and not after it is done.
+
+- Generators with `liveOnly` (notably `ContainerUndirectedAligned`, via `AbstractWaitingContainerMergeGenerator`) do not enqueue options until the shared container is live; early discoveries go on a wait-list and flush on `containerIsLive`.
+- `ContainerUndirectedNeighbour` only walks contents of live containers.
+- Axis / perpendicular generators can span containers and are not gated the same way — they propose directed merges as soon as the groups are live.
+
+---
+
+## AxisSingle — mutual single directed merge
+
+Highest-priority axis merges. Via `getSingleDirectedMergeOption`: A has exactly one directed partner in direction *d*, and that partner has exactly one reverse partner which is A. (Not “nearest neighbour” as the concept — uniqueness of the directed pair.)
+
+```mermaid
+flowchart LR
+  A -- RIGHT --> B
+  B -- LEFT --> A
+  A ~~~ c1
+  c1 ~~~ c2
+  c2 ~~~ B
+```
+
+`c1`/`c2` are unconnected intervening elements — the merge is about the mutual single directed pair, not about clearing everything between A and B.
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | L, R | U, D |
+
+---
+
+## AxisAligned — in-axis buddy (common neighbour)
+
+Two live groups that are nearest neighbours of the same hub in the same axis direction; merging them gives that hub a single neighbour to merge with next.
+
+For **X_FIRST**, alignment sides are L/R — buddies sit on that side of the hub and merge **vertically**:
+
+```mermaid
+flowchart LR
+  H -->|RIGHT| G1
+  H -->|RIGHT| G2
+  subgraph buddies["merge vertically"]
+    direction TB
+    G1
+    G2
+  end
+```
+
+For **Y_FIRST**, alignment sides are U/D — buddies sit on that side and merge **horizontally**:
+
+```mermaid
+flowchart TB
+  H -->|DOWN| G1
+  H -->|DOWN| G2
+  subgraph buddies["merge horizontally"]
+    direction LR
+    G1
+    G2
+  end
+```
+
+(`AlignedDirectedPriorityRule`: L/R `alignedSide` → vertical buddy; U/D → horizontal buddy.)
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D (tries all sides) | U, D | L, R |
+
+`alignedSide` + `buildCompoundAxis` can still force compound **MergePlane** `X_FIRST` (L/R side) or `Y_FIRST` (U/D side) when plane was `UNKNOWN` — that is axis ownership, separate from A↔B layout above.
+
+---
+
+## AxisNeighbour — directed nearest neighbours (non-single)
+
+Same directions as AxisSingle, but only when `getSingleDirectedMergeOption` is null (no mutual single). Still a **pairwise** merge: one option per nearest neighbour in that direction (`poll` + `g`).
+
+```mermaid
+flowchart LR
+  A -- RIGHT --> B
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | L, R | U, D |
+
+---
+
+## ContainerUndirectedLinked — undirected in-container links
+
+Mask: undirected, in-container, no direction. Does not branch on `MergePlane`.
+
+```mermaid
+flowchart LR
+  subgraph container["container"]
+    direction LR
+    A --- B
+  end
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D (`UNKNOWN` compound) | n/a¹ | n/a¹ |
+
+---
+
+## ContainerUndirectedAligned — undirected in-container buddy
+
+`getAlignmentDirections` is `{null}` — common neighbour with no directed side. Live-container only (`liveOnly=true`). Still pairwise: merge G1+G2 that both share undirected links with hub H.
+
+```mermaid
+flowchart LR
+  H --- G1
+  H --- G2
+  subgraph buddies["merge G1+G2"]
+    direction TB
+    G1
+    G2
+  end
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | n/a¹ | n/a¹ |
+
+---
+
+## ContainerUndirectedNeighbour — ordinal neighbours in a live container
+
+Sorts matching live groups by `groupOrdinal` and offers consecutive pairs (no link required). For `UNKNOWN`, runs both an X-first and a Y-first pass (filtering by `mergePlaneMatches`).
+
+```mermaid
+flowchart LR
+  subgraph container["container"]
+    direction LR
+    G0
+    G1
+    G2
+  end
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | L, R | U, D |
+
+---
+
+## PerpendicularAligned — perp-axis buddy
+
+Does **not** run for `UNKNOWN` (`getAlignmentDirections` → empty).
+`X_FIRST` buddies on U/D (merge horizontally); `Y_FIRST` buddies on L/R (merge vertically).
+
+```mermaid
+flowchart TB
+  H -->|DOWN| G1
+  H -->|DOWN| G2
+  subgraph buddies["X_FIRST: merge horizontally"]
+    direction LR
+    G1
+    G2
+  end
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| n/a | L, R | U, D |
+
+---
+
+## PerpendicularDirected — perp-axis nearest neighbours
+
+For `X_FIRST`: nearest U/D neighbours (group horizontal strips).
+For `Y_FIRST`: nearest L/R neighbours (group columns). Can span containers.
+
+```mermaid
+flowchart TB
+  ColA -- RIGHT --> ColB
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| U, D and L, R | U, D | L, R |

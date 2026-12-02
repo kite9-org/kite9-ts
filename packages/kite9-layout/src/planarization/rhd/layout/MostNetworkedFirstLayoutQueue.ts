@@ -10,10 +10,6 @@ function cmp(a: number, b: number): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function isAligned(g: Group): boolean {
-  return isCompoundGroup(g) && g.aligned;
-}
-
 export class NetworkedItem {
   constructor(
     readonly group: Group,
@@ -21,8 +17,7 @@ export class NetworkedItem {
   ) {}
 
   toString(): string {
-    const aligned = isAligned(this.group) ? " aligned" : "";
-    return "NI: " + this.group.groupNumber + " size = " + this.size + aligned;
+    return "NI: " + this.group.groupNumber + " size = " + this.size;
   }
 }
 
@@ -40,28 +35,19 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
 
   constructor(size: number) {
     this.todo = new PriorityQueue<NetworkedItem>(size, (arg0, arg1) => {
-      // Prefer aligned compounds first — they can create layers.
-      const a0Aligned = isAligned(arg0.group) ? 1 : 0;
-      const a1Aligned = isAligned(arg1.group) ? 1 : 0;
-      if (a0Aligned !== a1Aligned) {
-        return -cmp(a0Aligned, a1Aligned);
+      // most networked first
+      let a0d = arg0.size;
+      let a1d = arg1.size;
+      if (a0d !== a1d) {
+        return -cmp(a0d, a1d);
       }
-
 
       // largest first
-      let a0d = arg0.group.size;
-      let a1d = arg1.group.size;
+      a0d = arg0.group.size;
+      a1d = arg1.group.size;
       if (a0d !== a1d) {
         return -cmp(a0d, a1d);
       }
-
-      // most networked first
-      a0d = arg0.size;
-      a1d = arg1.size;
-      if (a0d !== a1d) {
-        return -cmp(a0d, a1d);
-      }
-
 
       // lowest number first
       return cmp(arg0.group.groupNumber, arg1.group.groupNumber);

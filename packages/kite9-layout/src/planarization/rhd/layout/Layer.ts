@@ -1,7 +1,7 @@
 /**
  * One unordered H or V layer as a constrained position node.
  *
- * Increasing-direction constraint logic copied from
+ * Increasing-direction constraint logic adapted from
  * `common/algorithms/so/SingleDirection` (not a Slideable subclass).
  */
 
@@ -14,15 +14,13 @@ class QuitOnChange {
 
 /**
  * Placement layer: forward “before” constraints push later layers to
- * `position >= this.position + dist`.
+ * `position >= this.position + 1`.
  */
 export class Layer {
   private _position = 0;
 
-  /** Later layers and minimum distance ahead. */
-  readonly forward: Map<Layer, number> = new Map();
-  /** Earlier layers and distance behind (kept for SO parity / push). */
-  readonly backward: Map<Layer, number> = new Map();
+  /** Layers that must sit at least one rank ahead of this one. */
+  readonly forward: Set<Layer> = new Set();
 
   private cachePosition: number | null = null;
   private cacheItem: object | null = null;
@@ -43,11 +41,18 @@ export class Layer {
    * (`other.position >= this.position + 1`).
    */
   addBefore(other: Layer): void {
-    this.addForwardConstraint(other, 1);
+    if (this.forward.has(other)) return;
+    this.forward.add(other);
+    this.update(this._position, null, true, 0);
   }
 
   canAddBefore(other: Layer): boolean {
-    return this.canAddForwardConstraint(other, 1);
+    if (this.forward.has(other)) return true;
+    const qoc = new QuitOnChange();
+    qoc.on = this;
+    const curPos = this._position;
+    this.update(curPos, qoc, false, 0);
+    return other.update(curPos + 1, qoc, true, 0);
   }
 
   private update(
@@ -77,15 +82,10 @@ export class Layer {
       let ok = true;
       if (moved || changedConstraints) {
         this.cachePosition = newPos;
-        for (const [fwd, dist] of this.forward) {
+        for (const fwd of this.forward) {
           ok =
             ok &&
-            fwd.update(this.cachePosition + dist, ci, false, depth + 1);
-        }
-        for (const [bck, dist] of this.backward) {
-          ok =
-            ok &&
-            bck.update(this.cachePosition - dist, ci, false, depth + 1);
+            fwd.update(this.cachePosition + 1, ci, false, depth + 1);
         }
         if (ci == null) {
           this._position = this.cachePosition;
@@ -97,26 +97,6 @@ export class Layer {
         `Couldn't adjust layer ${this.index} pos: ${this._position} cachePos: ${this.cachePosition}`,
         e,
       );
-    }
-  }
-
-  private canAddForwardConstraint(to: Layer, distance: number): boolean {
-    const existing = this.forward.get(to);
-    const qoc = new QuitOnChange();
-    qoc.on = this;
-    if (existing === undefined || existing < distance) {
-      const curPos = this._position;
-      this.update(curPos, qoc, false, 0);
-      return to.update(curPos + distance, qoc, true, 0);
-    }
-    return true;
-  }
-
-  private addForwardConstraint(to: Layer, distance: number): void {
-    const existing = this.forward.get(to);
-    if (existing === undefined || existing < distance) {
-      this.forward.set(to, distance);
-      this.update(this._position, null, true, 0);
     }
   }
 

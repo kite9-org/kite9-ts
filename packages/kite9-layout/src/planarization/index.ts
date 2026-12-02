@@ -57,13 +57,15 @@ export * from "./rhd/layout/AbstractPlacementApproach.js";
 export * from "./rhd/layout/AbstractTopDownLayoutStrategy.js";
 export * from "./rhd/layout/DirectionLayoutStrategy.js";
 export * from "./rhd/layout/DirectionPlacementApproach.js";
-export * from "./rhd/layout/ExitMatrix.js";
-export * from "./rhd/layout/ExitMatrixEvaluator.js";
+export * from "./rhd/layout/LayoutEvaluator.js";
+export * from "./rhd/layout/Layer.js";
 export * from "./rhd/layout/LayerPlacementContext.js";
 export * from "./rhd/layout/LayoutQueue.js";
 export * from "./rhd/layout/LayoutStrategy.js";
 export * from "./rhd/layout/MostNetworkedFirstLayoutQueue.js";
 export * from "./rhd/layout/PlacementApproach.js";
+export * from "./rhd/layout/collect-link-layers.js";
+export * from "./rhd/layout/rhd-to-layout-data.js";
 
 export * from "./rhd/links/BasicContradictionHandler.js";
 export * from "./rhd/links/ConnectionManager.js";

@@ -13,8 +13,8 @@ import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStr
 const NULL: ReadonlySet<Direction | null> = new Set([null]);
 
 /**
- * Looks for aligned merges, where an aligned merge is a pair of groups sharing
- * a common neighbour. Aligned merges should be in-container.
+ * Undirected in-container buddy merges: a pair of groups sharing a common neighbour
+ * with no directed side (`alignedSide` is null). Live-container only (`liveOnly`).
  *
  * @author robmoffat
  */

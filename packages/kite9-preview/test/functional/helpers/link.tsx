@@ -19,8 +19,10 @@ export function link(
     linkTest?: LinkTest;
   } = {},
 ): ComponentChild {
-  const fromDec = opts.fromDecoration ?? "NONE";
-  const toDec = opts.toDecoration ?? "NONE";
+  const fromDec = opts.fromDecoration;
+  const toDec = opts.toDecoration;
+  const hasFromDec = fromDec != null && fromDec.toUpperCase() !== "NONE";
+  const hasToDec = toDec != null && toDec.toUpperCase() !== "NONE";
   const linkTest =
     opts.linkTest ?? (opts.contradicting ? "contradicting" : undefined);
   return (
@@ -42,8 +44,8 @@ export function link(
           <text>{opts.toLabel}</text>
         </kite9-to-label>
       ) : null}
-      <fromDecoration>{fromDec}</fromDecoration>
-      <toDecoration>{toDec}</toDecoration>
+      {hasFromDec ? <fromDecoration>{fromDec}</fromDecoration> : null}
+      {hasToDec ? <toDecoration>{toDec}</toDecoration> : null}
     </kite9-link>
   );
 }

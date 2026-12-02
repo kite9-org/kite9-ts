@@ -10,7 +10,7 @@ import {
 } from "../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
 import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
-import { Layer } from "../placement/Layer.js";
+import { Layer } from "./Layer.js";
 
 export type LayerPos = { x: number; y: number };
 
@@ -303,19 +303,13 @@ export class LayerPlacementContext {
   }
 
   /**
-   * Format a side's leaves grouped by unordered layer index on the decision
-   * axis, e.g. `L2: g0(A), g1(B); L5: g3(C)`.
+   * Format a side's leaves grouped by unordered layer index on one axis,
+   * e.g. `HL2[0]: g0(A), g1(B); HL5[1]: g3(C)` — `[n]` is live
+   * {@link Layer.position} before this decision applies.
    */
-  sideContentsLabel(side: Group, layout: Layout): string {
-    if (!isDirectedLayout(layout)) {
-      return collectLeaves(side)
-        .slice()
-        .sort((a, b) => a.groupNumber - b.groupNumber)
-        .map(formatLeafLabel)
-        .join(", ");
-    }
-    const horizontal = isHorizontalLayout(layout);
+  sideContentsLabel(side: Group, horizontal: boolean): string {
     const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
+    const layers = horizontal ? this.hLayers : this.vLayers;
     const byLayer = new Map<number, LeafGroup[]>();
     for (const leaf of collectLeaves(side)) {
       const id = layerOf.get(leaf.groupNumber) ?? 0;
@@ -335,33 +329,35 @@ export class LayerPlacementContext {
           .sort((a, b) => a.groupNumber - b.groupNumber)
           .map(formatLeafLabel)
           .join(", ");
-        return `${horizontal ? "H" : "V"}L${id}: ${leaves}`;
+        const pos = layers[id]?.position ?? 0;
+        return `${horizontal ? "H" : "V"}L${id}[${pos}]: ${leaves}`;
       })
       .join("; ");
   }
 
   /**
-   * Pre-decision: count leaves of A∪B whose live axis position coincides with
-   * at least one leaf from the other side (same Layer.position).
+   * Pre-decision: count leaves of A∪B that share a live **(h,v)** cell with at
+   * least one leaf from the other side. Co-ranking on one axis alone is not
+   * overlap — polarity is only useful when it can separate a real 2D clash.
    */
-  countLeafOverlap(gg: CompoundGroup, layout: Layout): number {
-    if (!isDirectedLayout(layout)) return 0;
-    const horizontal = isHorizontalLayout(layout);
+  countLeafOverlap(gg: CompoundGroup, _layout?: Layout): number {
     const leavesA = collectLeaves(gg.a);
     const leavesB = collectLeaves(gg.b);
-    const countAt = (leaves: LeafGroup[]): Map<number, number> => {
-      const m = new Map<number, number>();
+    const cellKey = (leaf: LeafGroup): string =>
+      `${this.leafRank(leaf, true)},${this.leafRank(leaf, false)}`;
+    const countAt = (leaves: LeafGroup[]): Map<string, number> => {
+      const m = new Map<string, number>();
       for (const leaf of leaves) {
-        const p = this.leafRank(leaf, horizontal);
-        m.set(p, (m.get(p) ?? 0) + 1);
+        const k = cellKey(leaf);
+        m.set(k, (m.get(k) ?? 0) + 1);
       }
       return m;
     };
     const aAt = countAt(leavesA);
     const bAt = countAt(leavesB);
     let n = 0;
-    for (const [p, ca] of aAt) {
-      const cb = bAt.get(p);
+    for (const [k, ca] of aAt) {
+      const cb = bAt.get(k);
       if (cb != null && cb > 0) n += ca + cb;
     }
     return n;

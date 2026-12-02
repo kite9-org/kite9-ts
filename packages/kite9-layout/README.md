@@ -36,7 +36,7 @@ flowchart TD
 1. **Leaf construction** — `GeneratorBasedGroupingStrategyImpl.buildInitialGroups()` walks the diagram and creates `LeafGroup`s plus temporary ordering links where needed.
 2. **Grouping** — `strategy.group()` repeatedly merges the best legal pair until one live group remains.
 3. **Invariant** — exactly one top group, else `LogicException`.
-4. **Placement** — `DirectionLayoutStrategy` places compounds top-down via `MostNetworkedFirstLayoutQueue`, writing bounds into `PositionRoutableHandler2D`.
+4. **Placement** — seed H/V layers from directed leaf links, then `DirectionLayoutStrategy` + `MostNetworkedFirstLayoutQueue` place compounds top-down into those layers (see [`layout/README.md`](src/planarization/rhd/layout/README.md)).
 
 Historical Kotlin did the same grouping + placement, then compaction. Compaction is retired here; paint goes through grid/routes instead.
 
@@ -97,13 +97,9 @@ Illegal merges get priority ≥ 1000; they may still be taken under desperation 
 
 ## Phase 3 — Directional placement
 
-[`DirectionLayoutStrategy`](src/planarization/rhd/layout/DirectionLayoutStrategy.ts) walks the compound tree top-down:
+See [`src/planarization/rhd/layout/README.md`](src/planarization/rhd/layout/README.md).
 
-1. Offer the top group to [`MostNetworkedFirstLayoutQueue`](src/planarization/rhd/layout/MostNetworkedFirstLayoutQueue.ts) (prefer groups linked to more already-placed neighbours, then larger size).
-2. For each compound, try placement approaches (hinted layout, reverse, rotate) via [`DirectionPlacementApproach`](src/planarization/rhd/layout/DirectionPlacementApproach.ts).
-3. Cost comes from an **exit matrix** (how connections leave each side) plus distance — pick the cheapest, commit, offer children.
-
-[`PositionRoutableHandler2D`](src/planarization/rhd/position/PositionRoutableHandler2D.ts) stores temporary trial bounds while scoring and final `placedx` / `placedy` bounds for groups (and leaf connected elements). Positions are relative subdivisions of the plane (right/down progression), not CSS pixels.
+In short: seed unordered H/V layers from directed leaf links, then [`DirectionLayoutStrategy`](src/planarization/rhd/layout/DirectionLayoutStrategy.ts) walks the compound tree top-down via [`MostNetworkedFirstLayoutQueue`](src/planarization/rhd/layout/MostNetworkedFirstLayoutQueue.ts), scoring polarities with LayoutEvaluator, constraining layers, and converting via `rhdToLayoutData`.
 
 ## Main abstractions
 
@@ -119,7 +115,7 @@ Illegal merges get priority ≥ 1000; they may still be taken under desperation 
 | `DirectedGroupAxis` | Per-group axis state during directed merging |
 | `ContradictionHandler` | Direction / containment conflict resolution |
 | `DirectionLayoutStrategy` | Top-down compass placement |
-| `PositionRoutableHandler2D` | Relative 2D bounds after placement |
+| `LayerPlacementContext` | H/V layer constraints + densify |
 
 ## Source map
 
@@ -131,8 +127,7 @@ src/
     grid-contents.ts        # CSS-grid → cell matrix
     grouping/               # merge strategies, generators, rules
     links/                  # contradictions, temporaries, link managers
-    layout/                 # placement strategies + exit matrix
-    position/               # PositionRoutableHandler2D + routing info
+    layout/                 # layers, top-down placement, → LayoutData
   factory/                  # temporaries for empty grid cells
 ```
 

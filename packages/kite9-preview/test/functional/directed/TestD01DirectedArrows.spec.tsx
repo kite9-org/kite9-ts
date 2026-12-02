@@ -12,7 +12,7 @@ checkLayout(
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
     <kite9-glyph id="three" label="Three" />
     <kite9-arrow id="meets" label="meets" />
-    {link("l1", "meets", "one", { drawDirection: "down", toDecoration: "ARROW" })}
+    {link("l1", "meets", "one", { drawDirection: "down" })}
     {link("l2", "meets", "two")}
     {link("l3", "meets", "three")}
   </kite9-diagram>,
@@ -25,8 +25,8 @@ checkLayout(
     <kite9-glyph id="two" label="Two" />
     <kite9-arrow id="meets" label="meets" />
     <kite9-arrow id="sees" label="sees" />
-    {link("l1", "meets", "one", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l2", "sees", "two", { drawDirection: "up", toDecoration: "ARROW" })}
+    {link("l1", "meets", "one", { drawDirection: "down" })}
+    {link("l2", "sees", "two", { drawDirection: "up" })}
   </kite9-diagram>,
 );
 
@@ -41,10 +41,10 @@ checkLayout(
     <kite9-arrow id="looks" label="looks" />
     <kite9-glyph id="three" label="Three" />
     <kite9-glyph id="four" label="Four" />
-    {link("l1", "meets", "one", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l2", "sees", "two", { drawDirection: "up", toDecoration: "ARROW" })}
-    {link("l3", "asks", "three", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l4", "looks", "four", { drawDirection: "right", toDecoration: "ARROW" })}
+    {link("l1", "meets", "one", { drawDirection: "down" })}
+    {link("l2", "sees", "two", { drawDirection: "up" })}
+    {link("l3", "asks", "three", { drawDirection: "left" })}
+    {link("l4", "looks", "four", { drawDirection: "right" })}
   </kite9-diagram>,
 );
 
@@ -55,8 +55,8 @@ checkLayout(
     <kite9-glyph id="Two" label="Two" />
     <kite9-arrow id="meets" label="meets" />
     <kite9-arrow id="sees" label="sees" />
-    {link("l1", "meets", "One", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l2", "sees", "Two", { drawDirection: "up", toDecoration: "ARROW" })}
+    {link("l1", "meets", "One", { drawDirection: "down" })}
+    {link("l2", "sees", "Two", { drawDirection: "up" })}
     {link("l3", "sees", "One", { linkTest: "turn" })}
     {link("l4", "meets", "Two", { linkTest: "turn" })}
   </kite9-diagram>,
@@ -69,9 +69,9 @@ checkLayout(
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
     <kite9-glyph id="three" label="Three" />
     <kite9-arrow id="meets" label="meets" />
-    {link("l1", "meets", "one", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l2", "meets", "two", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l3", "meets", "three", { drawDirection: "down", toDecoration: "ARROW" })}
+    {link("l1", "meets", "one", { drawDirection: "down" })}
+    {link("l2", "meets", "two", { drawDirection: "left" })}
+    {link("l3", "meets", "three", { drawDirection: "down" })}
   </kite9-diagram>,
 );
 
@@ -82,9 +82,9 @@ checkLayout(
     <kite9-glyph id="two" label="Two" stereotype="Stereo" />
     <kite9-glyph id="three" label="Three" />
     <kite9-arrow id="meets" label="meets" />
-    {link("l1", "meets", "one", { drawDirection: "right", toDecoration: "ARROW" })}
-    {link("l2", "meets", "two", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l3", "meets", "three", { drawDirection: "right", toDecoration: "ARROW" })}
+    {link("l1", "meets", "one", { drawDirection: "right" })}
+    {link("l2", "meets", "two", { drawDirection: "left" })}
+    {link("l3", "meets", "three", { drawDirection: "right" })}
   </kite9-diagram>,
 );
 
@@ -99,13 +99,13 @@ checkLayout(
     <kite9-arrow id="left" label="left" />
     <kite9-arrow id="bottom" label="bottom" />
     <kite9-arrow id="right" label="right" />
-    {link("l1", "top", "TL", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l2", "top", "TR", { drawDirection: "right", toDecoration: "ARROW" })}
-    {link("l3", "bottom", "BL", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l4", "bottom", "BR", { drawDirection: "right", toDecoration: "ARROW" })}
-    {link("l5", "left", "TL", { drawDirection: "up", toDecoration: "ARROW" })}
-    {link("l6", "left", "BL", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l7", "right", "TR", { drawDirection: "up", toDecoration: "ARROW" })}
+    {link("l1", "top", "TL", { drawDirection: "left" })}
+    {link("l2", "top", "TR", { drawDirection: "right" })}
+    {link("l3", "bottom", "BL", { drawDirection: "left" })}
+    {link("l4", "bottom", "BR", { drawDirection: "right" })}
+    {link("l5", "left", "TL", { drawDirection: "up" })}
+    {link("l6", "left", "BL", { drawDirection: "down" })}
+    {link("l7", "right", "TR", { drawDirection: "up" })}
     {link("l8", "right", "BR")}
   </kite9-diagram>,
 );
@@ -121,13 +121,13 @@ checkLayout(
     <kite9-arrow id="left" label="left lefty left left" />
     <kite9-arrow id="bottom" label="bottom" />
     <kite9-arrow id="right" label="right" />
-    {link("l1", "top", "TL", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l2", "top", "TR", { drawDirection: "right", toDecoration: "ARROW" })}
-    {link("l3", "bottom", "BL", { drawDirection: "left", toDecoration: "ARROW" })}
-    {link("l4", "bottom", "BR", { drawDirection: "right", toDecoration: "ARROW" })}
-    {link("l5", "left", "TL", { drawDirection: "up", toDecoration: "ARROW" })}
-    {link("l6", "left", "BL", { drawDirection: "down", toDecoration: "ARROW" })}
-    {link("l7", "right", "TR", { drawDirection: "up", toDecoration: "ARROW" })}
-    {link("l8", "right", "BR", { drawDirection: "down", toDecoration: "ARROW" })}
+    {link("l1", "top", "TL", { drawDirection: "left" })}
+    {link("l2", "top", "TR", { drawDirection: "right" })}
+    {link("l3", "bottom", "BL", { drawDirection: "left" })}
+    {link("l4", "bottom", "BR", { drawDirection: "right" })}
+    {link("l5", "left", "TL", { drawDirection: "up" })}
+    {link("l6", "left", "BL", { drawDirection: "down" })}
+    {link("l7", "right", "TR", { drawDirection: "up" })}
+    {link("l8", "right", "BR", { drawDirection: "down" })}
   </kite9-diagram>,
 );

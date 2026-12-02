@@ -10,8 +10,9 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates single-directed-merge options for any groups in axis.  These can span containers,
- * and generally have the highest priority.
+ * Mutual single directed merge along the axis: A has exactly one directed partner in
+ * direction *d*, and that partner’s only reverse partner is A. Can span containers.
+ * Highest priority ({@link AbstractRuleBasedGroupingStrategy.AXIS_SINGLE_NEIGHBOUR}).
  *
  * @author robmoffat
  */
