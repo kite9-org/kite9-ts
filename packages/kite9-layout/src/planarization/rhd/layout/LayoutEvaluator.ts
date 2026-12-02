@@ -13,6 +13,8 @@ import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
 import { DirectedLinkManager } from "../grouping/directed/group/DirectedLinkManager.js";
 import { collectLeaves } from "./LayerPlacementContext.js";
 
+const ALL_LINKS = DirectedLinkManager.all();
+
 export type LayoutEvaluation = {
   /** True when ranks(A) ∩ ranks(B) is empty — do not apply layout. */
   skipped: boolean;
@@ -104,12 +106,12 @@ function positionsForOrder(
 }
 
 /**
- * Cost under one polarity's position map: in-block links pay
- * `numberOfLinks * |pos(from)−pos(to)|`; exits pay distance to the near edge
- * of the placed A∪B span. Undirected in-block pairs counted once.
+ * Cost under one polarity's position map. Walks links from each overlap-slice
+ * leaf (including to non-overlap siblings), not compound-side leaving links.
+ * In-block: `numberOfLinks * |pos(from)−pos(to)|`; exits: distance to near edge.
  */
 function scorePositions(
-  overall: CompoundGroup,
+  overlapLeaves: readonly LeafGroup[],
   inside: ReadonlySet<number>,
   pos: ReadonlyMap<number, number>,
   minPos: number,
@@ -119,8 +121,8 @@ function scorePositions(
   end: number,
 ): number {
   let cost = 0;
-  const addLeaving = (side: Group): void => {
-    side.processAllLeavingLinks(true, DirectedLinkManager.all(), {
+  for (const leaf of overlapLeaves) {
+    leaf.processAllLeavingLinks(false, ALL_LINKS, {
       process: (_origin, _destinationGroup, ld) => {
         ld.processLowestLevel({
           process: (from, to, ld2) => {
@@ -146,9 +148,7 @@ function scorePositions(
         });
       },
     });
-  };
-  addLeaving(overall.a);
-  addLeaving(overall.b);
+  }
   return cost;
 }
 
@@ -186,16 +186,27 @@ export function evaluateLayout(
   }
   const end = endMax + 1;
 
-  const inside = new Set<number>([
-    ...leavesA.map((l) => l.groupNumber),
-    ...leavesB.map((l) => l.groupNumber),
-  ]);
+  // Only the overlapping-rank (tie) slice is reordered / scored.
+  const overlapA = leavesA.filter((l) => shared.has(leafRank(l)));
+  const overlapB = leavesB.filter((l) => shared.has(leafRank(l)));
+  if (overlapA.length === 0 || overlapB.length === 0) {
+    return {
+      skipped: true,
+      aFirstScore: 0,
+      bFirstScore: 0,
+      start: null,
+      end: null,
+    };
+  }
 
-  const aFirstPos = positionsForOrder(leavesA, leavesB, leafRank, true);
-  const bFirstPos = positionsForOrder(leavesA, leavesB, leafRank, false);
+  const overlapLeaves = [...overlapA, ...overlapB];
+  const inside = new Set<number>(overlapLeaves.map((l) => l.groupNumber));
+
+  const aFirstPos = positionsForOrder(overlapA, overlapB, leafRank, true);
+  const bFirstPos = positionsForOrder(overlapA, overlapB, leafRank, false);
 
   const aFirstScore = scorePositions(
-    overall,
+    overlapLeaves,
     inside,
     aFirstPos.pos,
     aFirstPos.minPos,
@@ -205,7 +216,7 @@ export function evaluateLayout(
     end,
   );
   const bFirstScore = scorePositions(
-    overall,
+    overlapLeaves,
     inside,
     bFirstPos.pos,
     bFirstPos.minPos,

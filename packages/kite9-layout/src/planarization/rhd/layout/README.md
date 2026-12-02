@@ -57,9 +57,9 @@ Per non-consumed compound, action follows `layout` stamped at grouping — see [
 | `null` + `ON_CREATION` (X/Y recombine) | No polarity; mark done, continue to children |
 | `null` / `HORIZONTAL` / `VERTICAL` | Score candidate polarities (hinted, reverse, rotates filtered to allowed axis); pick best; apply |
 
-Scoring ([`LayoutEvaluator`](LayoutEvaluator.ts) via [`DirectionPlacementApproach`](DirectionPlacementApproach.ts)): **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis. Otherwise build a **position map** for each polarity (same idea as `leafPosForPolarity`): min-normalize each side’s live ranks, place sides adjacent with gap 1 — co-located layers keep the same position. Score links by rank span under that map: both ends in A∪B → `numberOfLinks * |pos(from)−pos(to)|`; one end outside → distance from `from` to the near edge of the placed span when dest is above/below the shared live interval. Lower is better; ties break on 2D leaf overlap then “natural” hint.
+Scoring ([`LayoutEvaluator`](LayoutEvaluator.ts) via [`DirectionPlacementApproach`](DirectionPlacementApproach.ts)): **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis. Otherwise only the **overlapping-rank tie slice** of each side is scored: build a **position map** for that slice (min-normalize, place sides adjacent with gap 1). Score links **incident to overlap-slice leaves** (including to non-overlap siblings on the same compound side): both ends in the overlap → `numberOfLinks * |pos(from)−pos(to)|`; one end outside → distance from `from` to the near edge of the placed span when dest is above/below the shared live interval. Lower is better; ties break on 2D leaf overlap then “natural” hint.
 
-Committing a chosen polarity again uses `applyLayout` / `Layer.addBefore` as in step 2. After steps 2–3, `Layer.position` is already a dense-enough rank on each axis (final densify happens when building `LayoutData`).
+Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the same overlapping-rank layers only (non-overlapping depth on either side is left alone). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis (final densify happens when building `LayoutData`).
 
 ## 4. Convert to `LayoutData`
 

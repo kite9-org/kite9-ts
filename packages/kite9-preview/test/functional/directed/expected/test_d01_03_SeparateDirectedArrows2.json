@@ -1,6 +1,6 @@
 {
   "grid": {
-    "contentCols": 8,
+    "contentCols": 5,
     "contentRows": 3
   },
   "placements": [
@@ -31,8 +31,8 @@
     },
     {
       "id": "looks",
-      "col": 6,
-      "row": 1
+      "col": 3,
+      "row": 3
     },
     {
       "id": "three",
@@ -41,8 +41,8 @@
     },
     {
       "id": "four",
-      "col": 8,
-      "row": 1
+      "col": 5,
+      "row": 3
     },
     {
       "id": "one__hub__left",
@@ -277,9 +277,6 @@
         73,
         83,
         40,
-        64,
-        70,
-        40,
         75
       ],
       "contentRowSizes": [
@@ -291,9 +288,6 @@
         75,
         73,
         83,
-        40,
-        64,
-        70,
         40,
         75
       ],
@@ -460,12 +454,12 @@
       "endId": "four__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:looks.r"
+          "yi": 2,
+          "track": "h1s:looks.r"
         },
         {
-          "xi": 6,
-          "track": "v5"
+          "xi": 3,
+          "track": "v3"
         }
       ]
     }

@@ -85,8 +85,42 @@ function sideIds(
 }
 
 /**
+ * Keep only layers whose live position is in positions(A) ∩ positions(B)
+ * (the tie region polarity is meant to break).
+ */
+export function overlappingLayerIds(
+  layers: Layer[],
+  idsA: Set<number>,
+  idsB: Set<number>,
+): { a: Set<number>; b: Set<number> } {
+  const posA = new Set<number>();
+  const posB = new Set<number>();
+  for (const id of idsA) {
+    const layer = layers[id];
+    if (layer != null) posA.add(layer.position);
+  }
+  for (const id of idsB) {
+    const layer = layers[id];
+    if (layer != null) posB.add(layer.position);
+  }
+  const sharedPos = new Set<number>();
+  for (const p of posA) {
+    if (posB.has(p)) sharedPos.add(p);
+  }
+  const filter = (ids: Set<number>): Set<number> => {
+    const out = new Set<number>();
+    for (const id of ids) {
+      const layer = layers[id];
+      if (layer != null && sharedPos.has(layer.position)) out.add(id);
+    }
+    return out;
+  };
+  return { a: filter(idsA), b: filter(idsB) };
+}
+
+/**
  * How many before-constraints for this polarity are still admissible
- * (no cycle with existing layer order).
+ * (no cycle with existing layer order). Only overlapping-rank layers.
  */
 export function countApplicableConstraints(
   layers: Layer[],
@@ -94,7 +128,8 @@ export function countApplicableConstraints(
   idsB: Set<number>,
   aFirst: boolean,
 ): number {
-  const { a, b } = sideIds(idsA, idsB);
+  const overlap = overlappingLayerIds(layers, idsA, idsB);
+  const { a, b } = sideIds(overlap.a, overlap.b);
   if (a.length === 0 || b.length === 0) return 0;
   const first = aFirst ? a : b;
   const second = aFirst ? b : a;
@@ -111,7 +146,7 @@ export function countApplicableConstraints(
 /**
  * Add before-constraints for a directed compound on one axis.
  * RIGHT/DOWN: each a-layer before each b-layer; LEFT/UP: reverse.
- * Skips pairs that would cycle with existing constraints.
+ * Only layers on shared live ranks (tie slice). Skips pairs that would cycle.
  */
 export function constrainSides(
   layers: Layer[],
@@ -119,7 +154,8 @@ export function constrainSides(
   idsB: Set<number>,
   aFirst: boolean,
 ): number {
-  const { a, b } = sideIds(idsA, idsB);
+  const overlap = overlappingLayerIds(layers, idsA, idsB);
+  const { a, b } = sideIds(overlap.a, overlap.b);
   if (a.length === 0 || b.length === 0) return 0;
 
   const first = aFirst ? a : b;
@@ -363,7 +399,10 @@ export class LayerPlacementContext {
     return n;
   }
 
-  /** Apply polarity constraints; skips edges that would cycle. Returns count added. */
+  /**
+   * Apply polarity constraints on the overlapping-rank slice only (tie break).
+   * Skips edges that would cycle. Returns count added.
+   */
   applyLayout(gg: CompoundGroup, layout: Layout): number {
     if (!isDirectedLayout(layout)) return 0;
     const leavesA = collectLeaves(gg.a);
