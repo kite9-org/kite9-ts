@@ -48,14 +48,14 @@ type ScoredCandidate = {
  */
 export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, Logable {
   log: Kite9Log = kite9Log(this);
-  /** Compounds already turned into layers by {@link createLayers}. */
-  private readonly consumed: ReadonlySet<CompoundGroup>;
+  /** Compounds already decided in {@link applyDecidedConstraints} (skip queue). */
+  private readonly decided: ReadonlySet<CompoundGroup>;
 
   constructor(
     readonly ctx: LayerPlacementContext,
-    consumed: readonly CompoundGroup[] = [],
+    decided: readonly CompoundGroup[] = [],
   ) {
-    this.consumed = new Set(consumed);
+    this.decided = new Set(decided);
   }
 
   get prefix(): string {
@@ -84,7 +84,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     }
 
     if (ld != null && isDirectedLayout(ld)) {
-      // Non-consumed directed ON_CREATION (unaligned) — consumed ones ran in step 2.
+      // Fallback: directed not collected in step 2 (should be rare).
       this.commitDirected(gg, ld);
       return;
     }
@@ -198,6 +198,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const scoredNatural = this.scoreCandidate(gg, natural, true);
     const scoredReversed = this.scoreCandidate(gg, reversed, false);
     const leafOverlap = this.ctx.countLeafOverlap(gg, layout);
+    const columnOverlap = this.ctx.countColumnOverlap(gg);
     const skipApply = leafOverlap === 0 || scoredNatural.skipped;
     const options: PlacementLayerOption[] = [
       {
@@ -228,6 +229,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       networkSize: null,
       groupSize: gg.size,
       leafOverlap,
+      columnOverlap,
       layoutSkipped: skipApply,
       rankStart: scoredNatural.rankStart,
       rankEnd: scoredNatural.rankEnd,
@@ -252,6 +254,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     }));
     const chosen = best.layout;
     const leafOverlap = best.leafOverlap;
+    const columnOverlap = this.ctx.countColumnOverlap(gg);
     const axis = isHorizontalLayout(chosen) ? "H" : "V";
     const sideLabels = this.sideLayerLabels(gg, options);
     best.approach.choose();
@@ -267,6 +270,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       networkSize: gg.linkManager.linkCount,
       groupSize: gg.size,
       leafOverlap,
+      columnOverlap,
       layoutSkipped: best.skipped,
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
@@ -407,14 +411,12 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
   ): PlacementApproach;
 
   /**
-   * Queue a compound for polarity, or complete ones {@link createLayers} already
-   * consumed (directed constraints handled in steps 1–2) and still offer their
-   * children so open axis-only descendants (e.g. HORIZONTAL under a consumed
-   * DOWN) can be decided.
+   * Queue a compound for polarity, or complete ones already decided in step 2
+   * and still offer their children so open axis-only descendants can be scored.
    */
   private offerForLayout(g: Group, lq: LayoutQueue): void {
     if (!isCompoundGroup(g)) return;
-    if (this.consumed.has(g)) {
+    if (this.decided.has(g)) {
       lq.complete(g);
       this.offerForLayout(g.a, lq);
       this.offerForLayout(g.b, lq);

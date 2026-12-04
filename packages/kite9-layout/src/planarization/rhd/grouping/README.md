@@ -4,22 +4,6 @@ Grouping turns leaf diagram elements into a binary tree of **compound groups**. 
 
 Entry point: `GroupingStrategy.group()` → `GroupResult` (live groups, container state, link managers). The production strategy is `GeneratorBasedGroupingStrategyImpl`.
 
-## Package map
-
-| Path | Role |
-|------|------|
-| [`basic/`](basic/) | Core merge loop, `Group` / `LeafGroup` / `CompoundGroup`, `MergeOption`, `BasicMergeState` |
-| [`directed/`](directed/) | Axis-aware grouping: `MergePlane`, `DirectedGroupAxis`, `DirectedLinkManager`, rule-based strategy |
-| [`generators/`](generators/README.md) | Propose merge candidates from a seed group |
-| [`rules/`](rules/README.md) | Score / accept / reject those candidates (priority) |
-
-```text
-AbstractGroupingStrategy          (merge loop, containers)
-  └─ AbstractRuleBasedGroupingStrategy   (priority constants, canGroupsMerge → rules)
-       └─ AxisHandlingGroupingStrategy   (X/Y-first compounds, layout on creation)
-            └─ GeneratorBasedGroupingStrategyImpl  (wires generators + rules)
-```
-
 ## How a merge works
 
 1. **Init** — leaves are mapped into containers; bottom-level mergeable containers become *live* and their contents enter the live-group set.
@@ -61,22 +45,12 @@ So a container is live only while children are done and its own contents are sti
 
 ## Compound layout
 
-When a compound is created, `identifyGroupDirection` may set layout at `LayoutSetPoint.ON_CREATION` (first matching row wins; later rows only apply if layout is still unset). Placement may later refine polarity via `PLACEMENT_APPROACH`.
-
-| Condition | Description | Layout set | `aligned` |
-|-----------|-------------|------------|-----------|
-| Directed A↔B link | Internal directed link(s) between the merged sides | L / R / U / D from that link | `true` |
-| Buddy `alignedDirection` | Pair sharing a hub; A↔B axis is perpendicular to the hub side | L/R hub → `VERTICAL`; U/D hub → `HORIZONTAL` | `false` |
-| `MergePlane` X_FIRST / Y_FIRST | Axis ownership with no link or buddy evidence yet | `HORIZONTAL` / `VERTICAL` | `true` |
-| Live container layout | Shared live container has a layout; only if still unset | Container axis (`HORIZONTAL` / `VERTICAL`) | `true` |
-| Undirected / `UNKNOWN` | No directed link, no buddy side, no plane/container axis | `null` (four-way) | `false` (default) |
-| X_FIRST + Y_FIRST recombine | Same contents finished on both axes; `checkForCompleteAxisMerges` folds the X-axis and Y-axis compounds back together | `null` | `false` |
-
+When a compound is created, `identifyGroupDirection` sets layout at `LayoutSetPoint.ON_CREATION` from **`a`/`b` `containerOrientation`** when either side has a directed edge role on a shared container. 
 ## Key types (quick index)
 
 | Type | Where | Notes |
 |------|-------|-------|
-| `Group` / `LeafGroup` / `CompoundGroup` | `basic/group/` | Binary tree nodes; compounds hold `a`, `b`, optional internal links |
+| `Group` / `LeafGroup` / `CompoundGroup` | [`basic/group/`](basic/group/README.md) | Binary tree; each group has `containerOrientation`; compounds hold `a`, `b` |
 | `MergeOption` | `basic/merge/` | Candidate pair + priority + optional aligned hub/side |
 | `BasicMergeState` | `basic/merge/` | Live groups, option queue, container maps |
 | `DirectedMergeState` / `GeneratorMergeState` | `directed/merge/`, `generators/merge/` | Axis helpers; holds generator + rule lists |

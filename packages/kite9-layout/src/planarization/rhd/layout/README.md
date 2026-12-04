@@ -3,17 +3,19 @@
 Given the binary **compound group** tree from [`../grouping/`](../grouping/README.md), `layoutRhd` in `src/layout.ts`:
 
 1. Create unordered H/V **layers** via [`createLayers`](collect-link-layers.ts) (aligned compound merges).
-2. Apply directed polarities from the **`consumed`** list as layer before-constraints.
+2. Walk the compound tree and apply anything already decided at `ON_CREATION` ([`applyDecidedConstraints`](collect-link-layers.ts)).
 3. Decide remaining **compass polarity** (L/R/U/D) for open compounds top-down.
 4. Convert to paint `LayoutData` via `rhdToLayoutData` (leaf `x`/`y` from `Layer.position`).
 
 ## 1. Create layers
 
-[`createLayers(top)`](collect-link-layers.ts) builds the initial H/V partitions and returns the compounds those partitions **consumed**:
+[`createLayers(top)`](collect-link-layers.ts) builds the initial H/V partitions:
 
 ```ts
 createLayers(top) → { unorderedH, unorderedV, consumed }
 ```
+
+`consumed` here is only the aligned directed compounds that **fused** layers (diagnostics). It is **not** what skips the polarity queue — that is `decided` from step 2.
 
 Before polarity is decided, every leaf sits in exactly one **H** layer and one **V** layer. `createLayers` **seeds** each unique leaf as its own layer per axis, then **fuses** via aligned compounds (union-find; dual-parent DAGs do not duplicate leaves):
 
@@ -27,34 +29,36 @@ A joining compound fuses only when each side’s leaves already lie in a **singl
 
 Each result bucket becomes a [`Layer`](Layer.ts) in [`LayerPlacementContext`](LayerPlacementContext.ts) (leaf → layer index). All layers begin in a single overlapping bucket for each dimension (`position` 0); later steps only **order** them relative to each other.
 
-`consumed` is only **directed** (L/R/U/D) aligned compounds that fused into layers. Axis-only `HORIZONTAL` / `VERTICAL` may still join layers but stay off `consumed` so step 3 can pick polarity. Step 3 skips `consumed` (it does not re-check `aligned`).
+## 2. Apply decided constraints
 
-## 2. Apply `consumed` constraints
+[`applyDecidedConstraints(ctx, top)`](collect-link-layers.ts) walks the compound tree. Anything with `LayoutSetPoint.ON_CREATION` that does not need a scored choice is handled here:
 
-[`applyConsumedConstraints`](collect-link-layers.ts) iterates the **`consumed`** list from step 1, calls `LayerPlacementContext.applyLayout` for each directed polarity, and records a layer decision (so the positions UI shows these constraints before scored placement).
+| Incoming state | Action |
+|----------------|--------|
+| Directed (L/R/U/D) `ON_CREATION` | `applyLayout` + **record decision** (first rows of the layer-decisions table) |
+| `null` `ON_CREATION` | Decided, nothing to apply (no decision row) |
+| `HORIZONTAL` / `VERTICAL` / open `null` | Left for step 3 |
 
-Each call adds unit **before** constraints between the leaf layers of side A and side B (`Layer.addBefore`). Cycles are skipped. Those forward edges push later layers to `position >= earlier.position + 1`.
+Directed applies add unit **before** constraints between the leaf layers of side A and side B (`Layer.addBefore`). Cycles are skipped. The tree walk is **bottom-up** (children before parents), so nested prescribed decisions appear first in the layer-decisions table and inner constraints are applied before outer ones.
 
-`consumed` is already restricted to directed (L/R/U/D) aligned compounds, so this pass does not touch open `null` / `HORIZONTAL` / `VERTICAL` groups (those stay for step 3). Unaligned directed `ON_CREATION` compounds are not in `consumed` — step 3 still applies them when polled (`commitDirected`).
+Returns **`decided`**: every compound that was handled here. `layoutRhd` passes that list into [`AbstractTopDownLayoutStrategy`](AbstractTopDownLayoutStrategy.ts) so those groups are excluded from the polarity queue (they do not appear again as queue decisions).
 
 ## 3. Decide remaining compass polarity top-down
 
-[`DirectionLayoutStrategy`](DirectionLayoutStrategy.ts) / [`AbstractTopDownLayoutStrategy`](AbstractTopDownLayoutStrategy.ts) walks the compound tree with [`MostNetworkedFirstLayoutQueue`](MostNetworkedFirstLayoutQueue.ts), given `consumed` from `createLayers`:
+[`DirectionLayoutStrategy`](DirectionLayoutStrategy.ts) / [`AbstractTopDownLayoutStrategy`](AbstractTopDownLayoutStrategy.ts) walks the compound tree with [`MostNetworkedFirstLayoutQueue`](MostNetworkedFirstLayoutQueue.ts), given **`decided`** from step 2:
 
-1. Offer the **top** compound (`consumed` compounds are completed immediately, then their children are still offered — see below).
-2. `poll` → decide or acknowledge that compound’s layout.
+1. Offer the **top** compound (`decided` compounds are `complete`d immediately without scoring, then their children are still offered — see below).
+2. `poll` → score/apply that compound’s layout → **append** a decision row (after the prescribed ones from step 2).
 3. `complete` (updates network scores for peers).
 4. Offer compound **children** only (leaves are not queued).
 5. Repeat until empty.
 
-Compounds in `consumed` are not queued for polarity (directed constraints already applied in steps 1–2), but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a consumed `DOWN`) can be decided. Among ready peers, the queue prefers most networked (links into already-completed groups), then largest, then lowest group number. Readiness uses `GroupAxis.isReadyToPosition` (both H and V parent compounds completed when dual-parented).
+Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then largest, then lowest group number. Readiness uses `GroupAxis.isReadyToPosition` (both H and V parent compounds completed when dual-parented).
 
-Per non-consumed compound, action follows `layout` stamped at grouping — see [grouping README compound layout](../grouping/README.md#compound-layout):
+Per non-decided compound:
 
 | Incoming state | Action |
 |----------------|--------|
-| Directed (unaligned `ON_CREATION`) | Apply now (`commitDirected`); continue to children |
-| `null` + `ON_CREATION` (X/Y recombine) | No polarity; mark done, continue to children |
 | `null` / `HORIZONTAL` / `VERTICAL` | Score candidate polarities (hinted, reverse, rotates filtered to allowed axis); pick best; apply |
 
 Scoring ([`LayoutEvaluator`](LayoutEvaluator.ts) via [`DirectionPlacementApproach`](DirectionPlacementApproach.ts)): **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis. Otherwise only the **overlapping-rank tie slice** of each side is scored: build a **position map** for that slice (min-normalize, place sides adjacent with gap 1). Score links **incident to overlap-slice leaves** (including to non-overlap siblings on the same compound side): both ends in the overlap → `numberOfLinks * |pos(from)−pos(to)|`; one end outside → distance from `from` to the near edge of the placed span when dest is above/below the shared live interval. Lower is better; ties break on 2D leaf overlap then “natural” hint.

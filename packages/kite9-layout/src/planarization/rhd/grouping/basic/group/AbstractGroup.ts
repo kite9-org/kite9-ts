@@ -3,7 +3,7 @@ import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { GroupAxis } from "../../../GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
-import type { Group } from "./Group.js";
+import type { ContainerOrientation, Group } from "./Group.js";
 
 export abstract class AbstractGroup implements Group {
   abstract readonly kind: "leaf" | "compound";
@@ -18,6 +18,9 @@ export abstract class AbstractGroup implements Group {
   abstract processLowestLevelLinks(lp: LinkProcessor): void;
   abstract addLeafGroupOrdinalsToSet(s: Set<number>): void;
   abstract contains(lg: Group): boolean;
+
+  /** Container attachment (direction may be null) — see {@link Group.containerOrientation}. */
+  containerOrientation: ContainerOrientation | null = null;
 
   live = false;
 

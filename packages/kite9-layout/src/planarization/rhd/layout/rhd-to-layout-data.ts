@@ -19,7 +19,7 @@ import {
   isLeafGroup,
   type Group,
 } from "../grouping/basic/group/Group.js";
-import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
+import { leafContainer, type LeafGroup } from "../grouping/basic/group/LeafGroup.js";
 import { ConnectedGroupLinkNode } from "../grouping/ConnectedGroupLinkNode.js";
 import { bucketsToLeafLayers } from "./LayerPlacementContext.js";
 
@@ -64,7 +64,7 @@ function leafFromOrderedLayers(
   row: number,
 ): PlacementLeaf {
   const connected = group.connected;
-  const container = group.container;
+  const container = leafContainer(group);
   return {
     label: leafLabel(group),
     groupNumber: group.groupNumber,
@@ -182,7 +182,7 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
     ) {
       continue;
     }
-    const container = leaf.container;
+    const container = leafContainer(leaf);
     if (!isConnectedRectangular(container)) continue;
 
     const pos = placed.position.get(leaf.groupNumber) ?? { x: 0, y: 0 };

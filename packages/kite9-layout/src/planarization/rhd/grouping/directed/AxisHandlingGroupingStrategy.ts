@@ -7,7 +7,6 @@ import {
 } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
 import { isConnectedRectangular } from "../../../../common/elements/TypeGuards.js";
-import { LogicException } from "../../../../logging/LogicException.js";
 import { GroupPhase } from "../../GroupPhase.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { LinkDetail, LinkProcessor } from "../../links/LinkManager.js";
@@ -16,8 +15,8 @@ import {
   LayoutSetPoint,
   type CompoundGroup,
 } from "../basic/group/CompoundGroup.js";
-import type { Group } from "../basic/group/Group.js";
-import type { LeafGroup } from "../basic/group/LeafGroup.js";
+import { type ContainerOrientation, type Group } from "../basic/group/Group.js";
+import { leafContainer, type LeafGroup } from "../basic/group/LeafGroup.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
 import type { MergeOption } from "../basic/merge/MergeOption.js";
 import { AbstractRuleBasedGroupingStrategy } from "./AbstractRuleBasedGroupingStrategy.js";
@@ -27,6 +26,14 @@ import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLeafGroup } from "./group/DirectedLeafGroup.js";
 import type { DirectedLinkManager } from "./group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "./merge/DirectedMergeState.js";
+
+/** Matrix applies when both sides carry a containerOrientation on the same container. */
+function sameOrientationContainer(
+  oa: ContainerOrientation | null,
+  ob: ContainerOrientation | null,
+): boolean {
+  return oa != null && ob != null && oa.container === ob.container;
+}
 
 /**
  * For directed merges, this strategy allows groups to be created which run x-axis-first
@@ -128,8 +135,8 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       const axisChecker: LinkProcessor = {
         process: (originatingGroup, destinationGroup, ld3) => {
           if (this.isLinkAgainstAxis(out, ld3)) {
-            const from = (originatingGroup as LeafGroup).container;
-            const to = (destinationGroup as LeafGroup).container;
+            const from = leafContainer(originatingGroup as LeafGroup);
+            const to = leafContainer(destinationGroup as LeafGroup);
             const fromExpanded = getFirstExpandingContainer(from);
             const toExpanded = getFirstExpandingContainer(to);
             if (fromExpanded != null && !isParentOrSelf(to, fromExpanded)) {
@@ -159,19 +166,19 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
   }
 
   /**
-   * Set layout at ON_CREATION when evidence exists; leave null for undirected
-   * UNKNOWN merges (four-way placement). Directed links keep polarity (L/R/U/D)
-   * with aligned=true; buddy stamps H/V with aligned=false; MergePlane / container
-   * may stamp H/V with aligned=true when polarity is still open.
+   * Set layout at ON_CREATION:
+   * 1. Directed internal edge → polarity from the link.
+   * 2. Else, same-container `containerOrientation` matrix (see basic/group README).
+   * 3. Else buddy / container axis.
    */
   identifyGroupDirection(out: CompoundGroup, ms: BasicMergeState, mo?: MergeOption): void {
     const c = this.getCommonContainer(out, ms);
     const containerAxis = this.getAxisLayoutForContainer(c);
-    const lda = out.internalLinkA;
-    const ldb = out.internalLinkB;
     this.checkForInternalContradictions(out, out.internalLinkA, out.internalLinkB, ms);
 
-    // Directed internal link(s) → fixed polarity + aligned (prescribed layers).
+    const lda = out.internalLinkA;
+    const ldb = out.internalLinkB;
+
     let fromLink: Layout | null = null;
     if (lda != null && ldb != null) {
       fromLink = GroupPhase.getLayoutForDirection(
@@ -192,10 +199,80 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     } else if (ldb != null) {
       fromLink = GroupPhase.getLayoutForDirection(ldb.direction);
     }
+
+    // 1. Directed edge wins — absolute link polarity, not A/B side order.
     if (fromLink != null) {
       out.setLayout(fromLink, LayoutSetPoint.ON_CREATION, true);
+      out.containerOrientation = null;
+      return;
     }
 
+    const oa = out.a.containerOrientation;
+    const ob = out.b.containerOrientation;
+    const sa = oa?.direction ?? null;
+    const sb = ob?.direction ?? null;
+
+    // 2. No directed edge: side matrix when both orientations share a container.
+    if (sameOrientationContainer(oa, ob)) {
+      // After polarity, keep container with null direction (no single side left).
+      const containerOnly: ContainerOrientation = {
+        container: oa!.container,
+        direction: null,
+      };
+
+      if (sa != null && sb != null) {
+        if (sa === sb) {
+          // Same side: H for U/D, V for L/R; keep orientation.
+          const axis = axisLayoutFromAlignedSide(sa);
+          if (axis != null) {
+            out.setLayout(axis, LayoutSetPoint.ON_CREATION, true);
+          }
+          out.containerOrientation = oa!;
+          return;
+        }
+        if (reverseDirection(sa) === sb) {
+          // Opposite on same container: sides face outward, so A→B is
+          // reverse(sa) (= sb). (sa would put the right-facing hub on the left.)
+          const polarity = GroupPhase.getLayoutForDirection(sb);
+          if (polarity != null) {
+            out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+          }
+          out.containerOrientation = containerOnly;
+          return;
+        }
+        // Perpendicular: null layout ON_CREATION (ignored later by placement).
+        out.setLayout(null, LayoutSetPoint.ON_CREATION, false);
+        out.containerOrientation = containerOnly;
+        return;
+      }
+
+      if (sa == null && sb != null) {
+        // Only B directed: polarity = sb.
+        const polarity = GroupPhase.getLayoutForDirection(sb);
+        if (polarity != null) {
+          out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+        }
+        out.containerOrientation = containerOnly;
+        return;
+      }
+
+      if (sa != null && sb == null) {
+        // Only A directed: polarity = reverse(sa).
+        const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
+        if (polarity != null) {
+          out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+        }
+        out.containerOrientation = containerOnly;
+        return;
+      }
+
+      // Both undirected on same container — keep container, fall through for layout.
+      out.containerOrientation = containerOnly;
+    } else {
+      out.containerOrientation = null;
+    }
+
+    // 3. Fall through: buddy / container (orientation already set above).
     // Buddy merge: hub side is perpendicular to A↔B layout (see generators README).
     if (out.layout == null && mo?.alignedDirection != null) {
       const buddyAxis = axisLayoutFromAlignedSide(mo.alignedDirection);
@@ -353,15 +430,22 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     a.linkManager.notifyAxisChange();
   }
 
-  override createLeafGroup(gln: GroupLinkNode, ord: Rectangular): LeafGroup {
+  override createLeafGroup(
+    gln: GroupLinkNode,
+    side: Direction | null = null,
+  ): LeafGroup {
     this.containerCount++;
+    const container = gln.getContainer();
+    // Always attach owning container; direction null for undirected hubs/bodies.
+    const orientation: ContainerOrientation | null =
+      container != null ? { container, direction: side } : null;
     const out = new DirectedLeafGroup(
       gln,
-      ord,
       this.groupCount,
       this.nextHashCode(),
       this.log,
       this.ms,
+      orientation,
     );
     this.groupCount++;
     this.allGroups.add(out);
@@ -450,3 +534,4 @@ function axisLayoutFromAlignedSide(side: Direction): Layout | null {
       return null;
   }
 }
+

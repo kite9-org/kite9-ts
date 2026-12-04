@@ -1,12 +1,12 @@
 {
   "grid": {
-    "contentCols": 7,
-    "contentRows": 3
+    "contentCols": 6,
+    "contentRows": 2
   },
   "placements": [
     {
       "id": "one",
-      "col": 5,
+      "col": 6,
       "row": 1
     },
     {
@@ -16,14 +16,15 @@
     },
     {
       "id": "three",
-      "col": 7,
-      "row": 3
+      "col": 6,
+      "row": 2
     },
     {
       "id": "meets",
       "col": 3,
       "row": 1,
-      "rowEnd": 3
+      "colEnd": 4,
+      "rowEnd": 2
     },
     {
       "id": "one__hub__left",
@@ -142,6 +143,9 @@
     "l1": {
       "rendered": true
     },
+    "l2": {
+      "rendered": true
+    },
     "l3": {
       "rendered": true
     }
@@ -151,28 +155,24 @@
       "contentColSizes": [
         73,
         40,
-        75,
         40,
-        72,
+        40,
         40,
         83
       ],
       "contentRowSizes": [
-        61,
         61,
         61
       ],
       "colSizes": [
         73,
         40,
-        75,
         40,
-        72,
+        40,
         40,
         83
       ],
       "rowSizes": [
-        61,
         61,
         61
       ],
@@ -240,12 +240,16 @@
       "endId": "one__hub__left",
       "route": [
         {
-          "yi": 1,
+          "yi": 0,
           "track": "h1s:meets.r"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 4,
+          "track": "v3"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
         },
         {
           "yi": 0,
@@ -258,12 +262,16 @@
       "endId": "two__hub__right",
       "route": [
         {
-          "yi": 1,
+          "yi": 0,
           "track": "h1s:meets.l"
         },
         {
           "xi": 1,
           "track": "v1"
+        },
+        {
+          "yi": 1,
+          "track": "h1s:two.r"
         }
       ]
     },
@@ -272,20 +280,16 @@
       "endId": "three__hub__left",
       "route": [
         {
-          "yi": 1,
+          "yi": 0,
           "track": "h1s:meets.r"
         },
         {
-          "xi": 3,
-          "track": "v2"
-        },
-        {
-          "xi": 5,
+          "xi": 4,
           "track": "v3"
         },
         {
-          "yi": 2,
-          "track": "h2"
+          "yi": 1,
+          "track": "h1s:three.l"
         }
       ]
     }

@@ -1,87 +1,31 @@
 {
   "grid": {
-    "contentCols": 7,
-    "contentRows": 7,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      54,
-      40,
-      12,
-      54,
-      55,
-      12,
-      10
-    ],
-    "contentRowSizes": [
-      10,
-      12,
-      73,
-      40,
-      12,
-      10,
-      61
-    ],
-    "colSizes": [
-      54,
-      40,
-      12,
-      54,
-      55,
-      12,
-      10
-    ],
-    "rowSizes": [
-      10,
-      12,
-      73,
-      40,
-      12,
-      10,
-      61
-    ]
+    "contentCols": 6,
+    "contentRows": 9
   },
   "placements": [
     {
       "id": "a",
-      "col": 4,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "col": 3,
+      "row": 3
     },
     {
       "id": "b",
-      "col": 5,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "col": 4,
+      "row": 3
     },
     {
       "id": "c1",
-      "col": 3,
+      "col": 2,
       "row": 2,
-      "colEnd": 6,
+      "colEnd": 5,
       "rowEnd": 5
     },
     {
       "id": "c",
       "col": 1,
-      "row": 7,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 9,
+      "colEnd": 6
     },
     {
       "id": "a__hub__left",
@@ -210,13 +154,99 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        54,
+        55,
+        12,
+        10
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        73,
+        40,
+        12,
+        40,
+        10,
+        40,
+        61
+      ],
+      "colSizes": [
+        10,
+        12,
+        54,
+        55,
+        12,
+        10
+      ],
+      "rowSizes": [
+        10,
+        12,
+        73,
+        40,
+        12,
+        40,
+        10,
+        40,
+        61
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "a",
+        "size": {
+          "w": 34,
+          "h": 53
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "b",
+        "size": {
+          "w": 35,
+          "h": 53
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "c",
+        "size": {
+          "w": 34,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "pa",
-      "endId": "c__hub__right",
+      "endId": "c__hub__up",
       "route": [
         {
-          "xi": 3,
+          "xi": 2,
           "track": "v2s:a.d"
         },
         {
@@ -228,21 +258,25 @@
           "track": "h4"
         },
         {
-          "yi": 6,
+          "yi": 7,
           "track": "h5"
         },
         {
-          "xi": 1,
-          "track": "v1"
+          "xi": 3,
+          "track": "v3"
+        },
+        {
+          "xi": 2,
+          "track": "v3s:c.u"
         }
       ]
     },
     "l2": {
       "startId": "pb",
-      "endId": "c__hub__right",
+      "endId": "c__hub__up",
       "route": [
         {
-          "xi": 4,
+          "xi": 3,
           "track": "v3s:b.d"
         },
         {
@@ -254,24 +288,12 @@
           "track": "h4"
         },
         {
-          "yi": 6,
+          "xi": 2,
+          "track": "v3s:c.u"
+        },
+        {
+          "yi": 7,
           "track": "h5"
-        },
-        {
-          "xi": 3,
-          "track": "v3s:c1.d"
-        },
-        {
-          "xi": 4,
-          "track": "v3"
-        },
-        {
-          "xi": 3,
-          "track": "v2s:a.d"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
         }
       ]
     }

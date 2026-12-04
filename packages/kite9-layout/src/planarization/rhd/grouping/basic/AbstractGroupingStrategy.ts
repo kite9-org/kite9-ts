@@ -6,7 +6,7 @@ import type { GroupingStrategy } from "../GroupingStrategy.js";
 import type { GroupResult } from "../GroupResult.js";
 import type { CompoundGroup } from "./group/CompoundGroup.js";
 import type { Group } from "./group/Group.js";
-import type { LeafGroup } from "./group/LeafGroup.js";
+import { leafContainer, type LeafGroup } from "./group/LeafGroup.js";
 import { GroupContainerState, type BasicMergeState } from "./merge/BasicMergeState.js";
 import type { MergeOption } from "./merge/MergeOption.js";
 
@@ -196,13 +196,9 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
   protected abstract groupChangedContainer(ms: BasicMergeState, g: Group): void;
 
   protected initContained(ms: BasicMergeState, leaves: LeafGroup[], toAdd: LeafGroup): void {
-    // set up container details
-    const c2 = toAdd.container;
-    ms.addGroupContainerMapping(
-      toAdd,
-      c2,
-      toAdd.occupiesSpace() ? GroupContainerState.HAS_CONTENT : GroupContainerState.NO_CONTENT,
-    );
+    // Leaf connected is always a GroupLinkNode (port / hub / -dl), never a
+    // rectangular body — map as NO_CONTENT.
+    ms.addGroupContainerMapping(toAdd, leafContainer(toAdd), GroupContainerState.NO_CONTENT);
     leaves.push(toAdd);
   }
 

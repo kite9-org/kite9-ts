@@ -1,13 +1,13 @@
 {
   "grid": {
-    "contentCols": 4,
-    "contentRows": 3
+    "contentCols": 5,
+    "contentRows": 5
   },
   "placements": [
     {
       "id": "one",
-      "col": 3,
-      "row": 3
+      "col": 4,
+      "row": 5
     },
     {
       "id": "two",
@@ -16,14 +16,14 @@
     },
     {
       "id": "three",
-      "col": 4,
+      "col": 5,
       "row": 3
     },
     {
       "id": "meets",
       "col": 3,
       "row": 1,
-      "colEnd": 4
+      "colEnd": 5
     },
     {
       "id": "one__hub__left",
@@ -139,9 +139,6 @@
     }
   ],
   "contradictions": {
-    "l1": {
-      "rendered": true
-    },
     "l3": {
       "rendered": true
     }
@@ -151,10 +148,13 @@
       "contentColSizes": [
         73,
         40,
+        40,
         72,
         83
       ],
       "contentRowSizes": [
+        61,
+        40,
         61,
         40,
         61
@@ -162,10 +162,13 @@
       "colSizes": [
         73,
         40,
+        40,
         72,
         83
       ],
       "rowSizes": [
+        61,
+        40,
         61,
         40,
         61
@@ -234,7 +237,7 @@
       "endId": "one__hub__up",
       "route": [
         {
-          "xi": 2,
+          "xi": 3,
           "track": "v2s:meets.d"
         },
         {
@@ -242,12 +245,8 @@
           "track": "h1"
         },
         {
-          "xi": 3,
-          "track": "v2"
-        },
-        {
-          "xi": 2,
-          "track": "v1s:one.u"
+          "yi": 3,
+          "track": "h2"
         }
       ]
     },
@@ -270,7 +269,7 @@
       "endId": "three__hub__up",
       "route": [
         {
-          "xi": 2,
+          "xi": 3,
           "track": "v2s:meets.d"
         },
         {
@@ -278,8 +277,8 @@
           "track": "h1"
         },
         {
-          "xi": 3,
-          "track": "v2s:three.u"
+          "xi": 4,
+          "track": "v3"
         }
       ]
     }

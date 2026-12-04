@@ -34,7 +34,7 @@ import { ConnectedGroupLinkNode } from "./grouping/ConnectedGroupLinkNode.js";
 import type { GroupLinkNode } from "./grouping/GroupLinkNode.js";
 import type { CompoundGroup } from "./grouping/basic/group/CompoundGroup.js";
 import type { Group } from "./grouping/basic/group/Group.js";
-import type { LeafGroup } from "./grouping/basic/group/LeafGroup.js";
+import { leafContainer, type LeafGroup } from "./grouping/basic/group/LeafGroup.js";
 import type { MergeOption } from "./grouping/basic/merge/MergeOption.js";
 import type { ContradictionHandler } from "./links/ContradictionHandler.js";
 import { OrderingTemporaryBiDirectional } from "./links/OrderingTemporaryBiDirectional.js";
@@ -148,7 +148,10 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     return true;
   }
 
-  abstract createLeafGroup(gln: GroupLinkNode, ord: Rectangular): LeafGroup;
+  abstract createLeafGroup(
+    gln: GroupLinkNode,
+    side?: Direction | null,
+  ): LeafGroup;
 
   abstract createCompoundGroup(
     a: Group,
@@ -207,7 +210,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         }
         let prevLg: LeafGroup | null = null;
         for (const next of sortedPorts) {
-          const lg = this.createLeafGroup(next, ord);
+          const lg = this.createLeafGroup(next, next.getPortDirection());
           created++;
           // Port leaf groups must own their connection ends (glyph ends are
           // registered in populateConnectedElementLeafGroups). Without this,
@@ -280,7 +283,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       if (nextLg == null && needsOrder) {
         const gln = new ConnectedGroupLinkNode(nextE, "-hub");
         nextE.addTemporaryContent(gln);
-        nextLg = this.createLeafGroup(gln, nextE);
+        nextLg = this.createLeafGroup(gln, null);
         created++;
       }
       if (prevLg != null && nextLg != null && needsOrder) {
@@ -297,7 +300,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
   /** First leaf created for `element` since `before` was snapshotted. */
   private leafAddedFor(element: Rectangular, before: ReadonlySet<LeafGroup>): LeafGroup | null {
     for (const g of this.allGroups) {
-      if (!before.has(g) && g.container === element) return g;
+      if (!before.has(g) && leafContainer(g) === element) return g;
     }
     return null;
   }
@@ -342,7 +345,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
           de == null,
         );
         parent.addTemporaryContent(gln);
-        const ggGrid = this.createLeafGroup(gln, parent);
+        const ggGrid = this.createLeafGroup(gln, null);
         created++;
         gridGroups.set(key(x, y), ggGrid);
       }
@@ -383,7 +386,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     // leaf group for it of some sort.
     const gln = new ConnectedGroupLinkNode(ord, "-bareleaf");
     ord.addTemporaryContent(gln);
-    this.createLeafGroup(gln, ord);
+    this.createLeafGroup(gln, null);
     return 1;
   }
 
@@ -396,29 +399,20 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         })
       : new Map();
 
-    const directedLeafGroupsNeeded = Math.max(
-      connectionsByDimension.get(Dimension.H)?.length ?? 0,
-      connectionsByDimension.get(Dimension.V)?.length ?? 0,
-    );
-
-    // map the directed links
-    for (let i = 1; i <= directedLeafGroupsNeeded; i++) {
-      const gln = new ConnectedGroupLinkNode(ord, `-dl${i}`);
+    // One `-dlN` per directed connection (one link, one side — no H/V corners).
+    const directed = [
+      ...(connectionsByDimension.get(Dimension.H) ?? []),
+      ...(connectionsByDimension.get(Dimension.V) ?? []),
+    ];
+    let i = 1;
+    for (const link of directed) {
+      const gln = new ConnectedGroupLinkNode(ord, `-dl${i++}`);
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, ord);
+      const side = outwardDirectedSide(ord, link);
+      const lg = this.createLeafGroup(gln, side);
       created++;
-      const hLink = connectionsByDimension.get(Dimension.H)?.[i - 1] ?? null;
-      const vLink = connectionsByDimension.get(Dimension.V)?.[i - 1] ?? null;
-
-      if (hLink != null) {
-        const hFrom = hLink.getFrom() === (ord as unknown);
-        this.setLinkEnd(hLink, hFrom, lg);
-      }
-
-      if (vLink != null) {
-        const vFrom = vLink.getFrom() === (ord as unknown);
-        this.setLinkEnd(vLink, vFrom, lg);
-      }
+      const from = link.getFrom() === (ord as unknown);
+      this.setLinkEnd(link, from, lg);
     }
 
     // for now, map all undirected links to the same node
@@ -426,7 +420,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (undirectedConnections != null && undirectedConnections.length > 0) {
       const gln = new ConnectedGroupLinkNode(ord, "-und");
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, ord);
+      const lg = this.createLeafGroup(gln, null);
       created++;
       for (const it of undirectedConnections) {
         const from = it.getFrom() === (ord as unknown);
@@ -495,8 +489,8 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
 
       const from = value.get(true)!;
       const to = value.get(false)!;
-      let fromDir = c.getDrawDirectionFrom(from.container as unknown as Connected);
-      let toDir = c.getDrawDirectionFrom(to.container as unknown as Connected);
+      let fromDir = c.getDrawDirectionFrom(leafContainer(from) as unknown as Connected);
+      let toDir = c.getDrawDirectionFrom(leafContainer(to) as unknown as Connected);
       if (this.ch.isContradicting(c)) {
         fromDir = null;
         toDir = null;
@@ -614,4 +608,11 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       group.log(this.log);
     }
   }
+}
+
+/** Outward draw direction from `ord` for a single directed connection. */
+function outwardDirectedSide(ord: Rectangular, link: Connection): Direction | null {
+  const dd = link.getDrawDirection();
+  if (dd == null) return null;
+  return link.getFrom() === (ord as unknown) ? dd : reverseDirection(dd);
 }

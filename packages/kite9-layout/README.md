@@ -69,7 +69,7 @@ flowchart TB
 
 | Suffix | When created | Role |
 | --- | --- | --- |
-| `-dl1`, `-dl2`, … | Element has directed links | One hub per directed “slot” (count = max of H-directed and V-directed link counts). Each hub owns one H link and/or one V link via `linkEndMap`. |
+| `-dl1`, `-dl2`, … | Element has directed links | One hub per directed connection. Each hub owns exactly one directed link via `linkEndMap` and has a `containerOrientation`. |
 | `-und` | Element has undirected links | Single shared hub for all undirected connections on that element. |
 | `-bareleaf` | Element has no connections | Placeholder leaf so an unconnected rectangular still occupies space in the group tree. No real connections attach (`linkEndMap` unused); sibling `LEFT`/`RIGHT`/`UP`/`DOWN` ordering temporaries may still `sortLink` to it. |
 | `-hub` | Child needs a leaf for `LEFT`/`RIGHT`/`UP`/`DOWN` container ordering but none was created yet | Stand-in leaf so temporary ordering edges can chain siblings. |

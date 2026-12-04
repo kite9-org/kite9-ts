@@ -128,8 +128,10 @@ export function countApplicableConstraints(
   idsB: Set<number>,
   aFirst: boolean,
 ): number {
-  const overlap = overlappingLayerIds(layers, idsA, idsB);
-  const { a, b } = sideIds(overlap.a, overlap.b);
+  // TEMP: overlap filter off — compare r03_05 with/without.
+  // const overlap = overlappingLayerIds(layers, idsA, idsB);
+  // const { a, b } = sideIds(overlap.a, overlap.b);
+  const { a, b } = sideIds(idsA, idsB);
   if (a.length === 0 || b.length === 0) return 0;
   const first = aFirst ? a : b;
   const second = aFirst ? b : a;
@@ -154,8 +156,10 @@ export function constrainSides(
   idsB: Set<number>,
   aFirst: boolean,
 ): number {
-  const overlap = overlappingLayerIds(layers, idsA, idsB);
-  const { a, b } = sideIds(overlap.a, overlap.b);
+  // TEMP: overlap filter off — compare r03_05 with/without.
+  // const overlap = overlappingLayerIds(layers, idsA, idsB);
+  // const { a, b } = sideIds(overlap.a, overlap.b);
+  const { a, b } = sideIds(idsA, idsB);
   if (a.length === 0 || b.length === 0) return 0;
 
   const first = aFirst ? a : b;
@@ -395,6 +399,21 @@ export class LayerPlacementContext {
     for (const [k, ca] of aAt) {
       const cb = bAt.get(k);
       if (cb != null && cb > 0) n += ca + cb;
+    }
+    return n;
+  }
+
+  /**
+   * Distinct unordered-H ranks (columns) occupied by both A and B.
+   */
+  countColumnOverlap(gg: CompoundGroup): number {
+    const leavesA = collectLeaves(gg.a);
+    const leavesB = collectLeaves(gg.b);
+    const colsA = new Set(leavesA.map((l) => this.leafRank(l, true)));
+    const colsB = new Set(leavesB.map((l) => this.leafRank(l, true)));
+    let n = 0;
+    for (const c of colsA) {
+      if (colsB.has(c)) n++;
     }
     return n;
   }

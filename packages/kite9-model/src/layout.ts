@@ -183,6 +183,11 @@ export type PlacementLayerDecision = {
    */
   leafOverlap: number;
   /**
+   * Distinct unordered-H ranks (columns) where both A and B have at least one
+   * leaf, counted before applying this polarity.
+   */
+  columnOverlap: number;
+  /**
    * True when there was no 2D leaf overlap (or no shared decision-axis rank) —
    * layout constraints were not applied.
    */

@@ -1,80 +1,24 @@
 {
   "grid": {
     "contentCols": 8,
-    "contentRows": 6,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      54,
-      40,
-      10,
-      12,
-      40,
-      55,
-      12,
-      10
-    ],
-    "contentRowSizes": [
-      85,
-      12,
-      61,
-      61,
-      12,
-      10
-    ],
-    "colSizes": [
-      54,
-      40,
-      10,
-      12,
-      40,
-      55,
-      12,
-      10
-    ],
-    "rowSizes": [
-      85,
-      12,
-      61,
-      61,
-      12,
-      10
-    ]
+    "contentRows": 7
   },
   "placements": [
     {
       "id": "a",
       "col": 1,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "rowEnd": 7
     },
     {
       "id": "b",
       "col": 6,
-      "row": 3,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 3
     },
     {
       "id": "c",
       "col": 6,
-      "row": 4,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 4
     },
     {
       "id": "targets",
@@ -210,22 +154,111 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    },
+    "l2": {
+      "rendered": true
+    }
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        54,
+        40,
+        10,
+        12,
+        40,
+        55,
+        12,
+        10
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        61,
+        61,
+        12,
+        10,
+        40
+      ],
+      "colSizes": [
+        54,
+        40,
+        10,
+        12,
+        40,
+        55,
+        12,
+        10
+      ],
+      "rowSizes": [
+        10,
+        12,
+        61,
+        61,
+        12,
+        10,
+        40
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "a",
+        "size": {
+          "w": 34,
+          "h": 65
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "b",
+        "size": {
+          "w": 35,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "c",
+        "size": {
+          "w": 34,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "p1",
       "endId": "b__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:a.r"
+          "yi": 3,
+          "track": "h1s:a.r"
         },
         {
           "xi": 1,
           "track": "v1"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
         },
         {
           "yi": 2,
@@ -246,28 +279,20 @@
       "endId": "c__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:a.r"
+          "yi": 3,
+          "track": "h5s:a.r"
         },
         {
           "xi": 1,
           "track": "v1"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 5,
+          "track": "h5"
         },
         {
-          "yi": 2,
-          "track": "h2"
-        },
-        {
-          "yi": 3,
-          "track": "h3"
-        },
-        {
-          "yi": 2,
-          "track": "h3s:targets.l"
+          "yi": 4,
+          "track": "h4"
         },
         {
           "yi": 3,

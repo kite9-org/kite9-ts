@@ -1,6 +1,6 @@
 {
   "grid": {
-    "contentCols": 10,
+    "contentCols": 11,
     "contentRows": 5
   },
   "placements": [
@@ -12,18 +12,19 @@
     {
       "id": "links",
       "col": 5,
-      "row": 3
+      "row": 3,
+      "colEnd": 6
     },
     {
       "id": "b1",
       "col": 2,
       "row": 2,
-      "colEnd": 7,
+      "colEnd": 8,
       "rowEnd": 4
     },
     {
       "id": "two",
-      "col": 10,
+      "col": 11,
       "row": 1,
       "rowEnd": 5
     },
@@ -148,7 +149,8 @@
         12,
         70,
         40,
-        65,
+        40,
+        40,
         40,
         12,
         10,
@@ -167,7 +169,8 @@
         12,
         70,
         40,
-        65,
+        40,
+        40,
         40,
         12,
         10,
@@ -250,16 +253,16 @@
           "track": "h2s:links.r"
         },
         {
-          "xi": 5,
-          "track": "v4"
-        },
-        {
-          "xi": 7,
+          "xi": 6,
           "track": "v5"
         },
         {
           "xi": 8,
           "track": "v6"
+        },
+        {
+          "xi": 9,
+          "track": "v7"
         }
       ]
     }

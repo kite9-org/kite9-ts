@@ -1,32 +1,31 @@
 {
   "grid": {
-    "contentCols": 10,
-    "contentRows": 5
+    "contentCols": 11,
+    "contentRows": 6
   },
   "placements": [
     {
       "id": "one",
       "col": 3,
-      "row": 3
+      "row": 4
     },
     {
       "id": "b1",
       "col": 2,
-      "row": 2,
+      "row": 3,
       "colEnd": 5,
-      "rowEnd": 4
+      "rowEnd": 5
     },
     {
       "id": "links",
       "col": 8,
       "row": 1,
-      "rowEnd": 5
+      "colEnd": 9
     },
     {
       "id": "two",
-      "col": 10,
-      "row": 1,
-      "rowEnd": 5
+      "col": 11,
+      "row": 1
     },
     {
       "id": "one__hub__left",
@@ -141,7 +140,11 @@
       "type": "percentage"
     }
   ],
-  "contradictions": {},
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    }
+  },
   "sizing": {
     "grid": {
       "contentColSizes": [
@@ -152,11 +155,13 @@
         12,
         10,
         40,
-        65,
+        40,
+        40,
         40,
         70
       ],
       "contentRowSizes": [
+        61,
         10,
         12,
         61,
@@ -171,11 +176,13 @@
         12,
         10,
         40,
-        65,
+        40,
+        40,
         40,
         70
       ],
       "rowSizes": [
+        61,
         10,
         12,
         61,
@@ -233,8 +240,8 @@
       "endId": "one__hub__right",
       "route": [
         {
-          "yi": 2,
-          "track": "h2s:links.l"
+          "yi": 0,
+          "track": "h0s:links.l"
         },
         {
           "xi": 6,
@@ -247,6 +254,18 @@
         {
           "xi": 3,
           "track": "v3"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        },
+        {
+          "yi": 2,
+          "track": "h2"
+        },
+        {
+          "yi": 3,
+          "track": "h3"
         }
       ]
     },
@@ -255,12 +274,12 @@
       "endId": "two__hub__left",
       "route": [
         {
-          "yi": 2,
-          "track": "h2s:links.r"
+          "yi": 0,
+          "track": "h0s:links.r"
         },
         {
-          "xi": 8,
-          "track": "v6"
+          "xi": 9,
+          "track": "v7"
         }
       ]
     }

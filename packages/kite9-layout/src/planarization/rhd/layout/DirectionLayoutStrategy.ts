@@ -8,9 +8,9 @@ import type { PlacementApproach } from "./PlacementApproach.js";
 export class DirectionLayoutStrategy extends AbstractTopDownLayoutStrategy {
   constructor(
     ctx: LayerPlacementContext,
-    consumed: readonly CompoundGroup[] = [],
+    decided: readonly CompoundGroup[] = [],
   ) {
-    super(ctx, consumed);
+    super(ctx, decided);
   }
 
   public override createPlacementApproach(

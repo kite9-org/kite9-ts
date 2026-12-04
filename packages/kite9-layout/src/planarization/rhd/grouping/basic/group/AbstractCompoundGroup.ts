@@ -39,24 +39,8 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   }
 
   setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {
-    if (layout !== this.layout) {
-      if (this._layoutSetPoint != null && this._layoutSetPoint !== t) {
-        // Later pipeline phases may refine an earlier decision (e.g. ON_CREATION
-        // HORIZONTAL → PLACEMENT_APPROACH RIGHT). Reject only regressions.
-        const order: Record<LayoutSetPoint, number> = {
-          [LayoutSetPoint.ON_CREATION]: 0,
-          [LayoutSetPoint.AXIS_FORCED]: 1,
-          [LayoutSetPoint.PLACEMENT_APPROACH]: 2,
-        };
-        if (order[t] < order[this._layoutSetPoint]) {
-          throw new LogicException("Layout already set");
-        }
-      }
-      this.layout = layout;
-      this._layoutSetPoint = t;
-    } else if (this._layoutSetPoint == null) {
-      this._layoutSetPoint = t;
-    }
+    this.layout = layout;
+    this._layoutSetPoint = t;
     this.aligned = aligned;
   }
 

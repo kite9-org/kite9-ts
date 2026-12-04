@@ -1,6 +1,6 @@
 /**
  * Unordered H/V leaf layers from aligned compound merges, plus applying
- * directed constraints for consumed compounds (steps 1–2 of layout).
+ * already-decided ON_CREATION constraints (steps 1–2 of layout).
  *
  * Each unique leaf starts as its own layer per axis; aligned joining compounds
  * fuse sides when each side is already a single component. Dual-parented
@@ -29,9 +29,10 @@ export type CreateLayersResult = {
   unorderedH: LeafGroup[][];
   unorderedV: LeafGroup[][];
   /**
-   * Directed (L/R/U/D) aligned compounds already fused into layers — polarity
-   * pass skips these. Axis-only HORIZONTAL/VERTICAL still join layers but are
-   * not consumed (they still need L/R or U/D decided).
+   * Directed (L/R/U/D) aligned compounds already fused into layers (diagnostics
+   * only). Queue exclusion uses `decided` from {@link applyDecidedConstraints},
+   * not this list. Axis-only HORIZONTAL/VERTICAL still join layers but are not
+   * listed here (they still need L/R or U/D decided).
    */
   consumed: CompoundGroup[];
 };
@@ -195,7 +196,7 @@ function sortLayers(layers: LeafGroup[][]): LeafGroup[][] {
 
 /**
  * Step 1: seed one H/V layer per unique leaf, fuse via aligned joins, and
- * return directed compounds those fusions consumed (skipped by polarity pass).
+ * return directed compounds those fusions consumed (fuse diagnostics only).
  */
 export function createLayers(top: Group): CreateLayersResult {
   const leaves = uniqueLeaves(top);
@@ -211,69 +212,101 @@ export function createLayers(top: Group): CreateLayersResult {
 }
 
 /**
- * Step 2: apply each consumed compound’s directed polarity as layer
- * before-constraints on {@link ctx}, and record a decision so the positions
- * UI shows those constraints were added before scored placement.
+ * True when grouping already fixed the outcome: directed polarity or
+ * null non-layout at {@link LayoutSetPoint.ON_CREATION}. Axis-only H/V and
+ * open null still need a scored decision in step 3.
  */
-export function applyConsumedConstraints(
-  ctx: LayerPlacementContext,
-  consumed: readonly CompoundGroup[],
-): void {
-  for (const g of consumed) {
-    const ld = g.layout;
-    if (ld == null || !isDirectedPolarity(ld)) continue;
+export function isLayoutAlreadyDecided(g: CompoundGroup): boolean {
+  if (g.getLayoutSetPoint() !== LayoutSetPoint.ON_CREATION) return false;
+  const ld = g.layout;
+  return ld == null || isDirectedPolarity(ld);
+}
 
-    const horiz = isHorizontalLayout(ld);
-    const ev = evaluateLayout(g, {
-      leafRank: (leaf) => ctx.leafRank(leaf, horiz),
-    });
-    const aFirst = ld === Layout.RIGHT || ld === Layout.DOWN;
-    const naturalScore = aFirst ? ev.aFirstScore : ev.bFirstScore;
-    const reversed = reverseLayout(ld)!;
-    const reversedScore = aFirst ? ev.bFirstScore : ev.aFirstScore;
-    const options = [
-      {
-        layout: String(ld),
-        score: naturalScore,
-        exitScore: naturalScore,
-        ...(ev.skipped ? { skipped: true as const } : {}),
-      },
-      {
-        layout: String(reversed),
-        score: reversedScore,
-        exitScore: reversedScore,
-        ...(ev.skipped ? { skipped: true as const } : {}),
-      },
-    ];
-    // Single-axis prescribed: fill the axis being constrained.
-    const aHLabel = horiz ? ctx.sideContentsLabel(g.a, true) : "";
-    const bHLabel = horiz ? ctx.sideContentsLabel(g.b, true) : "";
-    const aVLabel = horiz ? "" : ctx.sideContentsLabel(g.a, false);
-    const bVLabel = horiz ? "" : ctx.sideContentsLabel(g.b, false);
-    const leafOverlap = ctx.countLeafOverlap(g, ld);
-    const skipApply = leafOverlap === 0 || !!ev.skipped;
-    if (!skipApply) {
-      ctx.applyLayout(g, ld);
-    }
-    const optionsMarked = skipApply
-      ? options.map((o) => ({ ...o, skipped: true as const }))
-      : options;
-    ctx.recordDecision({
-      groupNumber: g.groupNumber,
-      axis: horiz ? "H" : "V",
-      chosen: String(ld),
-      options: optionsMarked,
-      aHLabel,
-      aVLabel,
-      bHLabel,
-      bVLabel,
-      layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.ON_CREATION,
-      networkSize: null,
-      groupSize: g.size,
-      leafOverlap,
-      layoutSkipped: skipApply,
-      rankStart: ev.start,
-      rankEnd: ev.end,
-    });
+/**
+ * Step 2: walk the compound tree and apply anything that does not need a
+ * scored decision. Directed `ON_CREATION` polarities become layer before-
+ * constraints (and recorded decisions). `null` `ON_CREATION` is decided with
+ * nothing to apply. Returns the decided set for the placement queue to skip.
+ */
+export function applyDecidedConstraints(
+  ctx: LayerPlacementContext,
+  top: Group,
+): CompoundGroup[] {
+  const decided: CompoundGroup[] = [];
+  walkCompounds(top, (g) => {
+    if (!isLayoutAlreadyDecided(g)) return;
+    decided.push(g);
+    const ld = g.layout;
+    if (ld == null || !isDirectedPolarity(ld)) return;
+    applyPrescribedDirected(ctx, g, ld);
+  });
+  return decided;
+}
+
+/** Bottom-up so nested ON_CREATION constraints (and decision rows) precede parents. */
+function walkCompounds(g: Group, visit: (cg: CompoundGroup) => void): void {
+  if (!isCompoundGroup(g)) return;
+  walkCompounds(g.a, visit);
+  walkCompounds(g.b, visit);
+  visit(g);
+}
+
+function applyPrescribedDirected(
+  ctx: LayerPlacementContext,
+  g: CompoundGroup,
+  ld: Layout,
+): void {
+  const horiz = isHorizontalLayout(ld);
+  const ev = evaluateLayout(g, {
+    leafRank: (leaf) => ctx.leafRank(leaf, horiz),
+  });
+  const aFirst = ld === Layout.RIGHT || ld === Layout.DOWN;
+  const naturalScore = aFirst ? ev.aFirstScore : ev.bFirstScore;
+  const reversed = reverseLayout(ld)!;
+  const reversedScore = aFirst ? ev.bFirstScore : ev.aFirstScore;
+  const options = [
+    {
+      layout: String(ld),
+      score: naturalScore,
+      exitScore: naturalScore,
+      ...(ev.skipped ? { skipped: true as const } : {}),
+    },
+    {
+      layout: String(reversed),
+      score: reversedScore,
+      exitScore: reversedScore,
+      ...(ev.skipped ? { skipped: true as const } : {}),
+    },
+  ];
+  const aHLabel = horiz ? ctx.sideContentsLabel(g.a, true) : "";
+  const bHLabel = horiz ? ctx.sideContentsLabel(g.b, true) : "";
+  const aVLabel = horiz ? "" : ctx.sideContentsLabel(g.a, false);
+  const bVLabel = horiz ? "" : ctx.sideContentsLabel(g.b, false);
+  const leafOverlap = ctx.countLeafOverlap(g, ld);
+  const columnOverlap = ctx.countColumnOverlap(g);
+  const skipApply = leafOverlap === 0 || !!ev.skipped;
+  if (!skipApply) {
+    ctx.applyLayout(g, ld);
   }
+  const optionsMarked = skipApply
+    ? options.map((o) => ({ ...o, skipped: true as const }))
+    : options;
+  ctx.recordDecision({
+    groupNumber: g.groupNumber,
+    axis: horiz ? "H" : "V",
+    chosen: String(ld),
+    options: optionsMarked,
+    aHLabel,
+    aVLabel,
+    bHLabel,
+    bVLabel,
+    layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.ON_CREATION,
+    networkSize: null,
+    groupSize: g.size,
+    leafOverlap,
+    columnOverlap,
+    layoutSkipped: skipApply,
+    rankStart: ev.start,
+    rankEnd: ev.end,
+  });
 }

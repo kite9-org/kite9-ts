@@ -23,7 +23,7 @@ import {
   type LayerPlacementResult,
 } from "./planarization/rhd/layout/LayerPlacementContext.js";
 import {
-  applyConsumedConstraints,
+  applyDecidedConstraints,
   createLayers,
   type CreateLayersResult,
 } from "./planarization/rhd/layout/collect-link-layers.js";
@@ -75,14 +75,14 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
   }
   const top = groups[0]!;
 
-  const { unorderedH, unorderedV, consumed } = createLayers(top);
+  const { unorderedH, unorderedV } = createLayers(top);
   const ngaLog = kite9Log({ prefix: "NGA ", isLoggingEnabled: true });
   const layoutBeforeLog = formatGroupTree(top);
   emitGroupTreeLog(ngaLog, "before placement", layoutBeforeLog);
 
   const ctx = new LayerPlacementContext(unorderedH, unorderedV);
-  applyConsumedConstraints(ctx, consumed);
-  const placementStrategy = new DirectionLayoutStrategy(ctx, consumed);
+  const decided = applyDecidedConstraints(ctx, top);
+  const placementStrategy = new DirectionLayoutStrategy(ctx, decided);
   placementStrategy.layout(
     grouping,
     new MostNetworkedFirstLayoutQueue(top.groupNumber),

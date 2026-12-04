@@ -1,49 +1,18 @@
 {
   "grid": {
     "contentCols": 3,
-    "contentRows": 1,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      72,
-      40,
-      73
-    ],
-    "contentRowSizes": [
-      73
-    ],
-    "colSizes": [
-      72,
-      40,
-      73
-    ],
-    "rowSizes": [
-      73
-    ]
+    "contentRows": 1
   },
   "placements": [
     {
       "id": "One",
       "col": 1,
-      "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 1
     },
     {
       "id": "Two",
       "col": 3,
-      "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "row": 1
     },
     {
       "id": "One__hub__left",
@@ -116,6 +85,57 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        72,
+        40,
+        73
+      ],
+      "contentRowSizes": [
+        73
+      ],
+      "colSizes": [
+        72,
+        40,
+        73
+      ],
+      "rowSizes": [
+        73
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "One",
+        "size": {
+          "w": 52,
+          "h": 53
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "Two",
+        "size": {
+          "w": 53,
+          "h": 53
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "port1",

@@ -1,11 +1,11 @@
-import type { BiDirectional, Connected, Direction, Layout, Rectangular } from "@kite9/model";
-import { isDiagram, isRectangular } from "../../../../../common/elements/TypeGuards.js";
+import type { BiDirectional, Connected, Direction, Layout } from "@kite9/model";
+import { isDiagram } from "../../../../../common/elements/TypeGuards.js";
 import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import type { LinkProcessor } from "../../../links/LinkManager.js";
 import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import { AbstractGroup } from "./AbstractGroup.js";
-import type { Group } from "./Group.js";
-import { getAxisLayout, type LeafGroup } from "./LeafGroup.js";
+import type { ContainerOrientation, Group } from "./Group.js";
+import { getAxisLayout, leafContainer, type LeafGroup } from "./LeafGroup.js";
 
 const EMPTY_HINTS: Hints = new Map();
 
@@ -21,30 +21,25 @@ export abstract class AbstractLeafGroup extends AbstractGroup implements LeafGro
 
   constructor(
     readonly connected: GroupLinkNode,
-    readonly container: Rectangular,
     groupNumber: number,
     hc: number,
+    orientation: ContainerOrientation | null = null,
   ) {
     super(groupNumber, hc);
     this.groupOrdinal = groupNumber;
-    this.layout = getAxisLayout(container.getContainer());
-  }
-
-  occupiesSpace(): boolean {
-    return isRectangular(this.connected);
+    this.layout = getAxisLayout(leafContainer(this).getContainer());
+    this.containerOrientation = orientation;
   }
 
   toString(): string {
+    const o = this.containerOrientation;
+    let orient = "";
+    if (o != null) {
+      if (!isDiagram(o.container)) orient += `c: ${o.container.getID()},`;
+      if (o.direction != null) orient += `side: ${o.direction},`;
+    }
     return (
-      "[" +
-      this.groupNumber +
-      this.connected +
-      "(" +
-      (this.occupiesSpace() ? "*" : ".") +
-      (isDiagram(this.container) ? "" : ` c: ${this.container}`) +
-      "," +
-      this.axis +
-      ")]"
+      "[" + this.groupNumber + this.connected + "(" + orient + this.axis + ")]"
     );
   }
 

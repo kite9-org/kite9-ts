@@ -253,6 +253,7 @@ function renderLayerDecisionsTable(
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="num">${escapeHtml(String(r.groupNumber))}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
+          <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
           <td class="id${r.leafOverlap === 0 || skipped ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
           <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
           <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
@@ -269,6 +270,7 @@ function renderLayerDecisionsTable(
           <th>#</th>
           <th>Group</th>
           <th>Leaf overlap</th>
+          <th>Col overlap</th>
           <th>Chosen</th>
           <th>Evaluation</th>
           <th>Set point</th>
@@ -279,8 +281,7 @@ function renderLayerDecisionsTable(
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="10" class="muted">No layer decisions</td></tr>`}
-        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="11" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {
@@ -321,7 +322,7 @@ export function renderPositionsView(opts: {
   const uvLayers = renderPositionsLayersTable(
     positions.unorderedVerticalLayers,
     "unordered vertical",
-    "via LEFT/RIGHT links",
+    "via LEFT/RIGHT links");
   const layerDecisions = renderLayerDecisionsTable(positions.layerDecisions);
   const before = formatLayoutLogBlock(
     positions.layoutBeforeLog,
@@ -370,7 +371,6 @@ function formatLayoutLogBlock(
     summary: `${lines} group line${lines === 1 ? "" : "s"} (same as NGA log)`,
     html: escapeHtml(layoutLog),
   };
-    .replace("__LAYOUT_RESULT_LOG__", layoutLogHtml);
 }
 
 /**

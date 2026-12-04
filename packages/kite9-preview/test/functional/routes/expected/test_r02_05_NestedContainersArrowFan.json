@@ -1,129 +1,45 @@
 {
   "grid": {
-    "contentCols": 13,
-    "contentRows": 13,
-    "gutter": 0,
-    "minCol": 40,
-    "minRow": 40,
-    "contentColSizes": [
-      65,
-      40,
-      12,
-      10,
-      12,
-      40,
-      70,
-      70,
-      12,
-      10,
-      79,
-      12,
-      10
-    ],
-    "contentRowSizes": [
-      47,
-      40,
-      10,
-      12,
-      40,
-      61,
-      12,
-      40,
-      61,
-      12,
-      10,
-      12,
-      10
-    ],
-    "colSizes": [
-      65,
-      40,
-      12,
-      10,
-      12,
-      40,
-      70,
-      70,
-      12,
-      10,
-      79,
-      12,
-      10
-    ],
-    "rowSizes": [
-      47,
-      40,
-      10,
-      12,
-      40,
-      61,
-      12,
-      40,
-      61,
-      12,
-      10,
-      12,
-      10
-    ]
+    "contentCols": 11,
+    "contentRows": 14
   },
   "placements": [
     {
       "id": "links",
       "col": 1,
       "row": 1,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "colEnd": 11,
+      "rowEnd": 2
     },
     {
       "id": "one",
-      "col": 7,
-      "row": 9,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "col": 5,
+      "row": 10
     },
     {
       "id": "two",
-      "col": 8,
-      "row": 9,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "col": 6,
+      "row": 10
     },
     {
       "id": "b1",
-      "col": 5,
-      "row": 7,
-      "colEnd": 9,
-      "rowEnd": 10
+      "col": 4,
+      "row": 8,
+      "colEnd": 7,
+      "rowEnd": 11
     },
     {
       "id": "three",
-      "col": 11,
-      "row": 6,
-      "margin": {
-        "top": 10,
-        "right": 10,
-        "bottom": 10,
-        "left": 10
-      }
+      "col": 9,
+      "row": 7,
+      "rowEnd": 12
     },
     {
       "id": "b2",
-      "col": 3,
-      "row": 4,
-      "colEnd": 12,
-      "rowEnd": 12
+      "col": 2,
+      "row": 5,
+      "colEnd": 10,
+      "rowEnd": 13
     },
     {
       "id": "links__hub__left",
@@ -294,21 +210,140 @@
       "type": "percentage"
     }
   ],
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    }
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        10,
+        12,
+        10,
+        12,
+        70,
+        70,
+        12,
+        10,
+        79,
+        12,
+        10
+      ],
+      "contentRowSizes": [
+        40,
+        40,
+        40,
+        10,
+        12,
+        40,
+        10,
+        12,
+        40,
+        61,
+        12,
+        10,
+        12,
+        10
+      ],
+      "colSizes": [
+        10,
+        12,
+        10,
+        12,
+        70,
+        70,
+        12,
+        10,
+        79,
+        12,
+        10
+      ],
+      "rowSizes": [
+        40,
+        40,
+        40,
+        10,
+        12,
+        40,
+        10,
+        12,
+        40,
+        61,
+        12,
+        10,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "links",
+        "size": {
+          "w": 45,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "one",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "two",
+        "size": {
+          "w": 50,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "three",
+        "size": {
+          "w": 59,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
   "routes": {
     "l1": {
       "startId": "links__hub__down",
-      "endId": "one__hub__left",
+      "endId": "one__hub__up",
       "route": [
         {
-          "xi": 0,
-          "track": "v0s:links.d"
+          "xi": 5,
+          "track": "v5s:links.d"
         },
         {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 3,
+          "yi": 2,
           "track": "h2"
         },
         {
@@ -317,10 +352,6 @@
         },
         {
           "yi": 5,
-          "track": "h3s:three.l"
-        },
-        {
-          "yi": 6,
           "track": "h4"
         },
         {
@@ -329,72 +360,24 @@
         },
         {
           "yi": 8,
-          "track": "h5s:one.l"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
+          "track": "h6"
         },
         {
           "xi": 4,
-          "track": "v3"
-        },
-        {
-          "xi": 5,
-          "track": "v4"
+          "track": "v4s:one.u"
         }
       ]
     },
     "l2": {
-      "startId": "links__hub__right",
+      "startId": "links__hub__down",
       "endId": "two__hub__up",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:links.r"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        },
-        {
-          "xi": 4,
-          "track": "v3"
-        },
-        {
           "xi": 5,
-          "track": "v4"
+          "track": "v5s:links.d"
         },
         {
-          "xi": 6,
-          "track": "v4s:one.u"
-        },
-        {
-          "xi": 7,
-          "track": "v5"
-        },
-        {
-          "xi": 6,
-          "track": "v5s:b1.u"
-        },
-        {
-          "xi": 7,
-          "track": "v5s:two.u"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 3,
+          "yi": 2,
           "track": "h2"
         },
         {
@@ -403,85 +386,49 @@
         },
         {
           "yi": 5,
-          "track": "h3s:three.l"
-        },
-        {
-          "yi": 6,
           "track": "h4"
         },
         {
           "yi": 7,
           "track": "h5"
+        },
+        {
+          "yi": 8,
+          "track": "h6"
         }
       ]
     },
     "l3": {
-      "startId": "links__hub__right",
+      "startId": "links__hub__down",
       "endId": "three__hub__up",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:links.r"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        },
-        {
-          "xi": 4,
-          "track": "v3"
-        },
-        {
           "xi": 5,
-          "track": "v4"
+          "track": "v5s:links.d"
         },
         {
-          "xi": 6,
-          "track": "v4s:one.u"
-        },
-        {
-          "xi": 7,
-          "track": "v5"
-        },
-        {
-          "xi": 6,
-          "track": "v5s:b1.u"
-        },
-        {
-          "xi": 7,
-          "track": "v5s:two.u"
-        },
-        {
-          "xi": 6,
-          "track": "v5s:b2.u"
-        },
-        {
-          "xi": 8,
-          "track": "v6"
-        },
-        {
-          "xi": 9,
-          "track": "v7"
-        },
-        {
-          "xi": 10,
-          "track": "v8"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 3,
+          "yi": 2,
           "track": "h2"
         },
         {
           "yi": 4,
           "track": "h3"
+        },
+        {
+          "yi": 5,
+          "track": "h4"
+        },
+        {
+          "xi": 6,
+          "track": "v6"
+        },
+        {
+          "xi": 7,
+          "track": "v7"
+        },
+        {
+          "xi": 8,
+          "track": "v8"
         }
       ]
     }

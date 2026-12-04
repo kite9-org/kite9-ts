@@ -1,32 +1,32 @@
 {
   "grid": {
-    "contentCols": 5,
-    "contentRows": 3
+    "contentCols": 3,
+    "contentRows": 5
   },
   "placements": [
     {
       "id": "One",
       "col": 1,
-      "row": 3,
-      "colEnd": 2
+      "row": 4,
+      "rowEnd": 5
     },
     {
       "id": "Two",
-      "col": 4,
+      "col": 3,
       "row": 1,
-      "colEnd": 5
+      "rowEnd": 2
     },
     {
       "id": "meets",
       "col": 1,
       "row": 1,
-      "colEnd": 2
+      "rowEnd": 2
     },
     {
       "id": "sees",
-      "col": 4,
-      "row": 3,
-      "colEnd": 5
+      "col": 3,
+      "row": 4,
+      "rowEnd": 5
     },
     {
       "id": "One__hub__left",
@@ -145,28 +145,28 @@
   "sizing": {
     "grid": {
       "contentColSizes": [
+        75,
         40,
-        40,
-        40,
-        40,
-        40
+        73
       ],
       "contentRowSizes": [
-        61,
-        40,
-        61
-      ],
-      "colSizes": [
         40,
         40,
         40,
         40,
         40
       ],
-      "rowSizes": [
-        61,
+      "colSizes": [
+        75,
         40,
-        61
+        73
+      ],
+      "rowSizes": [
+        40,
+        40,
+        40,
+        40,
+        40
       ],
       "minCol": 40,
       "minRow": 40
@@ -233,11 +233,11 @@
       "route": [
         {
           "xi": 0,
-          "track": "v1s:meets.d"
+          "track": "v0s:meets.d"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 2,
+          "track": "h2"
         }
       ]
     },
@@ -246,12 +246,12 @@
       "endId": "Two__hub__down",
       "route": [
         {
-          "xi": 3,
-          "track": "v3s:sees.u"
+          "xi": 2,
+          "track": "v1s:sees.u"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 2,
+          "track": "h2"
         }
       ]
     },
@@ -260,12 +260,12 @@
       "endId": "One__hub__right",
       "route": [
         {
-          "yi": 2,
-          "track": "h1s:sees.l"
+          "yi": 3,
+          "track": "h3s:sees.l"
         },
         {
-          "xi": 2,
-          "track": "v2"
+          "xi": 1,
+          "track": "v1"
         }
       ]
     },
@@ -275,11 +275,11 @@
       "route": [
         {
           "yi": 0,
-          "track": "h0s:meets.r"
+          "track": "h1s:meets.r"
         },
         {
-          "xi": 2,
-          "track": "v2"
+          "xi": 1,
+          "track": "v1"
         }
       ]
     }

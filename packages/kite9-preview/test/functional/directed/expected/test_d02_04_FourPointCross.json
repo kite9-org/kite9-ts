@@ -1,55 +1,65 @@
 {
   "grid": {
-    "contentCols": 7,
-    "contentRows": 7
+    "contentCols": 16,
+    "contentRows": 13
   },
   "placements": [
     {
       "id": "A1",
       "col": 1,
-      "row": 3
+      "row": 3,
+      "colEnd": 3
     },
     {
       "id": "B1",
-      "col": 3,
-      "row": 1
+      "col": 5,
+      "row": 1,
+      "colEnd": 6
     },
     {
       "id": "C",
-      "col": 3,
+      "col": 5,
       "row": 3,
-      "colEnd": 5,
-      "rowEnd": 5
+      "colEnd": 13,
+      "rowEnd": 10
     },
     {
       "id": "D1",
-      "col": 3,
-      "row": 7
+      "col": 5,
+      "row": 12,
+      "colEnd": 8,
+      "rowEnd": 13
     },
     {
       "id": "E1",
-      "col": 7,
-      "row": 3
+      "col": 15,
+      "row": 3,
+      "colEnd": 16
     },
     {
       "id": "A2",
       "col": 1,
-      "row": 5
+      "row": 5,
+      "rowEnd": 6
     },
     {
       "id": "B2",
-      "col": 5,
-      "row": 1
+      "col": 12,
+      "row": 1,
+      "colEnd": 13
     },
     {
       "id": "D2",
-      "col": 5,
-      "row": 7
+      "col": 10,
+      "row": 12,
+      "rowEnd": 13
     },
     {
       "id": "E2",
-      "col": 7,
-      "row": 5
+      "col": 15,
+      "row": 8,
+      "colEnd": 16,
+      "rowEnd": 9
     },
     {
       "id": "A1__hub__left",
@@ -304,44 +314,102 @@
       "type": "percentage"
     }
   ],
-  "contradictions": {},
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    },
+    "l2": {
+      "rendered": true
+    },
+    "l3": {
+      "rendered": true
+    },
+    "l4": {
+      "rendered": true
+    },
+    "l5": {
+      "rendered": true
+    },
+    "l6": {
+      "rendered": true
+    },
+    "l7": {
+      "rendered": true
+    },
+    "l8": {
+      "rendered": true
+    },
+    "l9": {
+      "rendered": true
+    }
+  },
   "sizing": {
     "grid": {
       "contentColSizes": [
         64,
         40,
-        61,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
         40,
         64,
         40,
-        62
+        40,
+        40,
+        40,
+        40,
+        40
       ],
       "contentRowSizes": [
         61,
         40,
         61,
         40,
-        61,
         40,
-        61
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
       ],
       "colSizes": [
         64,
         40,
-        61,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
         40,
         64,
         40,
-        62
+        40,
+        40,
+        40,
+        40,
+        40
       ],
       "rowSizes": [
         61,
         40,
         61,
         40,
-        61,
         40,
-        61
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
       ],
       "minCol": 40,
       "minRow": 40
@@ -476,12 +544,24 @@
           "track": "h1s:A1.r"
         },
         {
-          "xi": 1,
-          "track": "v1"
+          "xi": 3,
+          "track": "v2"
         },
         {
           "yi": 3,
           "track": "h2"
+        },
+        {
+          "yi": 5,
+          "track": "h3"
+        },
+        {
+          "yi": 6,
+          "track": "h4"
+        },
+        {
+          "yi": 5,
+          "track": "h4s:C.l"
         }
       ]
     },
@@ -490,16 +570,20 @@
       "endId": "C__hub__up",
       "route": [
         {
-          "xi": 2,
-          "track": "v1s:B1.d"
+          "xi": 4,
+          "track": "v3s:B1.d"
         },
         {
           "yi": 1,
           "track": "h1"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "xi": 8,
+          "track": "v5"
         }
       ]
     },
@@ -508,16 +592,20 @@
       "endId": "C__hub__down",
       "route": [
         {
-          "xi": 2,
-          "track": "v1s:D1.u"
+          "xi": 5,
+          "track": "v3s:D1.u"
         },
         {
-          "yi": 5,
-          "track": "h3"
+          "yi": 10,
+          "track": "h7"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "xi": 8,
+          "track": "v5"
         }
       ]
     },
@@ -530,12 +618,24 @@
           "track": "h1s:E1.l"
         },
         {
-          "xi": 5,
-          "track": "v3"
+          "xi": 13,
+          "track": "v8"
         },
         {
           "yi": 3,
           "track": "h2"
+        },
+        {
+          "yi": 5,
+          "track": "h3"
+        },
+        {
+          "yi": 6,
+          "track": "h4"
+        },
+        {
+          "yi": 5,
+          "track": "h4s:C.r"
         }
       ]
     },
@@ -545,15 +645,23 @@
       "route": [
         {
           "yi": 4,
-          "track": "h2s:A2.r"
+          "track": "h3s:A2.r"
         },
         {
           "xi": 1,
           "track": "v1"
         },
         {
-          "yi": 3,
-          "track": "h2s:C.l"
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 6,
+          "track": "h4"
+        },
+        {
+          "yi": 5,
+          "track": "h4s:C.l"
         }
       ]
     },
@@ -562,16 +670,24 @@
       "endId": "C__hub__up",
       "route": [
         {
-          "xi": 4,
-          "track": "v2s:B2.d"
+          "xi": 11,
+          "track": "v7s:B2.d"
         },
         {
           "yi": 1,
           "track": "h1"
         },
         {
-          "xi": 3,
-          "track": "v2s:C.u"
+          "xi": 12,
+          "track": "v7"
+        },
+        {
+          "xi": 10,
+          "track": "v6"
+        },
+        {
+          "xi": 8,
+          "track": "v5s:C.u"
         }
       ]
     },
@@ -580,16 +696,16 @@
       "endId": "C__hub__down",
       "route": [
         {
-          "xi": 4,
-          "track": "v2s:D2.u"
+          "xi": 9,
+          "track": "v5s:D2.u"
         },
         {
-          "yi": 5,
-          "track": "h3"
+          "yi": 10,
+          "track": "h7"
         },
         {
-          "xi": 3,
-          "track": "v2s:C.d"
+          "xi": 8,
+          "track": "v5s:C.d"
         }
       ]
     },
@@ -598,16 +714,20 @@
       "endId": "C__hub__right",
       "route": [
         {
-          "yi": 4,
-          "track": "h2s:E2.l"
+          "yi": 7,
+          "track": "h5s:E2.l"
         },
         {
-          "xi": 5,
-          "track": "v3"
+          "xi": 13,
+          "track": "v8"
         },
         {
-          "yi": 3,
-          "track": "h2s:C.r"
+          "yi": 8,
+          "track": "h5"
+        },
+        {
+          "yi": 5,
+          "track": "h4s:C.r"
         }
       ]
     },
@@ -616,12 +736,16 @@
       "endId": "A2__hub__up",
       "route": [
         {
-          "xi": 0,
-          "track": "v0s:A1.d"
+          "xi": 1,
+          "track": "v1s:A1.d"
         },
         {
           "yi": 3,
           "track": "h2"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:A2.u"
         }
       ]
     },
@@ -634,8 +758,16 @@
           "track": "h0s:B1.r"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "xi": 8,
+          "track": "v5"
+        },
+        {
+          "xi": 10,
+          "track": "v6"
         }
       ]
     },
@@ -644,12 +776,12 @@
       "endId": "D2__hub__left",
       "route": [
         {
-          "yi": 6,
-          "track": "h3s:D1.r"
+          "yi": 11,
+          "track": "h8s:D1.r"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 8,
+          "track": "v5"
         }
       ]
     },
@@ -658,12 +790,20 @@
       "endId": "E2__hub__up",
       "route": [
         {
-          "xi": 6,
-          "track": "v3s:E1.d"
+          "xi": 14,
+          "track": "v9s:E1.d"
         },
         {
           "yi": 3,
           "track": "h2"
+        },
+        {
+          "yi": 5,
+          "track": "h3"
+        },
+        {
+          "yi": 6,
+          "track": "h4"
         }
       ]
     }

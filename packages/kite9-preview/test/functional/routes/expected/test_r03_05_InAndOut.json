@@ -1,25 +1,24 @@
 {
   "grid": {
-    "contentCols": 5,
-    "contentRows": 3
+    "contentCols": 6,
+    "contentRows": 1
   },
   "placements": [
     {
       "id": "left",
       "col": 1,
-      "row": 1,
-      "rowEnd": 3
+      "row": 1
     },
     {
       "id": "g",
       "col": 3,
-      "row": 2
+      "row": 1,
+      "colEnd": 4
     },
     {
       "id": "right",
-      "col": 5,
-      "row": 1,
-      "rowEnd": 3
+      "col": 6,
+      "row": 1
     },
     {
       "id": "left__hub__left",
@@ -126,26 +125,24 @@
       "contentColSizes": [
         67,
         40,
-        55,
+        40,
+        40,
         40,
         75
       ],
       "contentRowSizes": [
-        40,
-        85,
-        40
+        85
       ],
       "colSizes": [
         67,
         40,
-        55,
+        40,
+        40,
         40,
         75
       ],
       "rowSizes": [
-        40,
-        85,
-        40
+        85
       ],
       "minCol": 40,
       "minRow": 40
@@ -198,8 +195,8 @@
       "endId": "in",
       "route": [
         {
-          "yi": 1,
-          "track": "h1s:left.r"
+          "yi": 0,
+          "track": "h0s:left.r"
         },
         {
           "xi": 1,
@@ -212,12 +209,12 @@
       "endId": "right__hub__left",
       "route": [
         {
-          "yi": 1,
-          "track": "h1s:g.r"
+          "yi": 0,
+          "track": "h0s:g.r"
         },
         {
-          "xi": 3,
-          "track": "v2"
+          "xi": 4,
+          "track": "v3"
         }
       ]
     }

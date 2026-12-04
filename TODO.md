@@ -15,3 +15,4 @@ Remove mentions of ADL.
 Link Labels
 Rationalise test directories
 Grid display should be a decorator
+treatAsLeaf?
