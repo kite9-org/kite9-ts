@@ -4,6 +4,7 @@ import cardLayout from "@kite9/test-template/fixtures/grid/card.json";
 import type { Behaviour } from "@kite9/ui";
 import {
   createActionableBehaviour,
+  createInspectableBehaviour,
   createResizableBehaviour,
   createSelectableBehaviour,
   createStyleableBehaviour,
@@ -15,6 +16,7 @@ import {
 } from "./behaviour-ids.js";
 
 const factories: Record<E2eBehaviourId, () => Behaviour> = {
+  inspectable: createInspectableBehaviour,
   selectable: createSelectableBehaviour,
   actionable: createActionableBehaviour,
   styleable: createStyleableBehaviour,

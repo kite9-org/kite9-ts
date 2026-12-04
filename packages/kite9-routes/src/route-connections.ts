@@ -4,6 +4,7 @@ import {
   DiagramElementType,
   Dimension,
   Direction,
+  reverseDirection,
   type Connected,
   type Connection,
   type Diagram,
@@ -17,7 +18,11 @@ import {
   type RoutedConnection,
   type SeamRemap,
 } from "./inflate.js";
-import { markTracksUsed, shortestPath } from "./routing/ssp.js";
+import {
+  markTracksUsed,
+  shortestPath,
+  type RouteStep,
+} from "./routing/ssp.js";
 import {
   buildTrackGraph,
   createHub,
@@ -82,6 +87,15 @@ function terminalsForConnected(
   return hubsOnRectangular(graph, rect);
 }
 
+/** Hubs facing `edge` on a connected; empty if none. */
+function terminalsOnEdge(
+  graph: TrackGraph,
+  c: Connected,
+  edge: Direction,
+): HubTerminal[] {
+  return terminalsForConnected(graph, c).filter((h) => h.edge === edge);
+}
+
 function lanePxFor(connection: Connection): number {
   let need = DEFAULT_LANE_PX;
   for (const d of [
@@ -101,6 +115,27 @@ function lanePxFor(connection: Connection): number {
   });
   need = Math.max(need, ...gutters, DEFAULT_LANE_PX);
   return need;
+}
+
+function flagContradiction(layout: LayoutData, id: string): void {
+  layout.contradictions[id] = { rendered: true };
+}
+
+/**
+ * True when the path changes axis on any travelled track (including own stubs).
+ * Any turn is a contradiction for directed links.
+ */
+export function pathTurns(steps: RouteStep[]): boolean {
+  const axes: Array<"h" | "v"> = [];
+  for (const s of steps) {
+    const along = s.along;
+    if (!along) continue;
+    if (along.kind === "terminal") continue;
+    if (axes.length === 0 || axes[axes.length - 1] !== along.axis) {
+      axes.push(along.axis);
+    }
+  }
+  return axes.length > 1;
 }
 
 export type RouteConnectionsResult = {
@@ -127,17 +162,57 @@ export function routeConnectionsWithGraph(
   layout: LayoutData,
 ): RouteConnectionsResult {
   const cloned = JSON.parse(JSON.stringify(layout)) as LayoutData;
+  cloned.contradictions = { ...(cloned.contradictions ?? {}) };
   const graph = buildTrackGraph(diagram, cloned);
   const routed: RoutedConnection[] = [];
 
   for (const conn of collectConnections(diagram)) {
-    const starts = terminalsForConnected(graph, conn.getFrom());
-    const ends = terminalsForConnected(graph, conn.getTo());
-    const path = shortestPath(starts, ends);
-    if (!path) continue;
-    markTracksUsed(path.steps, conn.getID(), path.start, path.end);
+    const id = conn.getID();
+    const dir = conn.getDrawDirection();
+    const from = conn.getFrom();
+    const to = conn.getTo();
+
+    let path: ReturnType<typeof shortestPath> = null;
+
+    if (dir != null) {
+      const opposite = reverseDirection(dir)!;
+      const directedStarts = terminalsOnEdge(graph, from, dir);
+      const directedEnds = terminalsOnEdge(graph, to, opposite);
+      if (directedStarts.length > 0 && directedEnds.length > 0) {
+        path = shortestPath(directedStarts, directedEnds);
+      }
+      if (!path) {
+        // Side-constrained route failed — mark and fall back to any hubs.
+        flagContradiction(cloned, id);
+      }
+    }
+
+    if (!path) {
+      const starts = terminalsForConnected(graph, from);
+      const ends = terminalsForConnected(graph, to);
+      if (starts.length > 0 && ends.length > 0) {
+        path = shortestPath(starts, ends);
+      }
+    }
+
+    if (!path) {
+      flagContradiction(cloned, id);
+      continue;
+    }
+
+    // Directed links must be straight and leave/enter on the declared sides
+    if (dir != null) {
+      const opposite = reverseDirection(dir)!;
+      const wrongSides =
+        path.start.edge !== dir || path.end.edge !== opposite;
+      if (wrongSides || pathTurns(path.steps)) {
+        flagContradiction(cloned, id);
+      }
+    }
+
+    markTracksUsed(path.steps, id, path.start, path.end);
     routed.push({
-      id: conn.getID(),
+      id,
       start: path.start,
       end: path.end,
       steps: path.steps,
@@ -146,5 +221,7 @@ export function routeConnectionsWithGraph(
   }
 
   const inflated = inflateLayout(graph, routed);
+  // Inflate deep-clones layout; copy contradiction flags onto the result.
+  inflated.layout.contradictions = { ...cloned.contradictions };
   return { layout: inflated.layout, graph, remap: inflated.remap };
 }

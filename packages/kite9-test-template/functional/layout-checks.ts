@@ -27,12 +27,14 @@ export function defaultLayoutChecks(
     | "thorough"
     | "performance"
     | "grid"
-    | "routes" = "grid",
+    | "routes"
+    | "directed" = "grid",
 ): LayoutChecks {
   return {
     checkLayout: true,
     checkOcclusion: true,
-    allowContainedOverlap: kind === "grid" || kind === "routes",
+    allowContainedOverlap:
+      kind === "grid" || kind === "routes" || kind === "directed",
   };
 }
 
@@ -90,8 +92,12 @@ function fullyContains(
 
 function assertLayoutData(layout: LayoutData, checks: LayoutChecks): void {
   if (checks.checkLayout) {
-    const { contentCols, contentRows, contentColSizes, contentRowSizes } =
-      layout.grid;
+    const { contentCols, contentRows } = layout.grid;
+    const sized = layout.sizing?.grid;
+    if (!sized) {
+      throw new LayoutCheckError("layout.sizing is required");
+    }
+    const { contentColSizes, contentRowSizes } = sized;
     if (contentColSizes.length !== contentCols) {
       throw new LayoutCheckError(
         `contentColSizes length ${contentColSizes.length} != contentCols ${contentCols}`,
@@ -104,9 +110,10 @@ function assertLayoutData(layout: LayoutData, checks: LayoutChecks): void {
     }
     for (const [id, p] of placementEntries(layout)) {
       if (!hasCell(p)) continue;
-      if (p.size && !(p.size.w > 0 && p.size.h > 0)) {
+      const sizedEl = layout.sizing?.elements.find((e) => e.id === id);
+      if (sizedEl?.size && !(sizedEl.size.w > 0 && sizedEl.size.h > 0)) {
         throw new LayoutCheckError(
-          `placement ${id} has non-positive size ${p.size.w}×${p.size.h}`,
+          `placement ${id} has non-positive size ${sizedEl.size.w}×${sizedEl.size.h}`,
         );
       }
       const span = cellSpan(p);
@@ -271,7 +278,8 @@ function assertPlacementsFitCells(
     root.shadowRoot?.querySelector(".stage") ??
     root;
   const origin = (objects as HTMLElement).getBoundingClientRect();
-  const { grid } = layoutData;
+  const grid = layoutData.sizing?.grid;
+  if (!grid) throw new LayoutCheckError("layout.sizing is required");
   const xs = [0];
   let sx = 0;
   for (const w of grid.colSizes) {
@@ -309,7 +317,7 @@ function assertPlacementsFitCells(
       h: Math.max(0, (ys[endRow] ?? 0) - (ys[startRow] ?? 0)),
     };
 
-    const margin = "margin" in p ? p.margin : undefined;
+    const margin = layoutData.sizing?.elements.find((e) => e.id === id)?.margin;
     const occupied = {
       x: painted.x - (margin?.left ?? 0),
       y: painted.y - (margin?.top ?? 0),

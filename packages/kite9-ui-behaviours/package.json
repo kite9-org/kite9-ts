@@ -25,6 +25,10 @@
     "./resizable": {
       "types": "./dist/resizable/index.d.ts",
       "import": "./dist/resizable/index.js"
+    },
+    "./inspectable": {
+      "types": "./dist/inspectable/index.d.ts",
+      "import": "./dist/inspectable/index.js"
     }
   },
   "files": ["dist", "src", "icons", "README.md"],
@@ -44,7 +48,6 @@
     "@kite9/test-template": "workspace:*"
   },
   "devDependencies": {
-    "@kite9/preview": "workspace:*",
     "@kite9/templating": "workspace:*",
     "@kite9/test-template": "workspace:*",
     "@playwright/test": "catalog:",

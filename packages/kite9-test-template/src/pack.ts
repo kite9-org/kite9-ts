@@ -6,7 +6,7 @@ import { renderArrowChrome } from "./templates/arrow/index.js";
 import { renderGlyphChrome } from "./templates/glyph/index.js";
 import { renderKeyChrome } from "./templates/key/index.js";
 import { renderLabel, renderLabelChrome } from "./templates/label/index.js";
-import { renderLinkChrome, renderSvg } from "./templates/link/index.js";
+import { renderLinkChrome, renderConnection } from "./templates/link/index.js";
 import { renderPortChrome } from "./templates/port/index.js";
 import { renderDefs } from "./templates/terminator/index.js";
 import { renderTextLineChrome } from "./templates/text-line/index.js";
@@ -36,7 +36,7 @@ export const testTemplatePack: TemplatePack = createTemplatePack("test", {
   "kite9-link": {
     elementType: DiagramElementType.CONNECTION,
     renderHtml: renderLinkChrome,
-    renderSvg,
+    renderConnection,
     renderDefs,
   },
   "kite9-from-label": {

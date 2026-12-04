@@ -1,6 +1,5 @@
 import type { DiagramElement, Direction, Rectangular } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../../../common/elements/grid/GridPositioner.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { GroupResult } from "../GroupResult.js";
 import { AbstractGroupingStrategy } from "../basic/AbstractGroupingStrategy.js";
@@ -50,10 +49,9 @@ export class GeneratorBasedGroupingStrategyImpl
     top: DiagramElement,
     elements: number,
     ch: ContradictionHandler,
-    gp: GridPositioner,
     ef: DiagramElementFactory<unknown>,
   ) {
-    super(top, elements, ch, gp, ef, new GeneratorMergeState(ch, elements));
+    super(top, elements, ch, ef, new GeneratorMergeState(ch, elements));
   }
 
   addMergeOption(

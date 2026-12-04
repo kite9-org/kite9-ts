@@ -32,15 +32,13 @@ export type CheckLayoutOptions = {
   /** Override {@link LayoutChecks} defaults. */
   checks?: Partial<LayoutChecks>;
   /**
-   * Compare against `expected/<name>.json`.
-   * Default: true for `display` and `grid`.
+   * Compare against `{kind}/expected/<name>.json`.
+   * Default: true for `display`, `grid`, `routes`, and `directed`.
    */
   compareExpected?: boolean;
   /** Skip until supported. */
   skip?: string;
   metrics?: PerformanceMetrics;
-  /** Nest `kind` under outputs/ (default: false for grid, true otherwise). */
-  nestKindInOutputs?: boolean;
 };
 
 declare global {
@@ -68,7 +66,7 @@ function kindFromCaller(): FunctionalKind {
   const stack = new Error().stack ?? "";
   for (const line of stack.split("\n")) {
     const m = line.match(
-      /[\\/](display|layout|thorough|performance|grid)[\\/][^/\\]+\.spec\.tsx?/,
+      /[\\/](display|layout|thorough|performance|grid|routes|directed)[\\/][^/\\]+\.spec\.tsx?/,
     );
     if (m?.[1] && isFunctionalKind(m[1])) return m[1];
   }
@@ -105,11 +103,15 @@ function loadExpected(dir: string, file: string): LayoutData {
   return JSON.parse(readFileSync(full, "utf8")) as LayoutData;
 }
 
-/** Drop optional route `track` debug labels before equality (compaction ids). */
-function stripRouteTrackLabels(layout: LayoutData): LayoutData {
-  if (!layout.routes) return layout;
+/**
+ * Drop non-baseline fields before equality: optional route `track` labels
+ * (compaction ids) and RHD `debug` placement payload.
+ */
+function stripForExpectedCompare(layout: LayoutData): LayoutData {
+  const { debug: _debug, ...rest } = layout;
+  if (!rest.routes) return rest;
   const routes: LayoutData["routes"] = {};
-  for (const [id, r] of Object.entries(layout.routes)) {
+  for (const [id, r] of Object.entries(rest.routes)) {
     routes[id] = {
       ...r,
       route: r.route.map((v) => {
@@ -120,7 +122,7 @@ function stripRouteTrackLabels(layout: LayoutData): LayoutData {
       }),
     };
   }
-  return { ...layout, routes };
+  return { ...rest, routes };
 }
 
 async function runInBrowser(
@@ -162,14 +164,15 @@ function registerLayoutTest(
   const kind = options.kind ?? kindFromCaller();
   const compareExpected =
     options.compareExpected ??
-    (kind === "display" || kind === "grid" || kind === "routes");
+    (kind === "display" ||
+      kind === "grid" ||
+      kind === "routes" ||
+      kind === "directed");
   const checks = { ...defaultLayoutChecks(kind), ...options.checks };
   const paths: ArtifactPaths = {
     packageRoot: options.packageRoot,
-    nestKindInOutputs:
-      options.nestKindInOutputs ?? (kind !== "grid" && kind !== "routes"),
   };
-  const expectedRoot = expectedDir(paths);
+  const expectedRoot = expectedDir(paths, kind);
 
   if (options.skip) {
     test.skip(name, () => {
@@ -195,6 +198,13 @@ function registerLayoutTest(
         layoutData,
       );
 
+      if (run.positions) {
+        writeFileSync(
+          path.join(dir, `${name}-positions.json`),
+          `${JSON.stringify(run.positions, null, 2)}\n`,
+          "utf8",
+        );
+      }
       if (run.positionsPngBase64) {
         writeFileSync(
           path.join(dir, `${name}-positions.png`),
@@ -206,6 +216,9 @@ function registerLayoutTest(
           path.join(dir, `${name}-compaction.png`),
           Buffer.from(run.compactionPngBase64, "base64"),
         );
+      }
+      if (run.logText != null) {
+        writeFileSync(path.join(dir, `${name}-log.txt`), run.logText, "utf8");
       }
 
       await page.locator("#mount").screenshot({
@@ -225,11 +238,11 @@ function registerLayoutTest(
         const expectedFile = path.join(expectedRoot, `${name}.json`);
         if (!existsSync(expectedFile)) {
           throw new Error(
-            `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/expected/${name}.json`,
+            `No expected layout for ${name} — Accept from http://127.0.0.1:5174/results/ (pnpm --filter @kite9/preview start) or add test/functional/${kind}/expected/${name}.json`,
           );
         }
-        expect(stripRouteTrackLabels(layoutData)).toEqual(
-          stripRouteTrackLabels(loadExpected(expectedRoot, `${name}.json`)),
+        expect(stripForExpectedCompare(layoutData)).toEqual(
+          stripForExpectedCompare(loadExpected(expectedRoot, `${name}.json`)),
         );
       }
       writeTestResult(dir, kind, suite, name, "passed", undefined, metrics);

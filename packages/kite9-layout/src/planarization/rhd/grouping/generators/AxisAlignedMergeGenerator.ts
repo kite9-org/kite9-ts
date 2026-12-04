@@ -11,7 +11,9 @@ import { AbstractAlignedMergeGenerator } from "./AbstractAlignedMergeGenerator.j
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates in-axis aligned merges.
+ * In-axis buddy merges: two groups that share a common directed neighbour on the axis
+ * side (L/R for {@link MergePlane.X_FIRST_MERGE}, U/D for {@link MergePlane.Y_FIRST_MERGE}).
+ * The buddies merge perpendicular to that hub side (so X_FIRST → U/D layout, Y_FIRST → L/R).
  *
  * @author robmoffat
  */

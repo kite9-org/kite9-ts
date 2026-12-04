@@ -1,6 +1,7 @@
 export {
   routeConnections,
   routeConnectionsWithGraph,
+  pathTurns,
   type RouteConnectionsResult,
 } from "./route-connections.js";
 export {
@@ -33,6 +34,7 @@ export {
 export { shortestPath, markTracksUsed, type RouteStep } from "./routing/ssp.js";
 export {
   buildTraversalTables,
+  canCrossAtPerimeter,
   canTraverseHorizontal,
   canTraverseVertical,
   indexRectangulars,

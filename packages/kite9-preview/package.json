@@ -27,7 +27,16 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:functional": "playwright test --project=display --project=layout",
+    "test:display": "playwright test --project=display",
+    "test:layout": "playwright test --project=layout",
+    "test:directed": "playwright test --project=directed",
+    "test:grid": "playwright test --project=grid",
+    "test:routes": "playwright test --project=routes",
+    "test:thorough": "playwright test --project=thorough",
+    "test:performance": "playwright test --project=performance",
+    "test:functional:all": "playwright test"
   },
   "dependencies": {
     "@kite9/command": "workspace:*",
@@ -38,8 +47,14 @@
     "@kite9/ui-behaviours": "workspace:*"
   },
   "devDependencies": {
+    "@kite9/layout": "workspace:*",
+    "@kite9/routes": "workspace:*",
+    "@kite9/size": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "^22.10.0",
     "@vitest/coverage-v8": "^3.0.5",
     "happy-dom": "^17.1.0",
+    "preact": "^10.25.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^3.0.5"

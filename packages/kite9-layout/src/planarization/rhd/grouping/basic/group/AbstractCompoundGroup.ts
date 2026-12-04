@@ -3,7 +3,7 @@ import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { LinkDetail, LinkProcessor } from "../../../links/LinkManager.js";
 import { AbstractGroup } from "./AbstractGroup.js";
-import type { CompoundGroup } from "./CompoundGroup.js";
+import { LayoutSetPoint, type CompoundGroup } from "./CompoundGroup.js";
 import type { Group } from "./Group.js";
 
 const EMPTY_HINTS: Hints = new Map();
@@ -18,6 +18,8 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   readonly height: number;
   readonly hints: Hints = EMPTY_HINTS;
   layout: Layout | null = null;
+  aligned = false;
+  private _layoutSetPoint: LayoutSetPoint | null = null;
 
   abstract readonly internalLinkA: LinkDetail | null;
   abstract readonly internalLinkB: LinkDetail | null;
@@ -34,6 +36,16 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
     super(groupNumber, hc);
     this.groupOrdinal = Math.min(a.groupOrdinal, b.groupOrdinal);
     this.height = Math.max(a.height, b.height) + 1;
+  }
+
+  setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {
+    this.layout = layout;
+    this._layoutSetPoint = t;
+    this.aligned = aligned;
+  }
+
+  getLayoutSetPoint(): LayoutSetPoint | null {
+    return this._layoutSetPoint;
   }
 
   addLeafGroupOrdinalsToSet(s: Set<number>): void {

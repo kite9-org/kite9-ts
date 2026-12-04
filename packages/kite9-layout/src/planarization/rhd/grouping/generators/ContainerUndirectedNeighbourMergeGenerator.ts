@@ -9,10 +9,10 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates some merge options for mergable containers. We store live groups in exactly the same
- * way as the other generators, but instead of generating a single merge option we generate all the
- * ones needed to merge the whole container. This is because it's quciker to do this, and you're
- * likely to need them.
+ * Ordinal-adjacent merges inside a live container — no link required. When a group is
+ * polled, generates consecutive pairwise options among plane-matching live contents
+ * (sorted by `groupOrdinal`). For {@link MergePlane.UNKNOWN}, runs both X-first and
+ * Y-first passes. Done once per container via `dontDo`.
  *
  * @author robmoffat
  */

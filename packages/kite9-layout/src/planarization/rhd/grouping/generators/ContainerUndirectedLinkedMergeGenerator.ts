@@ -7,7 +7,8 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates linked merge options for undirected links.
+ * Pairwise merges for undirected links that stay inside a container
+ * (mask: undirected, in-container, no direction). Does not branch on MergePlane.
  *
  * @author robmoffat
  */

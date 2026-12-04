@@ -10,8 +10,9 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates directed merge options for nearest-neighbour groups in axis.  These can span containers,
- * and generally have the highest priority.
+ * Directed nearest-neighbour merges along the axis when there is no mutual single
+ * ({@link DirectedLinkManager.getSingleDirectedMergeOption} is null). Offers one pairwise
+ * option per nearest neighbour in that direction. Can span containers.
  *
  * @author robmoffat
  */

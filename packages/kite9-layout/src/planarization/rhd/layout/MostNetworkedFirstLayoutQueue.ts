@@ -35,11 +35,6 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
 
   constructor(size: number) {
     this.todo = new PriorityQueue<NetworkedItem>(size, (arg0, arg1) => {
-      /*
-       * Although priority is top down, within a given level, do groups in the
-       * same order than they were merged in. This means that we do "hub" groups
-       * before "edge" ones.
-       */
       // most networked first
       let a0d = arg0.size;
       let a1d = arg1.size;
@@ -118,6 +113,10 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
       }
     }
     return null;
+  }
+
+  markCompleted(item: Group): void {
+    this.completedGroups.add(item);
   }
 
   /** Updates (by creating new NetworkedItems) the groups currently in todo. */

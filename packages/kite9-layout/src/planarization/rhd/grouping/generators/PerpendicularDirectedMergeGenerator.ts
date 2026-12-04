@@ -10,8 +10,9 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Generates nearest-neighbour merge options for perpendicular groups in axis.  These can span containers,
- * and generally have the highest priority.
+ * Directed nearest-neighbour merges perpendicular to the axis: U/D when
+ * {@link MergePlane.X_FIRST_MERGE}, L/R when {@link MergePlane.Y_FIRST_MERGE}.
+ * Can span containers.
  *
  * @author robmoffat
  */

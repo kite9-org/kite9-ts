@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>__NAME__ — positions</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #0f172a; }
+      body { margin: 0; padding: 1.25rem; background: #f8fafc; }
+      a.back { display: inline-block; margin-bottom: 0.75rem; color: #1d4ed8; font-size: 0.9rem; }
+      .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 0.75rem; }
+      .nav .rerun {
+        display: inline-flex; align-items: center; gap: 0.65rem;
+        margin-left: auto;
+      }
+      .nav .rerun button {
+        font: inherit; font-size: 0.85rem; cursor: pointer;
+        border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+        border-radius: 6px; padding: 0.3rem 0.7rem;
+      }
+      .nav .rerun button:hover:not(:disabled) { background: #f1f5f9; }
+      .nav .rerun button:disabled { opacity: 0.55; cursor: default; }
+      .nav .rerun-status { font-size: 0.8rem; color: #64748b; }
+      .nav .rerun-status[data-state="running"] { color: #1d4ed8; }
+      .nav .rerun-status[data-state="passed"] { color: #15803d; }
+      .nav .rerun-status[data-state="failed"] { color: #b91c1c; }
+      h1 { margin: 0 0 0.35rem; font-size: 1.1rem; font-weight: 500; }
+      p.meta { margin: 0 0 1rem; color: #64748b; font-size: 0.9rem; }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+      }
+      .panel { min-width: 0; }
+      .panel h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      .panel.leaves h2 { color: #0f766e; }
+      .mount {
+        display: inline-block;
+        background: #fff;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+        max-width: 100%;
+      }
+      .mount img { display: block; max-width: 100%; height: auto; }
+      .leaves-scroll {
+        margin: 0;
+        overflow: auto;
+        max-height: min(70vh, 48rem);
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+      }
+      table.leaves-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      table.leaves-table th,
+      table.leaves-table td {
+        padding: 0.4rem 0.65rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+        white-space: nowrap;
+      }
+      table.leaves-table th {
+        position: sticky;
+        top: 0;
+        background: #f1f5f9;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      table.leaves-table td.num { text-align: right; }
+      table.leaves-table tbody tr:hover { background: #f8fafc; }
+      /* Pastel row tints for connected overlap clusters */
+      table.leaves-table tbody tr.overlap-0 { background: #fecdd3; }
+      table.leaves-table tbody tr.overlap-0:hover { background: #fda4af; }
+      table.leaves-table tbody tr.overlap-1 { background: #fde68a; }
+      table.leaves-table tbody tr.overlap-1:hover { background: #fcd34d; }
+      table.leaves-table tbody tr.overlap-2 { background: #bbf7d0; }
+      table.leaves-table tbody tr.overlap-2:hover { background: #86efac; }
+      table.leaves-table tbody tr.overlap-3 { background: #a5f3fc; }
+      table.leaves-table tbody tr.overlap-3:hover { background: #67e8f9; }
+      table.leaves-table tbody tr.overlap-4 { background: #ddd6fe; }
+      table.leaves-table tbody tr.overlap-4:hover { background: #c4b5fd; }
+      table.leaves-table tbody tr.overlap-5 { background: #fbcfe8; }
+      table.leaves-table tbody tr.overlap-5:hover { background: #f9a8d4; }
+      table.leaves-table tbody tr.overlap-6 { background: #fed7aa; }
+      table.leaves-table tbody tr.overlap-6:hover { background: #fdba74; }
+      table.leaves-table tbody tr.overlap-7 { background: #d9f99d; }
+      table.leaves-table tbody tr.overlap-7:hover { background: #bef264; }
+      table.leaves-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
+      table.leaves-table td.muted { color: #64748b; }
+      p.leaves-summary {
+        margin: 0 0 0.5rem;
+        font-size: 0.8rem;
+        color: #64748b;
+      }
+      .layers {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        margin-top: 1.5rem;
+      }
+      .layers .panel h2 { color: #64748b; }
+      .layers-scroll {
+        margin: 0;
+        overflow: auto;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+      }
+      table.layers-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      table.layers-table th,
+      table.layers-table td {
+        padding: 0.4rem 0.65rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+      }
+      table.layers-table th {
+        position: sticky;
+        top: 0;
+        background: #f1f5f9;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+      }
+      table.layers-table td.num { text-align: right; white-space: nowrap; width: 4rem; }
+      table.layers-table td.labels {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        white-space: normal;
+        word-break: break-word;
+      }
+      table.layers-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
+      table.layers-table td.muted { color: #64748b; }
+      table.layers-table td.multi-layer {
+        background: #fecaca;
+      }
+      table.layers-table td.assumption-violated {
+        background: #fecaca;
+      }
+      table.layers-table td.noop {
+        text-decoration: line-through;
+        color: #94a3b8;
+        font-weight: 500;
+      }
+      table.layers-table td.eval {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        white-space: normal;
+      }
+      table.layers-table tbody tr:hover { background: #f8fafc; }
+      .layout-log {
+        margin-top: 1.5rem;
+      }
+      .layout-log .panel h2 { color: #64748b; }
+      pre.layout-result-log {
+        margin: 0;
+        padding: 0.75rem 1rem;
+        overflow: auto;
+        max-height: min(70vh, 48rem);
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        white-space: pre;
+      }
+      @media (max-width: 900px) {
+        .workspace { grid-template-columns: 1fr; }
+        .layers { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav">
+      <a class="back" href="/results/?kind=__KIND__">← all results</a>
+      <a class="back" href="__VIEW_URL__">← diagram</a>
+      <a class="back" href="__SOURCE_URL__">source only</a>
+      <a class="back" href="__POSITIONS_JSON_URL__">positions.json</a>
+      <div class="rerun">
+        <button
+          type="button"
+          id="rerun-test"
+          data-kind="__KIND__"
+          data-name="__NAME__"
+        >
+          Rerun test
+        </button>
+        <span class="rerun-status" id="rerun-status" hidden></span>
+      </div>
+    </div>
+    <h1>__NAME__</h1>
+    <p class="meta">Ordered-layer leaf cells (cols/rows from link components)</p>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Positions</h2>
+        <div class="mount">
+          <img src="__POSITIONS_URL__" alt="__NAME__ positions" />
+        </div>
+      </section>
+      <section class="panel leaves">
+        <h2>Leaves</h2>
+        <p class="leaves-summary">__LEAVES_SUMMARY__</p>
+        <div class="leaves-scroll">
+          __LEAVES_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layers">
+      <section class="panel">
+        <h2>Ordered horizontal layers (left → right)</h2>
+        <p class="leaves-summary">__H_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __H_LAYERS_TABLE__
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Ordered vertical layers (top → bottom)</h2>
+        <p class="leaves-summary">__V_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __V_LAYERS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layers">
+      <section class="panel">
+        <h2>Unordered horizontal layers (up/down links)</h2>
+        <p class="leaves-summary">__UH_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __UH_LAYERS_TABLE__
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Unordered vertical layers (left/right links)</h2>
+        <p class="leaves-summary">__UV_LAYERS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __UV_LAYERS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layer decisions (queue order)</h2>
+        <p class="leaves-summary">__LAYER_DECISIONS_SUMMARY__</p>
+        <div class="layers-scroll">
+          __LAYER_DECISIONS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layout before placement (NGA)</h2>
+        <p class="leaves-summary">__LAYOUT_BEFORE_SUMMARY__</p>
+        <pre class="layout-result-log">__LAYOUT_BEFORE_LOG__</pre>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Layout after placement (NGA)</h2>
+        <p class="leaves-summary">__LAYOUT_LOG_SUMMARY__</p>
+        <pre class="layout-result-log">__LAYOUT_RESULT_LOG__</pre>
+      </section>
+    </div>
+    
+    <script type="module" src="__POSITIONS_CLIENT__"></script>
+  </body>
+</html>

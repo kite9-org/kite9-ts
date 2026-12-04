@@ -18,7 +18,6 @@ import type {
   Rectangular,
 } from "@kite9/model";
 import type { DiagramElementFactory } from "../../common/elements/factory/DiagramElementFactory.js";
-import type { GridPositioner } from "../../common/elements/grid/GridPositioner.js";
 import {
   isConnected,
   isConnectedRectangular,
@@ -30,11 +29,12 @@ import { kite9Log, type Kite9Log } from "../../logging/Kite9Log.js";
 import type { Logable } from "../../logging/Logable.js";
 import { LogicException } from "../../logging/LogicException.js";
 import type { GroupBuilder } from "./GroupBuilder.js";
+import { gridContentsFromPositions } from "./grid-contents.js";
 import { ConnectedGroupLinkNode } from "./grouping/ConnectedGroupLinkNode.js";
 import type { GroupLinkNode } from "./grouping/GroupLinkNode.js";
 import type { CompoundGroup } from "./grouping/basic/group/CompoundGroup.js";
 import type { Group } from "./grouping/basic/group/Group.js";
-import type { LeafGroup } from "./grouping/basic/group/LeafGroup.js";
+import { leafContainer, type LeafGroup } from "./grouping/basic/group/LeafGroup.js";
 import type { MergeOption } from "./grouping/basic/merge/MergeOption.js";
 import type { ContradictionHandler } from "./links/ContradictionHandler.js";
 import { OrderingTemporaryBiDirectional } from "./links/OrderingTemporaryBiDirectional.js";
@@ -132,7 +132,6 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     readonly top: DiagramElement,
     readonly elements: number,
     readonly ch: ContradictionHandler,
-    readonly gp: GridPositioner,
     public ef: DiagramElementFactory<unknown>,
   ) {}
 
@@ -149,7 +148,10 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     return true;
   }
 
-  abstract createLeafGroup(gln: GroupLinkNode, ord: Rectangular): LeafGroup;
+  abstract createLeafGroup(
+    gln: GroupLinkNode,
+    side?: Direction | null,
+  ): LeafGroup;
 
   abstract createCompoundGroup(
     a: Group,
@@ -208,8 +210,14 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         }
         let prevLg: LeafGroup | null = null;
         for (const next of sortedPorts) {
-          const lg = this.createLeafGroup(next, ord);
+          const lg = this.createLeafGroup(next, next.getPortDirection());
           created++;
+          // Port leaf groups must own their connection ends (glyph ends are
+          // registered in populateConnectedElementLeafGroups). Without this,
+          // port↔glyph links land in linkEndMap with a single end.
+          for (const link of next.getLinks()) {
+            this.setLinkEnd(link, link.getFrom() === next, lg);
+          }
           if (prevLg != null) {
             const tc = new OrderingTemporaryBiDirectional(
               prevLg.connected,
@@ -248,6 +256,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
   private populateNonGridLayoutLeafGroups(ord: Rectangular): number {
     let created = 0;
     const l = ord.getLayout();
+    const needsOrder = l != null && TEMPORARY_NEEDED.has(l);
 
     const addContainerOrderingInfo = (current: LeafGroup, prev: LeafGroup): void => {
       const d = GroupPhase.getDirectionForLayout(l);
@@ -265,37 +274,78 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
 
     const contents = ord.getContents().filter(isConnectedRectangular);
 
-    const prevLg = null as LeafGroup | null;
+    let prevLg: LeafGroup | null = null;
 
     for (const nextE of contents) {
+      const before = new Set(this.allGroups);
       created += this.populateLeafGroups(nextE);
-      if (prevLg != null && l != null && TEMPORARY_NEEDED.has(l)) {
+      let nextLg = this.leafAddedFor(nextE, before);
+      if (nextLg == null && needsOrder) {
         const gln = new ConnectedGroupLinkNode(nextE, "-hub");
         nextE.addTemporaryContent(gln);
-        const nextLg = this.createLeafGroup(gln, nextE);
+        nextLg = this.createLeafGroup(gln, null);
         created++;
+      }
+      if (prevLg != null && nextLg != null && needsOrder) {
         addContainerOrderingInfo(nextLg, prevLg);
+      }
+      if (nextLg != null) {
+        prevLg = nextLg;
       }
     }
 
     return created;
   }
 
+  /** First leaf created for `element` since `before` was snapshotted. */
+  private leafAddedFor(element: Rectangular, before: ReadonlySet<LeafGroup>): LeafGroup | null {
+    for (const g of this.allGroups) {
+      if (!before.has(g) && leafContainer(g) === element) return g;
+    }
+    return null;
+  }
+
+  /** Real nested contents, ignoring the "parent is a grid" corner shortcut. */
+  private hasOwnLayoutContents(de: Rectangular): boolean {
+    for (const child of de.getContents()) {
+      if (isConnectedRectangular(child) || this.hasNestedConnections(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private populateGridContentsLeafGroups(ord: Rectangular): number {
     let created = 0;
-    // need to iterate in 2d
-    const grid = this.gp.placeOnGrid(ord);
+    const grid = gridContentsFromPositions(ord);
+    if (grid.length === 0 || grid[0]!.length === 0) return created;
+
     const gridGroups = new Map<string, LeafGroup>();
     const key = (x: number, y: number): string => `${x},${y}`;
+    const seen = new Set<DiagramElement>();
 
-    // create unconnected groups
+    for (const row of grid) {
+      for (const de of row) {
+        if (de == null || seen.has(de) || !isRectangular(de)) continue;
+        seen.add(de);
+        if (this.hasOwnLayoutContents(de)) {
+          created += this.populateLeafGroups(de);
+        }
+      }
+    }
+
     for (let y = 0; y < grid.length; y++) {
-      for (let x = 0; x < grid[0]!.length; x++) {
-        const de = grid[y]![x]! as ConnectedRectangular;
-        created += this.populateLeafGroups(de);
-        const gln = new ConnectedGroupLinkNode(ord, `-grid-(${x}, ${y})`, [x, y]);
-        de.addTemporaryContent(gln);
-        const ggGrid = this.createLeafGroup(gln, de);
+      for (let x = 0; x < (grid[0]?.length ?? 0); x++) {
+        const de = grid[y]![x];
+        const parent: Rectangular = de != null && isRectangular(de) ? de : ord;
+        const gln = new ConnectedGroupLinkNode(
+          parent,
+          `-grid-(${x}, ${y})`,
+          [x, y],
+          de == null,
+        );
+        parent.addTemporaryContent(gln);
+        const ggGrid = this.createLeafGroup(gln, null);
         created++;
         gridGroups.set(key(x, y), ggGrid);
       }
@@ -336,7 +386,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     // leaf group for it of some sort.
     const gln = new ConnectedGroupLinkNode(ord, "-bareleaf");
     ord.addTemporaryContent(gln);
-    this.createLeafGroup(gln, ord);
+    this.createLeafGroup(gln, null);
     return 1;
   }
 
@@ -349,29 +399,20 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         })
       : new Map();
 
-    const directedLeafGroupsNeeded = Math.max(
-      connectionsByDimension.get(Dimension.H)?.length ?? 0,
-      connectionsByDimension.get(Dimension.V)?.length ?? 0,
-    );
-
-    // map the directed links
-    for (let i = 1; i <= directedLeafGroupsNeeded; i++) {
-      const gln = new ConnectedGroupLinkNode(ord, `-dl${i}`);
+    // One `-dlN` per directed connection (one link, one side — no H/V corners).
+    const directed = [
+      ...(connectionsByDimension.get(Dimension.H) ?? []),
+      ...(connectionsByDimension.get(Dimension.V) ?? []),
+    ];
+    let i = 1;
+    for (const link of directed) {
+      const gln = new ConnectedGroupLinkNode(ord, `-dl${i++}`);
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, ord);
+      const side = outwardDirectedSide(ord, link);
+      const lg = this.createLeafGroup(gln, side);
       created++;
-      const hLink = connectionsByDimension.get(Dimension.H)?.[i - 1] ?? null;
-      const vLink = connectionsByDimension.get(Dimension.V)?.[i - 1] ?? null;
-
-      if (hLink != null) {
-        const hFrom = hLink.getFrom() === (ord as unknown);
-        this.setLinkEnd(hLink, hFrom, lg);
-      }
-
-      if (vLink != null) {
-        const vFrom = vLink.getFrom() === (ord as unknown);
-        this.setLinkEnd(vLink, vFrom, lg);
-      }
+      const from = link.getFrom() === (ord as unknown);
+      this.setLinkEnd(link, from, lg);
     }
 
     // for now, map all undirected links to the same node
@@ -379,7 +420,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (undirectedConnections != null && undirectedConnections.length > 0) {
       const gln = new ConnectedGroupLinkNode(ord, "-und");
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, ord);
+      const lg = this.createLeafGroup(gln, null);
       created++;
       for (const it of undirectedConnections) {
         const from = it.getFrom() === (ord as unknown);
@@ -400,6 +441,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
         `Diagram Element ${ord} appears multiple times in the diagram definition`,
       );
     }
+    this.done.add(ord);
 
     const leaf = this.needsSelfLeafGroups(ord);
     let created = 0;
@@ -439,21 +481,34 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       if (value.size !== 2) {
         throw new LogicException("Should be two ends for every connection");
       }
+      const fromEnd = c.getFrom();
+      const toEnd = c.getTo();
+      if (isPort(fromEnd)) this.ch.checkForPortContradiction(fromEnd);
+      if (isPort(toEnd)) this.ch.checkForPortContradiction(toEnd);
+      this.ch.checkForContainerContradiction(c);
+
       const from = value.get(true)!;
       const to = value.get(false)!;
+      let fromDir = c.getDrawDirectionFrom(leafContainer(from) as unknown as Connected);
+      let toDir = c.getDrawDirectionFrom(leafContainer(to) as unknown as Connected);
+      if (this.ch.isContradicting(c)) {
+        fromDir = null;
+        toDir = null;
+      }
+      // Real connections are not ordering links (Java setupLinks uses ordering=false).
       from.sortLink(
-        c.getDrawDirectionFrom(from.container as unknown as Connected),
+        fromDir,
         to,
         GroupPhase.LINK_WEIGHT,
-        true,
+        false,
         getLinkRank(c),
         this.single(c),
       );
       to.sortLink(
-        c.getDrawDirectionFrom(to.container as unknown as Connected),
+        toDir,
         from,
         GroupPhase.LINK_WEIGHT,
-        true,
+        false,
         INT_MAX,
         this.single(c),
       );
@@ -474,10 +529,12 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (isDiagram(c)) {
       return true;
     }
-    // does anything inside it have connections?
+    // Children that are themselves placed, or anything inside with connections,
+    // must be grouped below this element. A directional container of glyphs
+    // has no links, but the glyphs still need their own leaves.
     if (isRectangular(c)) {
       for (const de of c.getContents()) {
-        if (this.hasNestedConnections(de)) {
+        if (isConnectedRectangular(de) || this.hasNestedConnections(de)) {
           return true;
         }
       }
@@ -551,4 +608,11 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       group.log(this.log);
     }
   }
+}
+
+/** Outward draw direction from `ord` for a single directed connection. */
+function outwardDirectedSide(ord: Rectangular, link: Connection): Direction | null {
+  const dd = link.getDrawDirection();
+  if (dd == null) return null;
+  return link.getFrom() === (ord as unknown) ? dd : reverseDirection(dd);
 }

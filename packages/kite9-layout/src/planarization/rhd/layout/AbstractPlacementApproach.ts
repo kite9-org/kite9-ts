@@ -1,6 +1,9 @@
 import { Layout } from "@kite9/model";
 import type { Kite9Log } from "../../../logging/Kite9Log.js";
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
+import {
+  LayoutSetPoint,
+  type CompoundGroup,
+} from "../grouping/basic/group/CompoundGroup.js";
 import type { PlacementApproach } from "./PlacementApproach.js";
 
 export abstract class AbstractPlacementApproach implements PlacementApproach {
@@ -16,7 +19,11 @@ export abstract class AbstractPlacementApproach implements PlacementApproach {
   abstract evaluate(): void;
 
   choose(): void {
-    this.overall.layout = this.aDirection;
+    this.overall.setLayout(
+      this.aDirection,
+      LayoutSetPoint.PLACEMENT_APPROACH,
+      this.overall.aligned,
+    );
     const reversed = this.aDirection === Layout.LEFT || this.aDirection === Layout.UP;
     const before = reversed ? this.overall.b : this.overall.a;
     const after = reversed ? this.overall.a : this.overall.b;

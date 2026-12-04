@@ -18,10 +18,14 @@ DiagramElement
 │   │       └── Label
 │   ├── Connected
 │   │   ├── ConnectedRectangular
-│   │   └── Port  (+ PlacementPositioned)
+│   │   └── GroupLinkNode          ← RHD linkable ends
+│   │       └── Port  (+ PlacementPositioned)
 │   └── PlacementPositioned
 └── Connection  (extends BiDirectional<Connected>)
 ```
+
+`GroupLinkNode` is the marker for things grouping can attach connections to. Model defines `Port`; layout adds temporary hubs (`ConnectedGroupLinkNode` in `@kite9/layout`).
+
 
 `Rectangular` is the container: `getContents()`, `getLayout()`, `getGridColumns()` / `getGridRows()`, traversal rules.
 
@@ -61,7 +65,7 @@ flowchart TB
 
 ## Layout data (`src/layout.ts`)
 
-**`LayoutData`** is the serializable arrangement of a diagram: grid tracks, element placements, and link routes. Fixtures and layout algorithms produce it; renderers (e.g. `@kite9/preview` `applyLayout`) consume it.
+**`LayoutData`** is the serializable arrangement of a diagram: grid tracks, element placements, and link routes. Fixtures and layout algorithms produce it; renderers (e.g. `@kite9/templating` `applyLayout`) consume it.
 
 ```mermaid
 flowchart LR

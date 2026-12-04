@@ -1,0 +1,63 @@
+{
+  "grid": {
+    "contentCols": 1,
+    "contentRows": 1,
+    "gutter": 0,
+    "minCol": 40,
+    "minRow": 40,
+    "contentColSizes": [
+      220
+    ],
+    "contentRowSizes": [
+      570
+    ],
+    "colSizes": [
+      220
+    ],
+    "rowSizes": [
+      570
+    ]
+  },
+  "placements": [
+    {
+      "id": "b3",
+      "col": 1,
+      "row": 1,
+      "margin": {
+        "top": 10,
+        "right": 10,
+        "bottom": 10,
+        "left": 10
+      }
+    },
+    {
+      "id": "b3__hub__left",
+      "onId": "b3",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b3__hub__right",
+      "onId": "b3",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b3__hub__up",
+      "onId": "b3",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "b3__hub__down",
+      "onId": "b3",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "routes": {}
+}

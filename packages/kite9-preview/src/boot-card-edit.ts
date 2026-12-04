@@ -1,6 +1,6 @@
 import { LocalCommandContext } from "@kite9/command";
 import type { LayoutData } from "@kite9/model";
-import { createDiagram } from "@kite9/templating";
+import { applyLayout, createDiagram } from "@kite9/templating";
 import {
   mountCardDiagram,
   testTemplatePack,
@@ -11,7 +11,6 @@ import {
   applyBehaviourPack,
   type Behaviour,
 } from "@kite9/ui";
-import { applyLayout } from "./apply-layout.js";
 
 export type BootCardEditOptions = CardDiagramOptions & {
   /** BehaviourPack id (default `"editable"`). */

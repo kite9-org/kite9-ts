@@ -1,0 +1,467 @@
+{
+  "grid": {
+    "contentCols": 5,
+    "contentRows": 3
+  },
+  "placements": [
+    {
+      "id": "one",
+      "col": 1,
+      "row": 3
+    },
+    {
+      "id": "two",
+      "col": 2,
+      "row": 1
+    },
+    {
+      "id": "meets",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "id": "sees",
+      "col": 2,
+      "row": 3
+    },
+    {
+      "id": "asks",
+      "col": 5,
+      "row": 1
+    },
+    {
+      "id": "looks",
+      "col": 3,
+      "row": 3
+    },
+    {
+      "id": "three",
+      "col": 3,
+      "row": 1
+    },
+    {
+      "id": "four",
+      "col": 5,
+      "row": 3
+    },
+    {
+      "id": "one__hub__left",
+      "onId": "one",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__right",
+      "onId": "one",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__up",
+      "onId": "one",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "one__hub__down",
+      "onId": "one",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "two__hub__left",
+      "onId": "two",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "two__hub__right",
+      "onId": "two",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "two__hub__up",
+      "onId": "two",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "two__hub__down",
+      "onId": "two",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__left",
+      "onId": "meets",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__right",
+      "onId": "meets",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__up",
+      "onId": "meets",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down",
+      "onId": "meets",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "sees__hub__left",
+      "onId": "sees",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "sees__hub__right",
+      "onId": "sees",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "sees__hub__up",
+      "onId": "sees",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "sees__hub__down",
+      "onId": "sees",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "asks__hub__left",
+      "onId": "asks",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "asks__hub__right",
+      "onId": "asks",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "asks__hub__up",
+      "onId": "asks",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "asks__hub__down",
+      "onId": "asks",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "looks__hub__left",
+      "onId": "looks",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "looks__hub__right",
+      "onId": "looks",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "looks__hub__up",
+      "onId": "looks",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "looks__hub__down",
+      "onId": "looks",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "three__hub__left",
+      "onId": "three",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "three__hub__right",
+      "onId": "three",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "three__hub__up",
+      "onId": "three",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "three__hub__down",
+      "onId": "three",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "four__hub__left",
+      "onId": "four",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "four__hub__right",
+      "onId": "four",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "four__hub__up",
+      "onId": "four",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "four__hub__down",
+      "onId": "four",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        75,
+        73,
+        83,
+        40,
+        75
+      ],
+      "contentRowSizes": [
+        61,
+        40,
+        61
+      ],
+      "colSizes": [
+        75,
+        73,
+        83,
+        40,
+        75
+      ],
+      "rowSizes": [
+        61,
+        40,
+        61
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "one",
+        "size": {
+          "w": 52,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "two",
+        "size": {
+          "w": 53,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "meets",
+        "size": {
+          "w": 55,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "sees",
+        "size": {
+          "w": 45,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "asks",
+        "size": {
+          "w": 44,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "looks",
+        "size": {
+          "w": 50,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "three",
+        "size": {
+          "w": 63,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "four",
+        "size": {
+          "w": 55,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {
+    "l1": {
+      "startId": "meets__hub__down",
+      "endId": "one__hub__up",
+      "route": [
+        {
+          "xi": 0,
+          "track": "v0s:meets.d"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        }
+      ]
+    },
+    "l2": {
+      "startId": "sees__hub__up",
+      "endId": "two__hub__down",
+      "route": [
+        {
+          "xi": 1,
+          "track": "v1s:sees.u"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        }
+      ]
+    },
+    "l3": {
+      "startId": "asks__hub__left",
+      "endId": "three__hub__right",
+      "route": [
+        {
+          "yi": 0,
+          "track": "h0s:asks.l"
+        },
+        {
+          "xi": 3,
+          "track": "v3"
+        }
+      ]
+    },
+    "l4": {
+      "startId": "looks__hub__right",
+      "endId": "four__hub__left",
+      "route": [
+        {
+          "yi": 2,
+          "track": "h1s:looks.r"
+        },
+        {
+          "xi": 3,
+          "track": "v3"
+        }
+      ]
+    }
+  }
+}

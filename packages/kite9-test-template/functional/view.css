@@ -21,7 +21,8 @@ a.back {
   align-items: center;
   gap: 0.75rem;
 }
-.accept-next {
+.accept-next,
+.skip-next {
   appearance: none;
   border: 1px solid #94a3b8;
   background: #fff;
@@ -33,11 +34,13 @@ a.back {
   border-radius: 6px;
   cursor: pointer;
 }
-.accept-next:hover:not(:disabled) {
+.accept-next:hover:not(:disabled),
+.skip-next:hover:not(:disabled) {
   background: #e2e8f0;
   border-color: #64748b;
 }
-.accept-next:disabled {
+.accept-next:disabled,
+.skip-next:disabled {
   opacity: 0.55;
   cursor: wait;
 }
@@ -49,11 +52,26 @@ a.back {
   color: #b91c1c;
   font-size: 0.85rem;
 }
-.compare {
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: stretch;
+  min-height: calc(100vh - 9rem);
+}
+.diagrams {
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem;
   align-items: flex-start;
+  min-width: 0;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 0;
 }
 .panel {
   min-width: 0;
@@ -69,6 +87,24 @@ a.back {
 .panel.expected h2 {
   color: #1d4ed8;
 }
+.panel.source,
+.panel.layout-json {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 0;
+}
+.panel.source[hidden] {
+  display: none;
+}
+.panel.source h2 {
+  color: #0f766e;
+  flex: 0 0 auto;
+}
+.panel.layout-json h2 {
+  color: #7c3aed;
+  flex: 0 0 auto;
+}
 .mount {
   display: inline-block;
   background: #fff;
@@ -78,4 +114,35 @@ a.back {
   color: #64748b;
   font-size: 0.9rem;
   padding: 0.75rem 0;
+}
+pre.source-pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 12rem;
+  max-width: none;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  pre.source-pre {
+    min-height: 40vh;
+  }
+}
+a.artifact-link {
+  color: #1d4ed8;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+a.artifact-link:hover {
+  text-decoration: underline;
 }

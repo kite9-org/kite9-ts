@@ -1,0 +1,175 @@
+{
+  "grid": {
+    "contentCols": 3,
+    "contentRows": 2
+  },
+  "placements": [
+    {
+      "id": "top",
+      "col": 1,
+      "row": 1,
+      "colEnd": 3
+    },
+    {
+      "id": "bl",
+      "col": 1,
+      "row": 2
+    },
+    {
+      "id": "br",
+      "col": 3,
+      "row": 2
+    },
+    {
+      "id": "top__hub__left",
+      "onId": "top",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "top__hub__right",
+      "onId": "top",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "top__hub__up",
+      "onId": "top",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "top__hub__down",
+      "onId": "top",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "bl__hub__left",
+      "onId": "bl",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "bl__hub__right",
+      "onId": "bl",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "bl__hub__up",
+      "onId": "bl",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "bl__hub__down",
+      "onId": "bl",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "br__hub__left",
+      "onId": "br",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "br__hub__right",
+      "onId": "br",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "br__hub__up",
+      "onId": "br",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "br__hub__down",
+      "onId": "br",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        58,
+        40,
+        60
+      ],
+      "contentRowSizes": [
+        61,
+        61
+      ],
+      "colSizes": [
+        58,
+        40,
+        60
+      ],
+      "rowSizes": [
+        61,
+        61
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "top",
+        "size": {
+          "w": 48,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "bl",
+        "size": {
+          "w": 38,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "br",
+        "size": {
+          "w": 40,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {}
+}

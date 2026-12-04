@@ -8,6 +8,7 @@ import type { ContradictionHandler } from "../../../links/ContradictionHandler.j
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import { ContainerStateInfo, GroupResult } from "../../GroupResult.js";
 import { isLeafGroup, type Group } from "../group/Group.js";
+import { leafContainer } from "../group/LeafGroup.js";
 import type { MergeKey } from "./MergeKey.js";
 import type { MergeOption } from "./MergeOption.js";
 
@@ -188,7 +189,7 @@ export class BasicMergeState extends GroupResult implements Logable {
     if (isLeafGroup(a)) {
       let out = this.groupContainers.get(a);
       if (out == null) {
-        out = new Map([[a.container, GroupContainerState.HAS_CONTENT]]);
+        out = new Map([[leafContainer(a), GroupContainerState.HAS_CONTENT]]);
         this.groupContainers.set(a, out);
       }
       return out;

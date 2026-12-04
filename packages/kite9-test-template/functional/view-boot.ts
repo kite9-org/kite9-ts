@@ -1,10 +1,13 @@
 /** Browser boot for functional compare views (actual vs expected). */
 
 import type { LayoutData } from "@kite9/model";
+import toggleGridCss from "./toggle-grid.css?inline";
 
 export type CompareViewConfig = {
   expectedUrl: string;
   resultsUrl: string;
+  /** Pretty light-DOM text from `/source/...`. */
+  sourceUrl?: string;
 };
 
 function normalizeLayout(data: unknown): LayoutData {
@@ -28,12 +31,82 @@ function normalizeLayout(data: unknown): LayoutData {
   return data as LayoutData;
 }
 
+/** Toggle host attribute `show-grid` on every compare diagram. */
+function wireGridToggle(): void {
+  if (!document.getElementById("toggle-grid-style")) {
+    const style = document.createElement("style");
+    style.id = "toggle-grid-style";
+    style.textContent = toggleGridCss;
+    document.head.appendChild(style);
+  }
+
+  let btn = document.getElementById("toggle-grid") as HTMLButtonElement | null;
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toggle-grid";
+    btn.id = "toggle-grid";
+    btn.setAttribute("aria-pressed", "false");
+    btn.title = "Show layout track lines";
+    btn.textContent = "Grid";
+    const actions = document.querySelector(".actions");
+    if (actions) {
+      actions.appendChild(btn);
+    } else {
+      const h1 = document.querySelector("h1");
+      const bar = document.createElement("div");
+      bar.className = "actions";
+      bar.appendChild(btn);
+      h1?.after(bar);
+    }
+  }
+
+  const diagrams = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        "#mount-actual kite9-diagram, #mount-expected kite9-diagram",
+      ),
+    );
+
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    for (const d of diagrams()) {
+      if (on) d.setAttribute("show-grid", "");
+      else d.removeAttribute("show-grid");
+    }
+  });
+}
+
+async function loadSourcePanel(sourceUrl: string | undefined): Promise<void> {
+  if (!sourceUrl) return;
+  const panel = document.getElementById("source-panel");
+  const pre = document.getElementById("source-pre");
+  if (!panel || !pre) return;
+  try {
+    const res = await fetch(`${sourceUrl}?format=text`);
+    if (!res.ok) throw new Error(String(res.status));
+    pre.textContent = await res.text();
+    panel.hidden = false;
+  } catch {
+    panel.hidden = true;
+  }
+}
+
+function fillLayoutJsonPanel(actualLayout: LayoutData): void {
+  const pre = document.getElementById("layout-json-pre");
+  if (!pre) return;
+  pre.textContent = JSON.stringify(actualLayout, null, 2);
+}
+
 export async function bootCompareView(
   actualLayout: LayoutData,
   config: CompareViewConfig,
 ): Promise<void> {
   // Resolved by Vite in the preview / functional harness (not a package dep).
   const { bootScene } = await import("@kite9/preview");
+
+  fillLayoutJsonPanel(actualLayout);
 
   const actualRoot = document.querySelector("#mount-actual kite9-diagram");
   if (!actualRoot) throw new Error("No actual <kite9-diagram>");
@@ -55,32 +128,55 @@ export async function bootCompareView(
     if (missing) missing.hidden = false;
   }
 
-  const acceptBtn = document.getElementById("accept-next");
-  const acceptStatus = document.getElementById("accept-status");
-  if (!(acceptBtn instanceof HTMLButtonElement)) return;
+  wireGridToggle();
+  await loadSourcePanel(config.sourceUrl);
 
-  acceptBtn.addEventListener("click", async () => {
-    acceptBtn.disabled = true;
+  const acceptBtn = document.getElementById("accept-next");
+  const skipBtn = document.getElementById("skip-next");
+  const acceptStatus = document.getElementById("accept-status");
+
+  function navPayload(btn: HTMLButtonElement) {
+    return {
+      kind: btn.dataset.kind,
+      suite: btn.dataset.suite,
+      name: btn.dataset.name,
+    };
+  }
+
+  function showNavError(e: unknown): void {
+    if (acceptStatus) {
+      acceptStatus.hidden = false;
+      acceptStatus.textContent = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function goNext(
+    endpoint: "/api/accept" | "/api/next",
+    btn: HTMLButtonElement,
+  ): Promise<void> {
+    btn.disabled = true;
+    if (acceptBtn instanceof HTMLButtonElement) acceptBtn.disabled = true;
+    if (skipBtn instanceof HTMLButtonElement) skipBtn.disabled = true;
     if (acceptStatus) {
       acceptStatus.hidden = true;
       acceptStatus.textContent = "";
     }
     try {
-      const res = await fetch("/api/accept", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: acceptBtn.dataset.kind,
-          suite: acceptBtn.dataset.suite,
-          name: acceptBtn.dataset.name,
-        }),
+        body: JSON.stringify(navPayload(btn)),
       });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         nextViewUrl?: string;
       };
       if (!res.ok) {
-        throw new Error(body.error || res.statusText || "Accept failed");
+        throw new Error(
+          body.error ||
+            res.statusText ||
+            (endpoint === "/api/accept" ? "Accept failed" : "Next failed"),
+        );
       }
       if (body.nextViewUrl) {
         location.href = body.nextViewUrl;
@@ -88,12 +184,21 @@ export async function bootCompareView(
       }
       location.href = config.resultsUrl;
     } catch (e) {
-      acceptBtn.disabled = false;
-      if (acceptStatus) {
-        acceptStatus.hidden = false;
-        acceptStatus.textContent =
-          e instanceof Error ? e.message : String(e);
-      }
+      btn.disabled = false;
+      if (acceptBtn instanceof HTMLButtonElement) acceptBtn.disabled = false;
+      if (skipBtn instanceof HTMLButtonElement) skipBtn.disabled = false;
+      showNavError(e);
     }
-  });
+  }
+
+  if (acceptBtn instanceof HTMLButtonElement) {
+    acceptBtn.addEventListener("click", () => {
+      void goNext("/api/accept", acceptBtn);
+    });
+  }
+  if (skipBtn instanceof HTMLButtonElement) {
+    skipBtn.addEventListener("click", () => {
+      void goNext("/api/next", skipBtn);
+    });
+  }
 }

@@ -22,18 +22,33 @@ type Path = {
 const TURN_COST = 10;
 const STEP_COST = 1;
 
+/** Stub track id is `${onId}__hub__${edge}__stub` from {@link hubId}. */
+function stubOwnerId(stub: Track): string | undefined {
+  const m = /^(.+)__hub__(?:left|right|up|down)__stub$/.exec(stub.id);
+  return m?.[1];
+}
+
 function neighbours(
   at: Intersection,
   along: Track | null,
+  allowedStubOwners: Set<string>,
 ): { next: Intersection; via: Track }[] {
   const out: { next: Intersection; via: Track }[] = [];
+  const push = (next: Intersection, via: Track) => {
+    // Perimeter permeability: do not travel *along* a rectangular’s stub
+    // unless the connection is incident to that owner.
+    if (via.kind === "stub") {
+      const owner = stubOwnerId(via);
+      if (owner != null && !allowedStubOwners.has(owner)) return;
+    }
+    out.push({ next, via });
+  };
   for (const n of at.alongH) {
-    out.push({ next: n, via: at.h });
+    push(n, at.h);
   }
   for (const n of at.alongV) {
-    out.push({ next: n, via: at.v });
+    push(n, at.v);
   }
-  // Prefer continuing straight when `along` is set: still return all; cost handles turns
   void along;
   return out;
 }
@@ -42,6 +57,9 @@ function neighbours(
  * Shortest path from any start hub **terminal** (glyph-edge) intersection to
  * any end hub terminal. Seeds/goals are {@link HubTerminal.terminalIntersection};
  * the facing T-junction is a normal graph neighbour along the stub.
+ *
+ * Travelling on a stub is allowed only when the stub’s owner is a start or end
+ * rectangular (permeability check at that element’s perimeter).
  */
 export function shortestPath(
   starts: HubTerminal[],
@@ -52,6 +70,10 @@ export function shortestPath(
   const endSet = new Map(
     ends.map((e) => [e.terminalIntersection.id, e]),
   );
+
+  const allowedStubOwners = new Set<string>();
+  for (const s of starts) allowedStubOwners.add(s.onId);
+  for (const e of ends) allowedStubOwners.add(e.onId);
 
   type Node = {
     ix: Intersection;
@@ -84,12 +106,15 @@ export function shortestPath(
     const endHub = endSet.get(cur.ix.id);
     if (endHub && cur.start.onId !== endHub.onId) {
       found = cur;
-      // attach end via found — break with this node
       (found as Node & { end?: HubTerminal }).end = endHub;
       break;
     }
 
-    for (const { next, via } of neighbours(cur.ix, cur.via)) {
+    for (const { next, via } of neighbours(
+      cur.ix,
+      cur.via,
+      allowedStubOwners,
+    )) {
       const turn = cur.via != null && cur.via !== via ? TURN_COST : 0;
       const nextCost = cur.cost + STEP_COST + turn;
       const key = `${cur.start.id}|${next.id}`;

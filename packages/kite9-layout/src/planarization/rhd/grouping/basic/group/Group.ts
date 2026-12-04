@@ -1,4 +1,4 @@
-import type { Deterministic, Layout } from "@kite9/model";
+import type { Deterministic, Direction, Layout, Rectangular } from "@kite9/model";
 import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { GroupAxis } from "../../../GroupAxis.js";
@@ -7,11 +7,28 @@ import type { CompoundGroup } from "./CompoundGroup.js";
 import type { LeafGroup } from "./LeafGroup.js";
 
 /**
+ * Attachment to a specific container. `direction` is the directed edge side
+ * (port / `-dlN`), or `null` for an undirected hub / body still owned by that
+ * container. Same-side compounds may keep a non-null direction.
+ */
+export type ContainerOrientation = {
+  readonly container: Rectangular;
+  readonly direction: Direction | null;
+};
+
+/**
  * Kotlin `sealed interface Group`. The `kind` discriminator stands in for `is LeafGroup` /
  * `is CompoundGroup` checks; see {@link isLeafGroup} and {@link isCompoundGroup}.
  */
 export interface Group extends Deterministic {
   readonly kind: "leaf" | "compound";
+
+  /**
+   * Container attachment (always has `container`; `direction` may be null).
+   * Whole group `null` only when no single container remains after merge.
+   * See identifyGroupDirection matrix.
+   */
+  containerOrientation: ContainerOrientation | null;
 
   /**
    * Unique number for this group

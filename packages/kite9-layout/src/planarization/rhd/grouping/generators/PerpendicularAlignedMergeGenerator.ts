@@ -15,8 +15,10 @@ const UP_DOWN: ReadonlySet<Direction> = new Set([Direction.UP, Direction.DOWN]);
 const NONE: ReadonlySet<Direction> = new Set();
 
 /**
- * Looks for perpendicular aligned merges, where an aligned merge is a pair of groups sharing
- * a common neighbour, not necessarily in the same container.
+ * Perpendicular buddy merges: pair of groups sharing a common neighbour on the side
+ * perpendicular to the axis (U/D when {@link MergePlane.X_FIRST_MERGE}, L/R when
+ * {@link MergePlane.Y_FIRST_MERGE}). Does not run for {@link MergePlane.UNKNOWN}.
+ * Can span containers. Compound layout is along the axis (X_FIRST → L/R, Y_FIRST → U/D).
  *
  * @author robmoffat
  */

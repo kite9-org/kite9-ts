@@ -42,19 +42,21 @@ function mockDiagram(children: Rectangular[]): Diagram {
 }
 
 describe("stubContentTrackIndex", () => {
-  it("returns mid content-track index for the stub owner", () => {
+  it("returns edge-cell content-track index for the stub owner", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 2, row: 2 },
@@ -74,22 +76,62 @@ describe("stubContentTrackIndex", () => {
     )!;
     expect(stubContentTrackIndex(aRight.stub, graph, layout)).toBe(0); // row 1 → 0
   });
+
+  it("uses perimeter edge cells for multi-cell spans", () => {
+    const layout: LayoutData = {
+      grid: { contentCols: 3, contentRows: 3 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
+      placements: [{ id: "g", col: 1, row: 1, colEnd: 3, rowEnd: 3 }],
+    };
+    const diagram = mockDiagram([mockRect("g", BorderTraversal.PREVENT)]);
+    const graph = buildTrackGraph(diagram, layout);
+    const left = graph.hubs.find(
+      (h) => h.onId === "g" && h.edge === Direction.LEFT,
+    )!;
+    const right = graph.hubs.find(
+      (h) => h.onId === "g" && h.edge === Direction.RIGHT,
+    )!;
+    const up = graph.hubs.find(
+      (h) => h.onId === "g" && h.edge === Direction.UP,
+    )!;
+    const down = graph.hubs.find(
+      (h) => h.onId === "g" && h.edge === Direction.DOWN,
+    )!;
+    // H stubs emit row at mid of left/right edge; V stubs emit mid col on up/down
+    expect(stubContentTrackIndex(left.stub, graph, layout)).toBe(1); // mid row
+    expect(stubContentTrackIndex(right.stub, graph, layout)).toBe(1);
+    expect(stubContentTrackIndex(up.stub, graph, layout)).toBe(1); // mid col
+    expect(stubContentTrackIndex(down.stub, graph, layout)).toBe(1);
+  });
 });
 
 describe("inflate stub mid-cell emit", () => {
   it("emits owner content {xi} on arrival up-stub junction", () => {
     const layout: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 2,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40],
-        contentRowSizes: [40, 40],
-        colSizes: [40, 40],
-        rowSizes: [40, 40],
+      grid: { contentCols: 2, contentRows: 2 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40],
+          contentRowSizes: [40, 40],
+          colSizes: [40, 40],
+          rowSizes: [40, 40],
+        },
+        elements: [],
       },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 2, row: 2 },

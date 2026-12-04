@@ -8,30 +8,31 @@ import { renderToString } from "preact-render-to-string";
 import type { FunctionalKind } from "./functional-kind.ts";
 
 export type ArtifactPaths = {
-  /** Package root that owns `outputs/` and `test/functional/expected/`. */
+  /** Package root that owns `outputs/` and `test/functional/{kind}/`. */
   packageRoot: string;
-  /**
-   * When true (default for layout kinds), write `outputs/{kind}/{suite}/{name}/`.
-   * When false (`grid`), write `outputs/{suite}/{name}/`.
-   */
-  nestKindInOutputs?: boolean;
 };
 
+/** Always `outputs/{kind}/{suite}/{name}/`. */
 export function outputsDir(
   paths: ArtifactPaths,
   kind: FunctionalKind,
   suite: string,
   name: string,
 ): string {
-  const nest =
-    paths.nestKindInOutputs ?? (kind !== "grid" && kind !== "routes");
-  return nest
-    ? path.join(paths.packageRoot, "outputs", kind, suite, name)
-    : path.join(paths.packageRoot, "outputs", suite, name);
+  return path.join(paths.packageRoot, "outputs", kind, suite, name);
 }
 
-export function expectedDir(paths: ArtifactPaths): string {
-  return path.join(paths.packageRoot, "test/functional/expected");
+/** Baselines live in `test/functional/{kind}/expected/{name}.json`. */
+export function expectedDir(
+  paths: ArtifactPaths,
+  kind: FunctionalKind,
+): string {
+  return path.join(
+    paths.packageRoot,
+    "test/functional",
+    kind,
+    "expected",
+  );
 }
 
 /**
@@ -45,14 +46,22 @@ export type BuildViewHtmlOpts = {
   suite?: string;
   /** When false, hide the Accept button (baseline already matches). */
   canAccept?: boolean;
+  /**
+   * Positions viewer URL when the PNG exists.
+   * Pass `null` to omit the link (PNG missing).
+   */
+  positionsViewUrl?: string | null;
 };
 
-const VIEW_CSS = readFileSync(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "view.css"),
-  "utf8",
-);
+const VIEW_DIR = path.dirname(fileURLToPath(import.meta.url));
 
-const VIEW_BOOT_MODULE = "@kite9/test-template/functional/view-boot.ts";
+const VIEW_CSS = readFileSync(path.join(VIEW_DIR, "view.css"), "utf8");
+
+/** Absolute Vite `/@fs` URL — results middleware skips transformIndexHtml. */
+const VIEW_BOOT_FS = `/@fs${path
+  .resolve(VIEW_DIR, "view-boot.ts")
+  .split(path.sep)
+  .join("/")}`;
 
 type ViewPageProps = {
   name: string;
@@ -60,6 +69,8 @@ type ViewPageProps = {
   inputHtml: string;
   layoutJsonUrl: string;
   expectedUrl: string;
+  sourceUrl?: string;
+  positionsViewUrl?: string;
   suite?: string;
   canAccept: boolean;
   resultsUrl: string;
@@ -70,14 +81,21 @@ function viewEntryScript(props: {
   layoutJsonUrl: string;
   expectedUrl: string;
   resultsUrl: string;
+  sourceUrl?: string;
 }): string {
   const config = {
     expectedUrl: props.expectedUrl,
     resultsUrl: props.resultsUrl,
+    ...(props.sourceUrl ? { sourceUrl: props.sourceUrl } : {}),
   };
+  // fetch + /@fs: preview results HTML is served without transformIndexHtml
+  // (avoids html-proxy MIME errors), so bare imports never reach Vite resolve.
   return `
-import actualLayout from ${JSON.stringify(props.layoutJsonUrl)};
-import { bootCompareView } from ${JSON.stringify(VIEW_BOOT_MODULE)};
+const actualLayout = await fetch(${JSON.stringify(props.layoutJsonUrl)}).then(async (r) => {
+  if (!r.ok) throw new Error("Failed to load layout JSON: " + r.status);
+  return r.json();
+});
+const { bootCompareView } = await import(${JSON.stringify(VIEW_BOOT_FS)});
 await bootCompareView(actualLayout, ${JSON.stringify(config)});
 `;
 }
@@ -87,26 +105,39 @@ function AcceptBar(props: {
   suite: string;
   name: string;
   canAccept: boolean;
+  positionsViewUrl?: string;
 }) {
-  if (!props.canAccept) {
-    return (
-      <div class="actions">
-        <span class="accept-done">Baseline matches actual</span>
-      </div>
-    );
-  }
+  const navAttrs = {
+    "data-kind": props.kind,
+    "data-suite": props.suite,
+    "data-name": props.name,
+  };
   return (
     <div class="actions">
+      {props.canAccept ? (
+        <button type="button" class="accept-next" id="accept-next" {...navAttrs}>
+          Accept & next
+        </button>
+      ) : (
+        <span class="accept-done">Baseline matches actual</span>
+      )}
+      <button type="button" class="skip-next" id="skip-next" {...navAttrs}>
+        Next
+      </button>
       <button
         type="button"
-        class="accept-next"
-        id="accept-next"
-        data-kind={props.kind}
-        data-suite={props.suite}
-        data-name={props.name}
+        class="toggle-grid"
+        id="toggle-grid"
+        aria-pressed="false"
+        title="Show layout track lines"
       >
-        Accept & next
+        Grid
       </button>
+      {props.positionsViewUrl ? (
+        <a class="artifact-link" href={props.positionsViewUrl}>
+          Positions
+        </a>
+      ) : null}
       <span class="accept-status" id="accept-status" hidden />
     </div>
   );
@@ -133,24 +164,37 @@ function ViewPage(props: ViewPageProps) {
             suite={props.suite}
             name={props.name}
             canAccept={props.canAccept}
+            positionsViewUrl={props.positionsViewUrl}
           />
         ) : null}
-        <div class="compare">
-          <section class="panel actual">
-            <h2>Actual</h2>
-            <div class="mount" id="mount-actual" dangerouslySetInnerHTML={mount} />
-          </section>
-          <section class="panel expected" id="expected-panel">
-            <h2>Expected</h2>
-            <div
-              class="mount"
-              id="mount-expected"
-              dangerouslySetInnerHTML={mount}
-            />
-            <p class="expected-missing" id="expected-missing" hidden>
-              No expected baseline yet.
-            </p>
-          </section>
+        <div class="workspace">
+          <div class="diagrams">
+            <section class="panel actual">
+              <h2>Actual</h2>
+              <div class="mount" id="mount-actual" dangerouslySetInnerHTML={mount} />
+            </section>
+            <section class="panel expected" id="expected-panel">
+              <h2>Expected</h2>
+              <div
+                class="mount"
+                id="mount-expected"
+                dangerouslySetInnerHTML={mount}
+              />
+              <p class="expected-missing" id="expected-missing" hidden>
+                No expected baseline yet.
+              </p>
+            </section>
+          </div>
+          <div class="side">
+            <section class="panel source" id="source-panel" hidden>
+              <h2>Source</h2>
+              <pre class="source-pre" id="source-pre" />
+            </section>
+            <section class="panel layout-json" id="layout-json-panel">
+              <h2>Layout JSON</h2>
+              <pre class="source-pre" id="layout-json-pre" />
+            </section>
+          </div>
         </div>
         <script
           type="module"
@@ -159,6 +203,7 @@ function ViewPage(props: ViewPageProps) {
               layoutJsonUrl: props.layoutJsonUrl,
               expectedUrl: props.expectedUrl,
               resultsUrl: props.resultsUrl,
+              sourceUrl: props.sourceUrl,
             }),
           }}
         />
@@ -180,6 +225,12 @@ export function buildViewHtml(
   const layoutJsonUrl = opts.layoutJsonUrl ?? `./${name}-layout.json`;
   const suite = opts.suite;
   const canAccept = opts.canAccept !== false && !!suite;
+  const sourceUrl = suite ? `/source/${kind}/${suite}/${name}` : undefined;
+  const positionsViewUrl =
+    opts.positionsViewUrl === null
+      ? undefined
+      : (opts.positionsViewUrl ??
+        (suite ? `/positions-view/${kind}/${suite}/${name}` : undefined));
   return (
     "<!doctype html>\n" +
     renderToString(
@@ -189,6 +240,8 @@ export function buildViewHtml(
         inputHtml={inputHtml}
         layoutJsonUrl={layoutJsonUrl}
         expectedUrl={`/expected/${kind}/${name}`}
+        sourceUrl={sourceUrl}
+        positionsViewUrl={positionsViewUrl}
         suite={suite}
         canAccept={canAccept}
         resultsUrl={`/results/?kind=${kind}`}
@@ -213,14 +266,12 @@ export function writeLayoutArtifacts(
     `${JSON.stringify(layoutData, null, 2)}\n`,
     "utf8",
   );
-  const nest = paths.nestKindInOutputs ?? kind !== "grid";
-  // Outside Vite root (grid): import via /@fs so transform resolves the JSON.
-  const layoutJsonUrl = nest
-    ? `./${name}-layout.json`
-    : `/@fs${path.join(dir, `${name}-layout.json`).split(path.sep).join("/")}`;
   writeFileSync(
     path.join(dir, `${name}.html`),
-    buildViewHtml(name, inputHtml, kind, layoutJsonUrl),
+    buildViewHtml(name, inputHtml, kind, {
+      layoutJsonUrl: `./${name}-layout.json`,
+      suite,
+    }),
     "utf8",
   );
   return dir;
