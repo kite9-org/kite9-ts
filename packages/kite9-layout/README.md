@@ -89,7 +89,7 @@ Merges produce a **binary tree** of `CompoundGroup`s (`a` + `b`). The strategy g
 - Container undirected: linked → aligned → neighbour
 - Perpendicular: aligned → directed
 
-**Priority rules** score whether a directed merge is allowed (`NeighbourDirectedPriorityRule`, `AlignedDirectedPriorityRule`, `UndirectedPriorityRule`).
+**Priority rules** score whether a directed merge is allowed (`DirectedNeighbourPriorityRule`, `BuddyPriorityRule`, `ContainerPriorityRule`).
 
 **Axes** (`MergePlane` / `DirectedGroupAxis`): groups often merge **X-first** or **Y-first** separately (building rows vs columns). After one axis is exhausted, the other continues; when both complete, the X-first and Y-first compounds are joined into an undirected top compound.
 

@@ -166,10 +166,10 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
   }
 
   /**
-   * Set layout at ON_CREATION:
-   * 1. Directed internal edge → polarity from the link.
+   * Set layout at FIXED_ON_CREATION / AXIS_FORCED:
+   * 1. Directed internal edge → polarity from the link (FIXED).
    * 2. Else, same-container `containerOrientation` matrix (see basic/group README).
-   * 3. Else buddy / container axis.
+   * 3. Else buddy / container axis (AXIS_FORCED).
    */
   identifyGroupDirection(out: CompoundGroup, ms: BasicMergeState, mo?: MergeOption): void {
     const c = this.getCommonContainer(out, ms);
@@ -202,7 +202,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
 
     // 1. Directed edge wins — absolute link polarity, not A/B side order.
     if (fromLink != null) {
-      out.setLayout(fromLink, LayoutSetPoint.ON_CREATION, true);
+      out.setLayout(fromLink, LayoutSetPoint.FIXED_ON_CREATION, true);
       out.containerOrientation = null;
       return;
     }
@@ -225,7 +225,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
           // Same side: H for U/D, V for L/R; keep orientation.
           const axis = axisLayoutFromAlignedSide(sa);
           if (axis != null) {
-            out.setLayout(axis, LayoutSetPoint.ON_CREATION, true);
+            out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
           }
           out.containerOrientation = oa!;
           return;
@@ -235,13 +235,13 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
           // reverse(sa) (= sb). (sa would put the right-facing hub on the left.)
           const polarity = GroupPhase.getLayoutForDirection(sb);
           if (polarity != null) {
-            out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+            out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
           }
           out.containerOrientation = containerOnly;
           return;
         }
-        // Perpendicular: null layout ON_CREATION (ignored later by placement).
-        out.setLayout(null, LayoutSetPoint.ON_CREATION, false);
+        // Perpendicular: null layout FIXED (ignored later by placement).
+        out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
         out.containerOrientation = containerOnly;
         return;
       }
@@ -250,7 +250,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
         // Only B directed: polarity = sb.
         const polarity = GroupPhase.getLayoutForDirection(sb);
         if (polarity != null) {
-          out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+          out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
         }
         out.containerOrientation = containerOnly;
         return;
@@ -260,7 +260,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
         // Only A directed: polarity = reverse(sa).
         const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
         if (polarity != null) {
-          out.setLayout(polarity, LayoutSetPoint.ON_CREATION, false);
+          out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
         }
         out.containerOrientation = containerOnly;
         return;
@@ -277,7 +277,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     if (out.layout == null && mo?.alignedDirection != null) {
       const buddyAxis = axisLayoutFromAlignedSide(mo.alignedDirection);
       if (buddyAxis != null) {
-        out.setLayout(buddyAxis, LayoutSetPoint.ON_CREATION, false);
+        out.setLayout(buddyAxis, LayoutSetPoint.AXIS_FORCED, false);
       }
     }
 
@@ -286,7 +286,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     if (!layoutNeeded && out.layout == null) {
       DirectedGroupAxis.getType(out).isLayoutRequired = false;
     } else if (out.layout == null && containerAxis != null) {
-      out.setLayout(containerAxis, LayoutSetPoint.ON_CREATION, true);
+      out.setLayout(containerAxis, LayoutSetPoint.AXIS_FORCED, true);
     }
   }
 
@@ -344,8 +344,8 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
         axis.isVertical = false;
         axis.state = MergePlane.UNKNOWN;
         axis.isLayoutRequired = false;
-        // H+V axis combine: no polarity — leave layout null at ON_CREATION.
-        out.setLayout(null, LayoutSetPoint.ON_CREATION, false);
+        // H+V axis combine: no polarity — leave layout null at FIXED_ON_CREATION.
+        out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
 
         this.log.send(
           this.log.go()

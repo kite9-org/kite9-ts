@@ -1,6 +1,6 @@
 /**
  * Unordered H/V leaf layers from aligned compound merges, plus applying
- * already-decided ON_CREATION constraints (steps 1–2 of layout).
+ * already-decided FIXED_ON_CREATION constraints (steps 1–2 of layout).
  *
  * Each unique leaf starts as its own layer per axis; aligned joining compounds
  * fuse sides when each side is already a single component. Dual-parented
@@ -213,20 +213,21 @@ export function createLayers(top: Group): CreateLayersResult {
 
 /**
  * True when grouping already fixed the outcome: directed polarity or
- * null non-layout at {@link LayoutSetPoint.ON_CREATION}. Axis-only H/V and
- * open null still need a scored decision in step 3.
+ * null non-layout at {@link LayoutSetPoint.FIXED_ON_CREATION}. Axis-only
+ * {@link LayoutSetPoint.AXIS_FORCED} H/V and open null still need a scored
+ * decision in step 3.
  */
 export function isLayoutAlreadyDecided(g: CompoundGroup): boolean {
-  if (g.getLayoutSetPoint() !== LayoutSetPoint.ON_CREATION) return false;
+  if (g.getLayoutSetPoint() !== LayoutSetPoint.FIXED_ON_CREATION) return false;
   const ld = g.layout;
   return ld == null || isDirectedPolarity(ld);
 }
 
 /**
  * Step 2: walk the compound tree and apply anything that does not need a
- * scored decision. Directed `ON_CREATION` polarities become layer before-
- * constraints (and recorded decisions). `null` `ON_CREATION` is decided with
- * nothing to apply. Returns the decided set for the placement queue to skip.
+ * scored decision. Directed `FIXED_ON_CREATION` polarities become layer before-
+ * constraints (and recorded decisions). `null` `FIXED_ON_CREATION` is decided
+ * with nothing to apply. Returns the decided set for the placement queue to skip.
  */
 export function applyDecidedConstraints(
   ctx: LayerPlacementContext,
@@ -243,7 +244,7 @@ export function applyDecidedConstraints(
   return decided;
 }
 
-/** Bottom-up so nested ON_CREATION constraints (and decision rows) precede parents. */
+/** Bottom-up so nested FIXED_ON_CREATION constraints (and decision rows) precede parents. */
 function walkCompounds(g: Group, visit: (cg: CompoundGroup) => void): void {
   if (!isCompoundGroup(g)) return;
   walkCompounds(g.a, visit);
@@ -284,28 +285,23 @@ function applyPrescribedDirected(
   const bVLabel = horiz ? "" : ctx.sideContentsLabel(g.b, false);
   const leafOverlap = ctx.countLeafOverlap(g, ld);
   const columnOverlap = ctx.countColumnOverlap(g);
-  const skipApply = leafOverlap === 0 || !!ev.skipped;
-  if (!skipApply) {
-    ctx.applyLayout(g, ld);
-  }
-  const optionsMarked = skipApply
-    ? options.map((o) => ({ ...o, skipped: true as const }))
-    : options;
+  // FIXED_ON_CREATION always applies (all side layers), even with no 2D overlap.
+  ctx.applyLayout(g, ld, true);
   ctx.recordDecision({
     groupNumber: g.groupNumber,
     axis: horiz ? "H" : "V",
     chosen: String(ld),
-    options: optionsMarked,
+    options,
     aHLabel,
     aVLabel,
     bHLabel,
     bVLabel,
-    layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.ON_CREATION,
+    layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
     networkSize: null,
     groupSize: g.size,
     leafOverlap,
     columnOverlap,
-    layoutSkipped: skipApply,
+    layoutSkipped: false,
     rankStart: ev.start,
     rankEnd: ev.end,
   });

@@ -77,7 +77,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     this.log.send("Group A: " + gg.a);
     this.log.send("Group B: " + gg.b);
 
-    if (ld == null && gg.getLayoutSetPoint() === LayoutSetPoint.ON_CREATION) {
+    if (ld == null && gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION) {
       // Axis-combine / NON-LAYOUT: no polarity.
       this.log.send(`Group layout = null (prescribed, done, non-layout)`);
       return;
@@ -199,7 +199,10 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const scoredReversed = this.scoreCandidate(gg, reversed, false);
     const leafOverlap = this.ctx.countLeafOverlap(gg, layout);
     const columnOverlap = this.ctx.countColumnOverlap(gg);
-    const skipApply = leafOverlap === 0 || scoredNatural.skipped;
+    const forceApply =
+      gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION;
+    const skipApply =
+      !forceApply && (leafOverlap === 0 || scoredNatural.skipped);
     const options: PlacementLayerOption[] = [
       {
         layout: String(natural),
@@ -217,7 +220,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const axis = isHorizontalLayout(layout) ? "H" : "V";
     const sideLabels = this.sideLayerLabels(gg, options);
     if (!skipApply) {
-      this.ctx.applyLayout(gg, layout);
+      this.ctx.applyLayout(gg, layout, forceApply);
     }
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
@@ -225,7 +228,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       chosen: String(layout),
       options,
       ...sideLabels,
-      layoutSetPoint: gg.getLayoutSetPoint() ?? LayoutSetPoint.ON_CREATION,
+      layoutSetPoint: gg.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
       networkSize: null,
       groupSize: gg.size,
       leafOverlap,
@@ -246,6 +249,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     scored: ScoredCandidate[],
     best: ScoredCandidate,
   ): void {
+    const forceApply =
+      gg.getLayoutSetPoint() === LayoutSetPoint.AXIS_FORCED;
     const options: PlacementLayerOption[] = scored.map((c) => ({
       layout: String(c.layout),
       score: c.score,
@@ -257,8 +262,10 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const columnOverlap = this.ctx.countColumnOverlap(gg);
     const axis = isHorizontalLayout(chosen) ? "H" : "V";
     const sideLabels = this.sideLayerLabels(gg, options);
+    // AXIS_FORCED: always apply even when evaluator skipped (no 2D overlap).
     best.approach.choose();
     // poll() stamps NetworkedItem.size onto linkManager.linkCount.
+    // choose() may have upgraded set-point to PLACEMENT_APPROACH.
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
       axis,
@@ -271,7 +278,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupSize: gg.size,
       leafOverlap,
       columnOverlap,
-      layoutSkipped: best.skipped,
+      layoutSkipped: forceApply ? false : best.skipped,
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
     });

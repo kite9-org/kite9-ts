@@ -39,6 +39,9 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   }
 
   setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {
+    if (this._layoutSetPoint === LayoutSetPoint.FIXED_ON_CREATION) {
+      return;
+    }
     this.layout = layout;
     this._layoutSetPoint = t;
     this.aligned = aligned;

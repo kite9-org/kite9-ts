@@ -1,6 +1,9 @@
 import type { Layout } from "@kite9/model";
 import type { Kite9Log } from "../../../logging/Kite9Log.js";
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
+import {
+  LayoutSetPoint,
+  type CompoundGroup,
+} from "../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
 import { evaluateLayout } from "./LayoutEvaluator.js";
 import {
@@ -11,7 +14,8 @@ import {
 
 /**
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).
- * Skips applyLayout when sides share no 2D cell or no decision-axis rank.
+ * Skips applyLayout when sides share no 2D cell or no decision-axis rank,
+ * except {@link LayoutSetPoint.AXIS_FORCED} which always applies.
  */
 export class DirectionPlacementApproach extends AbstractPlacementApproach {
   /** Crossing cost for this polarity (same as {@link score} when not skipped). */
@@ -69,9 +73,12 @@ export class DirectionPlacementApproach extends AbstractPlacementApproach {
   }
 
   override choose(): void {
+    // Capture before setLayout upgrades AXIS_FORCED → PLACEMENT_APPROACH.
+    const forceAllSides =
+      this.overall.getLayoutSetPoint() === LayoutSetPoint.AXIS_FORCED;
     super.choose();
-    if (this.aDirection != null && !this.skipped) {
-      this.ctx.applyLayout(this.overall, this.aDirection);
+    if (this.aDirection != null && (!this.skipped || forceAllSides)) {
+      this.ctx.applyLayout(this.overall, this.aDirection, forceAllSides);
     }
   }
 

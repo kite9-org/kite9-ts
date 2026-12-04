@@ -10,15 +10,15 @@ From `AbstractRuleBasedGroupingStrategy` (plus optional `ContainerMergeType.prio
 
 | Constant | Value | Typical rule |
 |----------|------:|--------------|
-| `AXIS_SINGLE_NEIGHBOUR` | 0 | `NeighbourDirectedPriorityRule(axis=true)` — mutual single |
-| `AXIS_ALIGNED` | 1 | `AlignedDirectedPriorityRule(axis=true)` — perfect buddy |
-| `AXIS_MULTI_NEIGHBOUR` | 2 | `NeighbourDirectedPriorityRule(axis=true)` — directed, not single |
-| `PERP_NEIGHBOUR` | 3 | `NeighbourDirectedPriorityRule(axis=false)` |
-| `PERP_ALIGNED` | 4 | `AlignedDirectedPriorityRule(axis=false)` — perfect buddy only |
-| `AXIS_ALIGNED_UNSURE` | 5 | `AlignedDirectedPriorityRule(axis=true)` — half buddy |
-| `UNDIRECTED_LINKED` | 6 | `UndirectedPriorityRule` — undirected A↔B link |
-| `UNDIRECTED_ALIGNED` | 7 | `UndirectedPriorityRule` — buddy via hub, no A↔B link |
-| `UNCONNECTED_NEIGHBOUR` | 8 | `UndirectedPriorityRule` — no link, no hub |
+| `AXIS_SINGLE_NEIGHBOUR` | 0 | `DirectedNeighbourPriorityRule(axis=true)` — mutual single |
+| `AXIS_ALIGNED` | 1 | `BuddyPriorityRule(axis=true)` — perfect buddy |
+| `AXIS_MULTI_NEIGHBOUR` | 2 | `DirectedNeighbourPriorityRule(axis=true)` — directed, not single |
+| `PERP_NEIGHBOUR` | 3 | `DirectedNeighbourPriorityRule(axis=false)` |
+| `PERP_ALIGNED` | 4 | `BuddyPriorityRule(axis=false)` — perfect buddy only |
+| `AXIS_ALIGNED_UNSURE` | 5 | `BuddyPriorityRule(axis=true)` — half buddy |
+| `CONTAINER_LINKED` | 6 | `ContainerPriorityRule` — A↔B link |
+| `CONTAINER_ALIGNED` | 7 | `ContainerPriorityRule` — hub buddy, or same-side / 1:1 opposite directed ports |
+| `CONTAINER_NEIGHBOUR` | 8 | `ContainerPriorityRule` — ordinal / unconnected |
 
 `PriorityRule.UNDECIDED` (`-1`) = “not my concern, try next rule”.
 `INVALID_MERGE` / `ILLEGAL_PRIORITY` from the strategy reject the option.
@@ -27,27 +27,27 @@ From `AbstractRuleBasedGroupingStrategy` (plus optional `ContainerMergeType.prio
 
 In `GeneratorBasedGroupingStrategyImpl.setupMergeState` (order is significant):
 
-1. `NeighbourDirectedPriorityRule(true)` — axis directed neighbours  
-2. `AlignedDirectedPriorityRule(true)` — axis buddies  
-3. `UndirectedPriorityRule` — undirected / unconnected  
-4. `NeighbourDirectedPriorityRule(false)` — perpendicular directed neighbours  
-5. `AlignedDirectedPriorityRule(false)` — perpendicular buddies  
+1. `DirectedNeighbourPriorityRule(true)` — axis directed neighbours  
+2. `BuddyPriorityRule(true)` — axis buddies  
+3. `ContainerPriorityRule` — in-container (linked / aligned / ports / ordinal)  
+4. `DirectedNeighbourPriorityRule(false)` — perpendicular directed neighbours  
+5. `BuddyPriorityRule(false)` — perpendicular buddies  
 
-Axis rules run first so in-axis work beats perpendicular and undirected when both could apply. The `axis` flag also changes link masks (`inContainer` inverted for axis vs perp neighbour checks).
+Axis rules run first so in-axis work beats perpendicular and container residual when both could apply. The `axis` flag also changes link masks (`inContainer` inverted for axis vs perp neighbour checks).
 
 ## Summary
 
 | Rule | `axis` | Handles | Returns |
 |------|--------|---------|---------|
-| `NeighbourDirectedPriorityRule` | `true` | Directed A↔B along axis; skips aligned options | 0 single, 2 multi, else `UNDECIDED` / invalid |
-| `AlignedDirectedPriorityRule` | `true` | Buddy merges (`alignedGroup` set) on axis hub side | 1 perfect, 5 half, else `UNDECIDED` |
-| `UndirectedPriorityRule` | n/a | When ≥1 side has no directed leavers in a live container | 6 / 7 / 8 |
-| `NeighbourDirectedPriorityRule` | `false` | Directed A↔B perpendicular to axis | 3 |
-| `AlignedDirectedPriorityRule` | `false` | Buddy merges on perpendicular hub side | 4 perfect only |
+| `DirectedNeighbourPriorityRule` | `true` | Directed A↔B along axis; skips aligned options | 0 single, 2 multi, else `UNDECIDED` / invalid |
+| `BuddyPriorityRule` | `true` | Buddy merges (`alignedGroup` set) on axis hub side | 1 perfect, 5 half, else `UNDECIDED` |
+| `ContainerPriorityRule` | n/a | When ≥1 side has no directed leavers in a live container; same-side ports or 1:1 opposite (`alignedSide` set) → 7 | 6 / 7 / 8 |
+| `DirectedNeighbourPriorityRule` | `false` | Directed A↔B perpendicular to axis | 3 |
+| `BuddyPriorityRule` | `false` | Buddy merges on perpendicular hub side | 4 perfect only |
 
 ---
 
-## NeighbourDirectedPriorityRule
+## DirectedNeighbourPriorityRule
 
 Scores **directed** pairwise merges (no `alignedGroup`). Requires a directed link A→B where each side lists the other under the nearest-neighbour mask for that direction.
 
@@ -64,7 +64,7 @@ If A and B point at each other in the mask but are not a compatible single/subgr
 
 ---
 
-## AlignedDirectedPriorityRule
+## BuddyPriorityRule
 
 Scores **buddy** merges only (`alignedGroup != null`). Both buddies must share the same nearest-neighbour set toward the hub on `alignedSide`, share a live container, and (for axis) the container layout must allow that side.
 
@@ -97,9 +97,9 @@ Buddy quality via perpendicular nearest-neighbour checks:
 
 ---
 
-## UndirectedPriorityRule
+## ContainerPriorityRule
 
-Applies when **at least one** of A or B has no directed nearest-neighbour leavers into groups that sit only in live containers. If both still have such directed leavers → `UNDECIDED` (directed rules should finish first).
+Applies when **at least one** of A or B has no directed nearest-neighbour leavers into groups that sit only in live containers. If both still have such directed leavers → `UNDECIDED` (directed neighbour / buddy rules should finish first).
 
 ```mermaid
 flowchart LR
@@ -111,9 +111,10 @@ flowchart LR
 
 | Situation | Priority |
 |-----------|----------|
-| Undirected (or any) link A↔B | **6** `UNDIRECTED_LINKED` |
-| No A↔B link, but `alignedGroup` set | **7** `UNDIRECTED_ALIGNED` |
-| No link, no hub (ordinal / unconnected) | **8** `UNCONNECTED_NEIGHBOUR` |
+| A↔B link | **6** `CONTAINER_LINKED` |
+| No A↔B link, but `alignedGroup` set | **7** `CONTAINER_ALIGNED` |
+| Same-side directed ports, or 1:1 opposite with `alignedSide` set (`ContainerDirected`) | **7** `CONTAINER_ALIGNED` |
+| No link, no hub (ordinal / unconnected) | **8** `CONTAINER_NEIGHBOUR` |
 
 ---
 
@@ -129,4 +130,4 @@ Same mental model as generators: for **Y-first**, axis = U/D (columns), perpendi
 
 **Live containers**
 
-Buddy rules require A and B to share a **live** container. Undirected directed-leaver checks only count neighbours whose containers are all live. See generators README for the bottom-up live / complete lifecycle.
+Buddy rules require A and B to share a **live** container. Container directed-leaver checks only count neighbours whose containers are all live. See generators README for the bottom-up live / complete lifecycle.

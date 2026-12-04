@@ -1,4 +1,4 @@
-import { Direction } from "@kite9/model";
+import { Direction, reverseDirection } from "@kite9/model";
 import type { Group } from "../basic/group/Group.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
 import { AbstractRuleBasedGroupingStrategy } from "../directed/AbstractRuleBasedGroupingStrategy.js";
@@ -7,20 +7,20 @@ import { PriorityRule } from "../directed/PriorityRule.js";
 import { DirectedLinkManager } from "../directed/group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
 
-export class UndirectedPriorityRule implements PriorityRule {
+export class ContainerPriorityRule implements PriorityRule {
   getMergePriority(
     a: Group,
     b: Group,
     ms: DirectedMergeState,
     alignedGroup: Group | null,
-    _alignedSide: Direction | null,
+    alignedSide: Direction | null,
     axis: MergePlane,
     _horizontalMergesFirst: boolean,
   ): number {
     const aDirectedLeavers = this.hasDirectedLeaversInLiveContainer(a, axis, ms);
     const bDirectedLeavers = this.hasDirectedLeaversInLiveContainer(b, axis, ms);
     return !aDirectedLeavers || !bDirectedLeavers
-      ? this.getPriority(a, b, alignedGroup, ms)
+      ? this.getPriority(a, b, alignedGroup, alignedSide, ms)
       : PriorityRule.UNDECIDED;
   }
 
@@ -47,14 +47,42 @@ export class UndirectedPriorityRule implements PriorityRule {
     return inLiveContainerLeavers.length > 0;
   }
 
-  private getPriority(a: Group, b: Group, alignedGroup: Group | null, ms: DirectedMergeState): number {
+  private getPriority(
+    a: Group,
+    b: Group,
+    alignedGroup: Group | null,
+    alignedSide: Direction | null,
+    ms: DirectedMergeState,
+  ): number {
     const mt = ms.getContainerMergeType(a, b);
     if (a.getLink(b) != null) {
-      return AbstractRuleBasedGroupingStrategy.UNDIRECTED_LINKED + mt.priorityAdjustment;
+      return AbstractRuleBasedGroupingStrategy.CONTAINER_LINKED + mt.priorityAdjustment;
     } else if (alignedGroup != null) {
-      return AbstractRuleBasedGroupingStrategy.UNDIRECTED_ALIGNED + mt.priorityAdjustment;
+      return AbstractRuleBasedGroupingStrategy.CONTAINER_ALIGNED + mt.priorityAdjustment;
+    } else if (this.isDirectedPortPair(a, b, alignedSide)) {
+      return AbstractRuleBasedGroupingStrategy.CONTAINER_ALIGNED + mt.priorityAdjustment;
     } else {
-      return AbstractRuleBasedGroupingStrategy.UNCONNECTED_NEIGHBOUR + mt.priorityAdjustment;
+      return AbstractRuleBasedGroupingStrategy.CONTAINER_NEIGHBOUR + mt.priorityAdjustment;
     }
+  }
+
+  /**
+   * Same-side chains, or 1:1 opposite from ContainerDirected (`alignedSide` set).
+   * Ordinal neighbour opposite pairs keep `alignedSide=null` → neighbour priority.
+   */
+  private isDirectedPortPair(
+    a: Group,
+    b: Group,
+    alignedSide: Direction | null,
+  ): boolean {
+    const oa = a.containerOrientation;
+    const ob = b.containerOrientation;
+    if (oa == null || ob == null) return false;
+    if (oa.container !== ob.container) return false;
+    const sa = oa.direction;
+    const sb = ob.direction;
+    if (sa == null || sb == null) return false;
+    if (sa === sb) return true;
+    return alignedSide != null && reverseDirection(sa) === sb;
   }
 }

@@ -1,6 +1,6 @@
 {
   "grid": {
-    "contentCols": 6,
+    "contentCols": 8,
     "contentRows": 2
   },
   "placements": [
@@ -12,11 +12,11 @@
     {
       "id": "two",
       "col": 1,
-      "row": 2
+      "row": 1
     },
     {
       "id": "three",
-      "col": 6,
+      "col": 8,
       "row": 2
     },
     {
@@ -158,6 +158,8 @@
         40,
         40,
         40,
+        72,
+        40,
         83
       ],
       "contentRowSizes": [
@@ -169,6 +171,8 @@
         40,
         40,
         40,
+        40,
+        72,
         40,
         83
       ],
@@ -271,7 +275,11 @@
         },
         {
           "yi": 1,
-          "track": "h1s:two.r"
+          "track": "h1"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:two.r"
         }
       ]
     },
@@ -286,6 +294,10 @@
         {
           "xi": 4,
           "track": "v3"
+        },
+        {
+          "xi": 6,
+          "track": "v4"
         },
         {
           "yi": 1,

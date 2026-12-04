@@ -47,9 +47,9 @@ export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGrouping
   static PERP_NEIGHBOUR = 3;
   static PERP_ALIGNED = 4;
   static AXIS_ALIGNED_UNSURE = 5;
-  static UNDIRECTED_LINKED = 6;
-  static UNDIRECTED_ALIGNED = 7;
-  static UNCONNECTED_NEIGHBOUR = 8;
+  static CONTAINER_LINKED = 6;
+  static CONTAINER_ALIGNED = 7;
+  static CONTAINER_NEIGHBOUR = 8;
 
   constructor(
     top: DiagramElement,

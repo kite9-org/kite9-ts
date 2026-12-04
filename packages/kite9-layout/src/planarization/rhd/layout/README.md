@@ -3,8 +3,8 @@
 Given the binary **compound group** tree from [`../grouping/`](../grouping/README.md), `layoutRhd` in `src/layout.ts`:
 
 1. Create unordered H/V **layers** via [`createLayers`](collect-link-layers.ts) (aligned compound merges).
-2. Walk the compound tree and apply anything already decided at `ON_CREATION` ([`applyDecidedConstraints`](collect-link-layers.ts)).
-3. Decide remaining **compass polarity** (L/R/U/D) for open compounds top-down.
+2. Walk the compound tree and apply anything already decided at `FIXED_ON_CREATION` ([`applyDecidedConstraints`](collect-link-layers.ts)).
+3. Decide remaining **compass polarity** (L/R/U/D) for open / `AXIS_FORCED` compounds top-down.
 4. Convert to paint `LayoutData` via `rhdToLayoutData` (leaf `x`/`y` from `Layer.position`).
 
 ## 1. Create layers
@@ -31,13 +31,13 @@ Each result bucket becomes a [`Layer`](Layer.ts) in [`LayerPlacementContext`](La
 
 ## 2. Apply decided constraints
 
-[`applyDecidedConstraints(ctx, top)`](collect-link-layers.ts) walks the compound tree. Anything with `LayoutSetPoint.ON_CREATION` that does not need a scored choice is handled here:
+[`applyDecidedConstraints(ctx, top)`](collect-link-layers.ts) walks the compound tree. Anything with `LayoutSetPoint.FIXED_ON_CREATION` that does not need a scored choice is handled here:
 
 | Incoming state | Action |
 |----------------|--------|
-| Directed (L/R/U/D) `ON_CREATION` | `applyLayout` + **record decision** (first rows of the layer-decisions table) |
-| `null` `ON_CREATION` | Decided, nothing to apply (no decision row) |
-| `HORIZONTAL` / `VERTICAL` / open `null` | Left for step 3 |
+| Directed (L/R/U/D) `FIXED_ON_CREATION` | Always `applyLayout` (all side layers, no overlap gate) + **record decision** |
+| `null` `FIXED_ON_CREATION` | Decided, nothing to apply (no decision row) |
+| `AXIS_FORCED` H/V / open `null` | Left for step 3 |
 
 Directed applies add unit **before** constraints between the leaf layers of side A and side B (`Layer.addBefore`). Cycles are skipped. The tree walk is **bottom-up** (children before parents), so nested prescribed decisions appear first in the layer-decisions table and inner constraints are applied before outer ones.
 
@@ -53,17 +53,17 @@ Returns **`decided`**: every compound that was handled here. `layoutRhd` passes 
 4. Offer compound **children** only (leaves are not queued).
 5. Repeat until empty.
 
-Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then largest, then lowest group number. Readiness uses `GroupAxis.isReadyToPosition` (both H and V parent compounds completed when dual-parented).
+Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then **`AXIS_FORCED` before open null**, then largest, then lowest group number. Readiness uses `GroupAxis.isReadyToPosition` (both H and V parent compounds completed when dual-parented).
 
 Per non-decided compound:
 
 | Incoming state | Action |
 |----------------|--------|
-| `null` / `HORIZONTAL` / `VERTICAL` | Score candidate polarities (hinted, reverse, rotates filtered to allowed axis); pick best; apply |
+| open `null` / `AXIS_FORCED` H/V | Score candidate polarities (hinted, reverse, rotates filtered to allowed axis); pick best; apply |
 
-Scoring ([`LayoutEvaluator`](LayoutEvaluator.ts) via [`DirectionPlacementApproach`](DirectionPlacementApproach.ts)): **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis. Otherwise only the **overlapping-rank tie slice** of each side is scored: build a **position map** for that slice (min-normalize, place sides adjacent with gap 1). Score links **incident to overlap-slice leaves** (including to non-overlap siblings on the same compound side): both ends in the overlap → `numberOfLinks * |pos(from)−pos(to)|`; one end outside → distance from `from` to the near edge of the placed span when dest is above/below the shared live interval. Lower is better; ties break on 2D leaf overlap then “natural” hint.
+Scoring ([`LayoutEvaluator`](LayoutEvaluator.ts) via [`DirectionPlacementApproach`](DirectionPlacementApproach.ts)): **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis — except **`AXIS_FORCED`**, which always applies. Otherwise only the **overlapping-rank tie slice** of each side is scored: build a **position map** for that slice (min-normalize, place sides adjacent with gap 1). Score links **incident to overlap-slice leaves** (including to non-overlap siblings on the same compound side): both ends in the overlap → `numberOfLinks * |pos(from)−pos(to)|`; one end outside → distance from `from` to the near edge of the placed span when dest is above/below the shared live interval. Lower is better; ties break on 2D leaf overlap then “natural” hint.
 
-Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the same overlapping-rank layers only (non-overlapping depth on either side is left alone). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis (final densify happens when building `LayoutData`).
+Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the overlapping-rank layers for normal compounds; **`AXIS_FORCED` uses all side layer ids** (no overlap filter). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis (final densify happens when building `LayoutData`).
 
 ## 4. Convert to `LayoutData`
 

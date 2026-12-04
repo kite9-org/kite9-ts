@@ -24,13 +24,14 @@ Buddy merges are perpendicular to the hub side: L/R `alignedSide` → compound l
 | `AxisNeighbourMergeGenerator` | `AxisNeighbour` | 0 | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
 | `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | 6 | Undirected in-container links | L, R, U, D | n/a¹ | n/a¹ |
 | `ContainerUndirectedAlignedMergeGenerator` | `ContainerUndirectedAligned` | 7 | In-container buddy pair sharing an undirected common neighbour | L, R, U, D | n/a¹ | n/a¹ |
+| `ContainerDirectedMergeGenerator` | `ContainerDirected` | 7 | Same-side directed-port chains (+ 1:1 opposite) in a live container | L, R, U, D | U, D | L, R |
 | `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 8 | Ordinal-adjacent live groups in a container (no link required) | L, R, U, D | L, R | U, D |
 | `PerpendicularAlignedMergeGenerator` | `ContainerPerpAligned` | 4 | Buddy pair sharing a neighbour *perpendicular* to the axis | n/a | L, R | U, D |
 | `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | 3 | Directed nearest-neighbours perpendicular to the axis | U, D & L, R | U, D | L, R |
 
 ¹ Generator still iterates; merges into an already-directed plane are usually rejected by `canGroupsMerge` / `getMergePlane` unless the partner is compatible. Resulting plane for two `UNKNOWN` groups with no directed A↔B link is `UNKNOWN` (any layout).
 
-Registration order in `setupMergeState`: AxisSingle → AxisAligned → AxisNeighbour → ContainerUndirectedLinked → ContainerUndirectedAligned → ContainerNeighbour → PerpendicularAligned → PerpendicularDirected.
+Registration order in `setupMergeState`: AxisSingle → AxisAligned → AxisNeighbour → ContainerUndirectedLinked → ContainerUndirectedAligned → ContainerDirected → ContainerNeighbour → PerpendicularAligned → PerpendicularDirected.
 
 ### Notes
 
@@ -102,7 +103,7 @@ flowchart TB
   end
 ```
 
-(`AlignedDirectedPriorityRule`: L/R `alignedSide` → vertical buddy; U/D → horizontal buddy.)
+(`BuddyPriorityRule`: L/R `alignedSide` → vertical buddy; U/D → horizontal buddy.)
 
 | undirected | x-axis | y-axis |
 |------------|--------|--------|
@@ -163,6 +164,31 @@ flowchart LR
 | undirected | x-axis | y-axis |
 |------------|--------|--------|
 | L, R, U, D | n/a¹ | n/a¹ |
+
+---
+
+## ContainerDirected — same-side directed ports in a live container
+
+Groups with non-null `containerOrientation.direction` on the live container. Plane-filters sides (`Y_FIRST` → L/R; `X_FIRST` → U/D), buckets by side, and offers:
+
+1. **Same-side chains** — consecutive pairs by `groupOrdinal` within a side (`AXIS_FORCED` H/V via `identifyGroupDirection`).
+2. **1:1 opposite** — when each facing side has exactly one directed group, offer that pair (`FIXED` L/R or U/D).
+
+Scored as `CONTAINER_ALIGNED` (7) so they beat ordinal `ContainerNeighbour` (8). For `UNKNOWN`, runs both plane passes.
+
+```mermaid
+flowchart LR
+  subgraph container["container"]
+    r1[right]
+    left[left]
+    r2[right]
+  end
+  r1 --- r2
+```
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | U, D | L, R |
 
 ---
 

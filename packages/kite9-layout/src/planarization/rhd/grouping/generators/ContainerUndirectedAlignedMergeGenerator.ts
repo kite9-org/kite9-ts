@@ -24,7 +24,7 @@ export class ContainerUndirectedAlignedMergeGenerator extends AbstractAlignedMer
   }
 
   protected override getMyBestPriority(): number {
-    return AbstractRuleBasedGroupingStrategy.UNDIRECTED_ALIGNED;
+    return AbstractRuleBasedGroupingStrategy.CONTAINER_ALIGNED;
   }
 
   override getCode(): string {

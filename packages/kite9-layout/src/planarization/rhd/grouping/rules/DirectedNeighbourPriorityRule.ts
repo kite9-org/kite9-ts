@@ -7,7 +7,7 @@ import { PriorityRule } from "../directed/PriorityRule.js";
 import { DirectedLinkManager } from "../directed/group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
 
-export class NeighbourDirectedPriorityRule implements PriorityRule {
+export class DirectedNeighbourPriorityRule implements PriorityRule {
   constructor(readonly axis: boolean) {}
 
   getMergePriority(

@@ -4,7 +4,9 @@ import type { Group } from "./Group.js";
 
 /** When a compound group's layout was decided (Kotlin LayoutSetPoint). */
 export enum LayoutSetPoint {
-  ON_CREATION = "ON_CREATION",
+  /** Immutable polarity or null non-layout — do not overwrite. */
+  FIXED_ON_CREATION = "FIXED_ON_CREATION",
+  /** H/V axis only; compass polarity chosen later in placement. */
   AXIS_FORCED = "AXIS_FORCED",
   PLACEMENT_APPROACH = "PLACEMENT_APPROACH",
 }

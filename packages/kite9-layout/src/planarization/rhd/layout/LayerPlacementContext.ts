@@ -9,7 +9,10 @@ import {
   type Group,
 } from "../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
+import {
+  LayoutSetPoint,
+  type CompoundGroup,
+} from "../grouping/basic/group/CompoundGroup.js";
 import { Layer } from "./Layer.js";
 
 export type LayerPos = { x: number; y: number };
@@ -127,11 +130,12 @@ export function countApplicableConstraints(
   idsA: Set<number>,
   idsB: Set<number>,
   aFirst: boolean,
+  useOverlapFilter = true,
 ): number {
-  // TEMP: overlap filter off — compare r03_05 with/without.
-  // const overlap = overlappingLayerIds(layers, idsA, idsB);
-  // const { a, b } = sideIds(overlap.a, overlap.b);
-  const { a, b } = sideIds(idsA, idsB);
+  const scoped = useOverlapFilter
+    ? overlappingLayerIds(layers, idsA, idsB)
+    : { a: idsA, b: idsB };
+  const { a, b } = sideIds(scoped.a, scoped.b);
   if (a.length === 0 || b.length === 0) return 0;
   const first = aFirst ? a : b;
   const second = aFirst ? b : a;
@@ -148,18 +152,20 @@ export function countApplicableConstraints(
 /**
  * Add before-constraints for a directed compound on one axis.
  * RIGHT/DOWN: each a-layer before each b-layer; LEFT/UP: reverse.
- * Only layers on shared live ranks (tie slice). Skips pairs that would cycle.
+ * With overlap filter: only layers on shared live ranks (tie slice).
+ * Without (AXIS_FORCED): all side layer ids. Skips pairs that would cycle.
  */
 export function constrainSides(
   layers: Layer[],
   idsA: Set<number>,
   idsB: Set<number>,
   aFirst: boolean,
+  useOverlapFilter = true,
 ): number {
-  // TEMP: overlap filter off — compare r03_05 with/without.
-  // const overlap = overlappingLayerIds(layers, idsA, idsB);
-  // const { a, b } = sideIds(overlap.a, overlap.b);
-  const { a, b } = sideIds(idsA, idsB);
+  const scoped = useOverlapFilter
+    ? overlappingLayerIds(layers, idsA, idsB)
+    : { a: idsA, b: idsB };
+  const { a, b } = sideIds(scoped.a, scoped.b);
   if (a.length === 0 || b.length === 0) return 0;
 
   const first = aFirst ? a : b;
@@ -334,11 +340,16 @@ export class LayerPlacementContext {
     const horizontal = isHorizontalLayout(layout);
     const layers = horizontal ? this.hLayers : this.vLayers;
     const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
+    const setPoint = gg.getLayoutSetPoint();
+    const useOverlapFilter =
+      setPoint !== LayoutSetPoint.AXIS_FORCED &&
+      setPoint !== LayoutSetPoint.FIXED_ON_CREATION;
     return countApplicableConstraints(
       layers,
       layersOf(leavesA, layerOf),
       layersOf(leavesB, layerOf),
       aFirstForLayout(layout),
+      useOverlapFilter,
     );
   }
 
@@ -419,21 +430,32 @@ export class LayerPlacementContext {
   }
 
   /**
-   * Apply polarity constraints on the overlapping-rank slice only (tie break).
+   * Apply polarity constraints. Overlapping-rank slice by default (tie break);
+   * FIXED_ON_CREATION / AXIS_FORCED / `forceAllSides` uses all side layer ids.
    * Skips edges that would cycle. Returns count added.
    */
-  applyLayout(gg: CompoundGroup, layout: Layout): number {
+  applyLayout(
+    gg: CompoundGroup,
+    layout: Layout,
+    forceAllSides = false,
+  ): number {
     if (!isDirectedLayout(layout)) return 0;
     const leavesA = collectLeaves(gg.a);
     const leavesB = collectLeaves(gg.b);
     const horizontal = isHorizontalLayout(layout);
     const layers = horizontal ? this.hLayers : this.vLayers;
     const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
+    const setPoint = gg.getLayoutSetPoint();
+    const useOverlapFilter =
+      !forceAllSides &&
+      setPoint !== LayoutSetPoint.AXIS_FORCED &&
+      setPoint !== LayoutSetPoint.FIXED_ON_CREATION;
     return constrainSides(
       layers,
       layersOf(leavesA, layerOf),
       layersOf(leavesB, layerOf),
       aFirstForLayout(layout),
+      useOverlapFilter,
     );
   }
 

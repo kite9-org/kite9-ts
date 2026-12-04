@@ -1,13 +1,23 @@
 import { PriorityQueue } from "../../../common/algorithms/ssp/PriorityQueue.js";
 import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
 import type { Logable } from "../../../logging/Logable.js";
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
+import {
+  LayoutSetPoint,
+  type CompoundGroup,
+} from "../grouping/basic/group/CompoundGroup.js";
 import { isCompoundGroup, type Group } from "../grouping/basic/group/Group.js";
 import type { LinkDetail } from "../links/LinkManager.js";
 import type { LayoutQueue } from "./LayoutQueue.js";
 
 function cmp(a: number, b: number): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** AXIS_FORCED compounds beat open null (no axis forced) in the queue. */
+function isAxisForced(g: Group): boolean {
+  return (
+    isCompoundGroup(g) && g.getLayoutSetPoint() === LayoutSetPoint.AXIS_FORCED
+  );
 }
 
 export class NetworkedItem {
@@ -40,6 +50,13 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
       let a1d = arg1.size;
       if (a0d !== a1d) {
         return -cmp(a0d, a1d);
+      }
+
+      // AXIS_FORCED before open null
+      const aForced = isAxisForced(arg0.group);
+      const a1Forced = isAxisForced(arg1.group);
+      if (aForced !== a1Forced) {
+        return aForced ? -1 : 1;
       }
 
       // largest first

@@ -45,7 +45,7 @@ So a container is live only while children are done and its own contents are sti
 
 ## Compound layout
 
-When a compound is created, `identifyGroupDirection` sets layout at `LayoutSetPoint.ON_CREATION` from **`a`/`b` `containerOrientation`** when either side has a directed edge role on a shared container. 
+When a compound is created, `identifyGroupDirection` sets layout at `FIXED_ON_CREATION` (directed / null) or `AXIS_FORCED` (same-side / buddy / container H|V) from **`a`/`b` `containerOrientation`** when either side has a directed edge role on a shared container. 
 ## Key types (quick index)
 
 | Type | Where | Notes |

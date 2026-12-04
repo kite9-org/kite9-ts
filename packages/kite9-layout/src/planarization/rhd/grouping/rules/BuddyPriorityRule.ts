@@ -15,7 +15,7 @@ enum BuddyType {
   NO,
 }
 
-export class AlignedDirectedPriorityRule implements PriorityRule {
+export class BuddyPriorityRule implements PriorityRule {
   constructor(readonly axis: boolean) {}
 
   getMergePriority(

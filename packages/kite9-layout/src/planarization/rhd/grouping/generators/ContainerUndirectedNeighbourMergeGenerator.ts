@@ -64,7 +64,7 @@ export class ContainerUndirectedNeighbourMergeGenerator extends AbstractMergeGen
   }
 
   protected override getMyBestPriority(): number {
-    return AbstractRuleBasedGroupingStrategy.UNCONNECTED_NEIGHBOUR;
+    return AbstractRuleBasedGroupingStrategy.CONTAINER_NEIGHBOUR;
   }
 
   generate(poll: Group): void {
