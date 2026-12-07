@@ -6,13 +6,13 @@
 
 import { applyLayout, createDiagram, sizeLayout } from "@kite9/templating";
 import { testTemplatePack } from "@kite9/test-template";
-import { drawTrackGraphPng } from "@kite9/test-template/functional/draw-compaction.ts";
-import type { FunctionalLayoutRun } from "@kite9/test-template/functional/functional-layout-run.ts";
+import { drawTrackGraphPng } from "../../src/functional/draw-compaction.js";
+import type { FunctionalLayoutRun } from "../../src/functional/functional-layout-run.js";
 import {
   defaultLayoutChecks,
   testDiagram,
   type LayoutChecks,
-} from "@kite9/test-template/functional/layout-checks.ts";
+} from "../../src/functional/layout-checks.js";
 import {
   Kite9LogFactory,
   RecordingKite9Log,
@@ -291,10 +291,10 @@ window.__runFunctionalLayout = (
   };
 
   try {
-    testDiagram(diagram, layout, {
-      ...defaultLayoutChecks("layout"),
+    testDiagram(diagram, layout, defaultLayoutChecks({
+      allowContainedOverlap: false,
       ...checks,
-    });
+    }));
   } catch (e) {
     run.checkError = e instanceof Error ? e.message : String(e);
   }

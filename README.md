@@ -16,9 +16,9 @@ Ordered roughly by build layer. **Depends on** lists only direct `@kite9/*` edge
 | `packages/kite9-ui` | `@kite9/ui` | command | Behaviour contract + shared UI (overlay, dragger, screen) |
 | `packages/kite9-layout` | `@kite9/layout` | size, ui | RHD planarization + `layout` → `LayoutData` |
 | `packages/kite9-routes` | `@kite9/routes` | model | Route connections over a placed grid → inflated `LayoutData` |
-| `packages/kite9-test-template` | `@kite9/test-template` | templating, ui | Test templates, fixtures, functional harness helpers |
+| `packages/kite9-test-template` | `@kite9/test-template` | templating, ui | Test template pack and per-tag chrome |
 | `packages/kite9-ui-behaviours` | `@kite9/ui-behaviours` | ui | Select, context menu, styles/margins, resize |
-| `packages/kite9-preview` | `@kite9/preview` | test-template, ui-behaviours | Scene demos, hosted functional suites + results UI |
+| `packages/kite9-preview` | `@kite9/preview` | test-template, ui-behaviours | Scene demos, shared fixtures and test harnesses, functional suites + results UI |
 
 ## Pipeline
 
@@ -79,7 +79,7 @@ pnpm test:coverage   # text + HTML reports under packages/*/coverage/
 # Scene demos with edit behaviours (mode=edit)
 pnpm --filter @kite9/preview start
 
-# Functional suites hosted by preview (display + layout; needs Chromium)
+# Functional suites hosted by preview
 pnpm --filter @kite9/preview test:functional
 
 # Behaviour Playwright (after pnpm playwright:install)

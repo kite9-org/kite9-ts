@@ -1,13 +1,15 @@
-/** Functional test suite kinds (all hosted by `@kite9/preview`). */
+/** Functional test suite kinds hosted by Preview. */
 
 export const FUNCTIONAL_KINDS = [
   "display",
   "layout",
+  "contradictions",
   "thorough",
   "performance",
   "grid",
   "routes",
   "directed",
+  "priorisation",
 ] as const;
 
 export type FunctionalKind = (typeof FUNCTIONAL_KINDS)[number];

@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LayoutData } from "@kite9/model";
-import { createCardDiagram } from "../src/fixtures/card-diagram.js";
-import { createEmptyDiagram } from "../src/fixtures/empty-diagram.js";
+import { createCardDiagram } from "../../kite9-preview/src/fixtures/card-diagram.js";
+import { createEmptyDiagram } from "../../kite9-preview/src/fixtures/empty-diagram.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const fixturesJson = join(here, "../fixtures/json");
-export const fixturesGrid = join(here, "../fixtures/grid");
+const fixturesJson = join(here, "../../kite9-preview/fixtures/json");
+const fixturesGrid = join(here, "../../kite9-preview/fixtures/grid");
 
 /**
  * Mount the light-DOM scene into the test document.

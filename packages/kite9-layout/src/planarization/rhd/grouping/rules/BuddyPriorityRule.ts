@@ -8,12 +8,11 @@ import { MergePlane } from "../directed/MergePlane.js";
 import { PriorityRule } from "../directed/PriorityRule.js";
 import { DirectedLinkManager } from "../directed/group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
-
-enum BuddyType {
-  PERFECT_BUDDY,
-  HALF_BUDDY,
-  NO,
-}
+import {
+  BuddyType,
+  areNearestNeighboursOrHaveNoNeighboursPerpendicular,
+  sameNeighbours,
+} from "./buddy-quality.js";
 
 export class BuddyPriorityRule implements PriorityRule {
   constructor(readonly axis: boolean) {}
@@ -72,7 +71,7 @@ export class BuddyPriorityRule implements PriorityRule {
         buddyMergeHorizontal &&
         this.checkContainerLayoutSupportsAlignedMerge(group, buddy, alignedGroup, ms, alignedSide)
       ) {
-        const bt = this.areNearestNeighboursOrHaveNoNeighboursPerpendicular(group, buddy, true, axis);
+        const bt = areNearestNeighboursOrHaveNoNeighboursPerpendicular(group, buddy, true, axis);
         return this.getPriority(group, buddy, ms as DirectedMergeState, bt);
       }
     }
@@ -89,7 +88,7 @@ export class BuddyPriorityRule implements PriorityRule {
         buddyMergeVertical &&
         this.checkContainerLayoutSupportsAlignedMerge(group, buddy, alignedGroup, ms, alignedSide)
       ) {
-        const bt = this.areNearestNeighboursOrHaveNoNeighboursPerpendicular(group, buddy, false, axis);
+        const bt = areNearestNeighboursOrHaveNoNeighboursPerpendicular(group, buddy, false, axis);
         return this.getPriority(group, buddy, ms as DirectedMergeState, bt);
       }
     }
@@ -172,44 +171,6 @@ export class BuddyPriorityRule implements PriorityRule {
     return p.linkManager.subsetGroup(mask);
   }
 
-  private areNearestNeighboursOrHaveNoNeighboursPerpendicular(
-    group: Group,
-    buddy: Group,
-    horizontal: boolean,
-    mp: MergePlane,
-  ): BuddyType {
-    const d1 = horizontal ? Direction.LEFT : Direction.UP;
-    const d2 = horizontal ? Direction.RIGHT : Direction.DOWN;
-    const maskd1 = DirectedLinkManager.createMask(mp, true, false, d1);
-    const maskd2 = DirectedLinkManager.createMask(mp, true, false, d2);
-    const nng1 = group.linkManager.subsetGroup(maskd1);
-    const nng2 = group.linkManager.subsetGroup(maskd2);
-    if (nng1.includes(buddy) || nng2.includes(buddy)) {
-      return BuddyType.PERFECT_BUDDY;
-    }
-    const nnb1 = buddy.linkManager.subsetGroup(maskd1);
-    const nnb2 = buddy.linkManager.subsetGroup(maskd2);
-    if (nng2.length + nnb2.length === 0) {
-      // no way these can be joined on the d2 side
-      return BuddyType.PERFECT_BUDDY;
-    }
-    if (nng1.length + nnb1.length === 0) {
-      // no way these could be joined on the d1 side
-      return BuddyType.PERFECT_BUDDY;
-    }
-    if (sameNeighbours(nng1, nnb1)) {
-      // since the neighbours are the same, they couldn't be joined to each other
-      return BuddyType.PERFECT_BUDDY;
-    }
-    if (sameNeighbours(nng2, nnb2)) {
-      // since the neighbours are the same, they couldn't be joined to each other
-      return BuddyType.PERFECT_BUDDY;
-    }
-    return noCommonNeighbours(nng1, nnb2) || noCommonNeighbours(nng2, nnb1)
-      ? BuddyType.HALF_BUDDY
-      : BuddyType.NO;
-  }
-
   private checkContainerAllowsAlignedMerge(c: Rectangular | null, alignedState: MergePlane): boolean {
     // exclude merge options where the aligned merge is incompatible with the container
     if (c!.getLayout() === Layout.HORIZONTAL) {
@@ -265,12 +226,4 @@ export class BuddyPriorityRule implements PriorityRule {
     }
     return out;
   }
-}
-
-function noCommonNeighbours(a: ReadonlyArray<Group>, b: ReadonlyArray<Group>): boolean {
-  return !a.some((it) => b.includes(it));
-}
-
-function sameNeighbours(a: ReadonlyArray<Group>, b: ReadonlyArray<Group>): boolean {
-  return a.length === b.length && b.every((it) => a.includes(it));
 }

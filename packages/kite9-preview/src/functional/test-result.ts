@@ -2,7 +2,6 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { FunctionalKind } from "./functional-kind.ts";
 
 export type TestResultStatus = "passed" | "failed";
 
@@ -14,7 +13,7 @@ export type PerformanceMetrics = {
 };
 
 export type TestResultMeta = {
-  kind: FunctionalKind;
+  kind: string;
   suite: string;
   name: string;
   status: TestResultStatus;
@@ -22,18 +21,20 @@ export type TestResultMeta = {
   error?: string;
   href: string;
   metrics?: PerformanceMetrics;
+  compareExpected?: boolean;
 };
 
 export function writeTestResult(
   dir: string,
-  kind: FunctionalKind,
+  kind: string,
   suite: string,
   name: string,
   status: TestResultStatus,
   error?: string,
-  metrics?: PerformanceMetrics,
+  options: Pick<TestResultMeta, "metrics" | "compareExpected"> = {},
 ): TestResultMeta {
   mkdirSync(dir, { recursive: true });
+  const { metrics, compareExpected } = options;
   const meta: TestResultMeta = {
     kind,
     suite,
@@ -43,6 +44,7 @@ export function writeTestResult(
     href: `./${name}.html`,
     ...(error ? { error } : {}),
     ...(metrics ? { metrics } : {}),
+    ...(compareExpected ? { compareExpected } : {}),
   };
   writeFileSync(
     path.join(dir, "result.json"),

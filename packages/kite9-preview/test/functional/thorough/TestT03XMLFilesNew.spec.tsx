@@ -84,17 +84,7 @@ checkLayoutHtml("test_t03_20_LongWayRound", loadHtml("long_way_round.html"));
 
 checkLayoutHtml("test_t03_21_LongLine", loadHtml("long_line.html"));
 
-checkLayoutHtml(
-  "test_t03_22_UnnecessaryContradiction",
-  loadHtml("unnecessary_contradiction.html"),
-);
-
 checkLayoutHtml("test_t03_23_WonkyCompaction", loadHtml("wonky_compaction.html"));
-
-checkLayoutHtml(
-  "test_t03_24_AnotherContradiction",
-  loadHtml("another_contradiction_issue.html"),
-);
 
 checkLayoutHtml("test_t03_25_CantComplete", loadHtml("cant_complete2.html"));
 

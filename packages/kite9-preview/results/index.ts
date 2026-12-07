@@ -1,13 +1,9 @@
 /** Client script for the functional results index page. */
 
-type FunctionalKind =
-  | "display"
-  | "layout"
-  | "thorough"
-  | "performance"
-  | "grid"
-  | "routes"
-  | "directed";
+import {
+  isFunctionalKind,
+  type FunctionalKind,
+} from "../src/functional/functional-kind.js";
 
 type ResultRow = {
   kind: FunctionalKind;
@@ -39,15 +35,6 @@ type ResultRow = {
 
 const STORAGE_KEY = "kite9-layout-results-sort";
 const KIND_KEY = "kite9-layout-results-kind";
-const KINDS: FunctionalKind[] = [
-  "display",
-  "layout",
-  "thorough",
-  "performance",
-  "grid",
-  "routes",
-  "directed",
-];
 const allowed = new Set(["name", "status", "at", "failSummary"]);
 
 const ICON_DIAGRAM =
@@ -89,20 +76,12 @@ let previewSeq = 0;
 let rerunPoll: number | undefined;
 let lastRerunStartedAt: string | undefined;
 
-function kindFromUrl(): FunctionalKind | undefined {
-  const k = new URL(location.href).searchParams.get("kind");
-  return KINDS.includes(k as FunctionalKind)
-    ? (k as FunctionalKind)
-    : undefined;
-}
-
 function loadKind(): FunctionalKind {
-  return (
-    kindFromUrl() ??
-    (KINDS.includes(localStorage.getItem(KIND_KEY) as FunctionalKind)
-      ? (localStorage.getItem(KIND_KEY) as FunctionalKind)
-      : "display")
-  );
+  const urlKind = new URL(location.href).searchParams.get("kind");
+  if (urlKind !== null && isFunctionalKind(urlKind)) return urlKind;
+
+  const savedKind = localStorage.getItem(KIND_KEY);
+  return savedKind !== null && isFunctionalKind(savedKind) ? savedKind : "display";
 }
 
 function saveKind(kind: FunctionalKind): void {
@@ -392,8 +371,8 @@ for (const btn of buttons) {
 
 for (const btn of tabButtons) {
   btn.addEventListener("click", () => {
-    const next = btn.dataset.kind as FunctionalKind;
-    if (!KINDS.includes(next)) return;
+    const next = btn.dataset.kind;
+    if (next === undefined || !isFunctionalKind(next)) return;
     kind = next;
     saveKind(kind);
     updateRerunButtonLabel();

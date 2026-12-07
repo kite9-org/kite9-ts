@@ -5,7 +5,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LayoutData } from "@kite9/model";
 import { renderToString } from "preact-render-to-string";
-import type { FunctionalKind } from "./functional-kind.ts";
 
 export type ArtifactPaths = {
   /** Package root that owns `outputs/` and `test/functional/{kind}/`. */
@@ -15,7 +14,7 @@ export type ArtifactPaths = {
 /** Always `outputs/{kind}/{suite}/{name}/`. */
 export function outputsDir(
   paths: ArtifactPaths,
-  kind: FunctionalKind,
+  kind: string,
   suite: string,
   name: string,
 ): string {
@@ -25,7 +24,7 @@ export function outputsDir(
 /** Baselines live in `test/functional/{kind}/expected/{name}.json`. */
 export function expectedDir(
   paths: ArtifactPaths,
-  kind: FunctionalKind,
+  kind: string,
 ): string {
   return path.join(
     paths.packageRoot,
@@ -65,7 +64,7 @@ const VIEW_BOOT_FS = `/@fs${path
 
 type ViewPageProps = {
   name: string;
-  kind: FunctionalKind;
+  kind: string;
   inputHtml: string;
   layoutJsonUrl: string;
   expectedUrl: string;
@@ -101,7 +100,7 @@ await bootCompareView(actualLayout, ${JSON.stringify(config)});
 }
 
 function AcceptBar(props: {
-  kind: FunctionalKind;
+  kind: string;
   suite: string;
   name: string;
   canAccept: boolean;
@@ -215,7 +214,7 @@ function ViewPage(props: ViewPageProps) {
 export function buildViewHtml(
   name: string,
   inputHtml: string,
-  kind: FunctionalKind,
+  kind: string,
   layoutJsonUrlOrOpts: string | BuildViewHtmlOpts = `./${name}-layout.json`,
 ): string {
   const opts: BuildViewHtmlOpts =
@@ -252,7 +251,7 @@ export function buildViewHtml(
 
 export function writeLayoutArtifacts(
   paths: ArtifactPaths,
-  kind: FunctionalKind,
+  kind: string,
   suite: string,
   name: string,
   inputHtml: string,

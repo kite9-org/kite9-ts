@@ -13,7 +13,7 @@ describe("HTML + grid → shadow layout", () => {
   it("empty.html paints diagram chrome and applies empty grid", () => {
     const root = mountScene("empty.html");
     createDiagram(root, testTemplatePack);
-    const grid = loadGridFixture("empty.json");
+    const grid = loadGridFixture("empty-sized.json");
     applyLayout(root, grid, testTemplatePack);
 
     const shadow = root.shadowRoot!;
@@ -27,7 +27,7 @@ describe("HTML + grid → shadow layout", () => {
   it("card.html paints chrome, places cells, and draws SVG link layer", () => {
     const root = mountScene("card.html");
     createDiagram(root, testTemplatePack);
-    const grid = loadGridFixture("card.json");
+    const grid = loadGridFixture("card-sized.json");
     applyLayout(root, grid, testTemplatePack);
 
     // Template chrome in host shadows

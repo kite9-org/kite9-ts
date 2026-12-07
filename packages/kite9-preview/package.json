@@ -14,6 +14,7 @@
   "files": [
     "dist",
     "src",
+    "e2e",
     "fixtures",
     "preview",
     "results",
@@ -28,10 +29,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:functional": "playwright test --project=display --project=layout",
+    "test:functional": "playwright test --project=display --project=layout --project=contradictions --grep-invert @local",
     "test:display": "playwright test --project=display",
     "test:layout": "playwright test --project=layout",
+    "test:contradictions": "playwright test --project=contradictions",
     "test:directed": "playwright test --project=directed",
+    "test:priorisation": "playwright test --project=priorisation",
     "test:grid": "playwright test --project=grid",
     "test:routes": "playwright test --project=routes",
     "test:thorough": "playwright test --project=thorough",
@@ -44,7 +47,8 @@
     "@kite9/templating": "workspace:*",
     "@kite9/test-template": "workspace:*",
     "@kite9/ui": "workspace:*",
-    "@kite9/ui-behaviours": "workspace:*"
+    "@kite9/ui-behaviours": "workspace:*",
+    "preact": "^10.25.0"
   },
   "devDependencies": {
     "@kite9/layout": "workspace:*",
@@ -54,7 +58,7 @@
     "@types/node": "^22.10.0",
     "@vitest/coverage-v8": "^3.0.5",
     "happy-dom": "^17.1.0",
-    "preact": "^10.25.0",
+    "preact-render-to-string": "^6.8.3",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^3.0.5"

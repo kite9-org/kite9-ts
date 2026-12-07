@@ -122,6 +122,9 @@ importers:
       '@kite9/ui-behaviours':
         specifier: workspace:*
         version: link:../kite9-ui-behaviours
+      preact:
+        specifier: ^10.25.0
+        version: 10.29.8(preact-render-to-string@6.8.3)
     devDependencies:
       '@kite9/layout':
         specifier: workspace:*
@@ -144,9 +147,9 @@ importers:
       happy-dom:
         specifier: ^17.1.0
         version: 17.6.3
-      preact:
-        specifier: ^10.25.0
-        version: 10.29.8(preact-render-to-string@6.8.3)
+      preact-render-to-string:
+        specifier: ^6.8.3
+        version: 6.8.3(preact@10.29.8)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -231,13 +234,7 @@ importers:
       preact:
         specifier: ^10.25.4
         version: 10.29.8(preact-render-to-string@6.8.3)
-      preact-render-to-string:
-        specifier: ^6.8.3
-        version: 6.8.3(preact@10.29.8)
     devDependencies:
-      '@playwright/test':
-        specifier: 'catalog:'
-        version: 1.65.1
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -297,9 +294,6 @@ importers:
       '@kite9/templating':
         specifier: workspace:*
         version: link:../kite9-templating
-      '@kite9/test-template':
-        specifier: workspace:*
-        version: link:../kite9-test-template
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.1

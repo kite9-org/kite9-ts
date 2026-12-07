@@ -17,6 +17,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PlacementDebug } from "@kite9/model";
 import type { Plugin, ViteDevServer } from "vite";
+import {
+  isFunctionalKind,
+  type FunctionalKind,
+} from "../src/functional/functional-kind.js";
+import type { TestResultMeta } from "../src/functional/test-result.js";
 import { classifyTestError } from "./fail-reason.js";
 import {
   renderExpectedView,
@@ -34,21 +39,6 @@ const packages = path.resolve(previewRoot, "..");
 /** All functional suites (display/layout/grid/routes/…) are hosted by preview. */
 const layoutOutputsRoot = path.join(previewRoot, "outputs");
 const functionalRoot = path.join(previewRoot, "test/functional");
-
-const KINDS = [
-  "display",
-  "layout",
-  "thorough",
-  "performance",
-  "grid",
-  "routes",
-  "directed",
-] as const;
-type FunctionalKind = (typeof KINDS)[number];
-
-function isKind(s: string): s is FunctionalKind {
-  return (KINDS as readonly string[]).includes(s);
-}
 
 type RerunStatus = {
   kind: FunctionalKind;
@@ -219,19 +209,31 @@ function normalizeExpectedLayout(raw: unknown): unknown {
   return raw;
 }
 
+function comparesExpected(
+  kind: FunctionalKind,
+  suite: string,
+  name: string,
+): boolean {
+  if (kind === "display" || kind === "grid" || kind === "routes" || kind === "directed") {
+    return true;
+  }
+  if (kind !== "contradictions") return false;
+  try {
+    const meta = JSON.parse(
+      readFileSync(path.join(resultDir(kind, suite, name), "result.json"), "utf8"),
+    ) as Partial<TestResultMeta>;
+    return meta.compareExpected === true;
+  } catch {
+    return false;
+  }
+}
+
 function canAcceptLayout(
   kind: FunctionalKind,
   suite: string,
   name: string,
 ): boolean {
-  if (
-    kind !== "display" &&
-    kind !== "grid" &&
-    kind !== "routes" &&
-    kind !== "directed"
-  ) {
-    return false;
-  }
+  if (!comparesExpected(kind, suite, name)) return false;
   const actualPath = actualLayoutPath(kind, suite, name);
   if (!existsSync(actualPath)) return false;
   const expectedPath = expectedLayoutPath(kind, name);
@@ -335,7 +337,7 @@ function scanResults(): ResultRow[] {
     for (const kindName of readdirSync(layoutOutputsRoot)) {
       const kindDir = path.join(layoutOutputsRoot, kindName);
       if (!statSync(kindDir).isDirectory() || kindName.startsWith(".")) continue;
-      if (!isKind(kindName)) continue;
+      if (!isFunctionalKind(kindName)) continue;
       for (const suite of readdirSync(kindDir)) {
         const suiteDir = path.join(kindDir, suite);
         if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
@@ -392,18 +394,11 @@ function acceptLayout(
   suite: string,
   name: string,
 ): { ok: true; nextViewUrl?: string } | { error: string } {
-  if (
-    kind !== "display" &&
-    kind !== "grid" &&
-    kind !== "routes" &&
-    kind !== "directed"
-  ) {
-    return {
-      error: "Accept is only for display, grid, routes, and directed baselines",
-    };
-  }
   if (!isSafeSegment(suite) || !isSafeSegment(name)) {
     return { error: "Invalid suite or name" };
+  }
+  if (!comparesExpected(kind, suite, name)) {
+    return { error: "This test does not compare an expected layout" };
   }
   const actualPath = actualLayoutPath(kind, suite, name);
   if (!existsSync(actualPath)) {
@@ -490,13 +485,12 @@ function mountOutputsTree(
         const layoutPath = path.join(dir, `${name}-layout.json`);
         let html: string;
         if (existsSync(inputPath) && existsSync(layoutPath)) {
-          const kind: FunctionalKind = isKind(rel.split("/")[0] ?? "")
-            ? (rel.split("/")[0] as FunctionalKind)
-            : "display";
+          const outputKind = rel.split("/")[0] ?? "";
+          const kind = isFunctionalKind(outputKind) ? outputKind : "display";
           const layoutJsonUrl = `./${name}-layout.json`;
           const writeArtifactsPath = path.resolve(
-            packages,
-            "kite9-test-template/functional/write-artifacts.tsx",
+            previewRoot,
+            "src/functional/write-artifacts.tsx",
           );
           const { buildViewHtml } = (await server.ssrLoadModule(
             writeArtifactsPath,
@@ -569,7 +563,7 @@ export function kite9ResultsPlugin(): Plugin {
           const suite = decodeURIComponent(sourceMatch[2]!);
           const name = decodeURIComponent(sourceMatch[3]!);
           if (
-            !isKind(kind) ||
+            !isFunctionalKind(kind) ||
             !isSafeSegment(suite) ||
             !isSafeSegment(name)
           ) {
@@ -605,7 +599,7 @@ export function kite9ResultsPlugin(): Plugin {
           const suite = decodeURIComponent(positionsViewMatch[2]!);
           const name = decodeURIComponent(positionsViewMatch[3]!);
           if (
-            !isKind(kind) ||
+            !isFunctionalKind(kind) ||
             !isSafeSegment(suite) ||
             !isSafeSegment(name)
           ) {
@@ -666,7 +660,7 @@ export function kite9ResultsPlugin(): Plugin {
         if (expectedMatch) {
           const kind = decodeURIComponent(expectedMatch[1]!);
           const name = decodeURIComponent(expectedMatch[2]!);
-          if (!isKind(kind) || !isSafeSegment(name)) {
+          if (!isFunctionalKind(kind) || !isSafeSegment(name)) {
             res.statusCode = 400;
             res.end("Invalid kind or name");
             return;
@@ -690,7 +684,7 @@ export function kite9ResultsPlugin(): Plugin {
           const suite = decodeURIComponent(expectedViewMatch[2]!);
           const name = decodeURIComponent(expectedViewMatch[3]!);
           if (
-            !isKind(kind) ||
+            !isFunctionalKind(kind) ||
             !isSafeSegment(suite) ||
             !isSafeSegment(name)
           ) {
@@ -751,7 +745,7 @@ export function kite9ResultsPlugin(): Plugin {
                 suite?: string;
                 name?: string;
               };
-              if (!kind || !suite || !name || !isKind(kind)) {
+              if (!kind || !suite || !name || !isFunctionalKind(kind)) {
                 sendJson(res, 400, {
                   error: "kind, suite and name required",
                 });
@@ -780,7 +774,7 @@ export function kite9ResultsPlugin(): Plugin {
                 suite?: string;
                 name?: string;
               };
-              if (!kind || !suite || !name || !isKind(kind)) {
+              if (!kind || !suite || !name || !isFunctionalKind(kind)) {
                 sendJson(res, 400, {
                   error: "kind, suite and name required",
                 });
@@ -814,7 +808,7 @@ export function kite9ResultsPlugin(): Plugin {
                 kind?: string;
                 name?: string;
               };
-              if (!kind || !isKind(kind)) {
+              if (!kind || !isFunctionalKind(kind)) {
                 sendJson(res, 400, { error: "kind required" });
                 return;
               }

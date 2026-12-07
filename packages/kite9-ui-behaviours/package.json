@@ -44,12 +44,8 @@
     "@kite9/model": "workspace:*",
     "@kite9/ui": "workspace:*"
   },
-  "peerDependencies": {
-    "@kite9/test-template": "workspace:*"
-  },
   "devDependencies": {
     "@kite9/templating": "workspace:*",
-    "@kite9/test-template": "workspace:*",
     "@playwright/test": "catalog:",
     "@vitest/coverage-v8": "^3.0.5",
     "happy-dom": "^17.1.0",

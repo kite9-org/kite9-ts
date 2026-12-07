@@ -1,6 +1,7 @@
 /** Browser boot for functional compare views (actual vs expected). */
 
 import type { LayoutData } from "@kite9/model";
+import { bootScene } from "../boot-scene.js";
 import toggleGridCss from "./toggle-grid.css?inline";
 
 export type CompareViewConfig = {
@@ -103,9 +104,6 @@ export async function bootCompareView(
   actualLayout: LayoutData,
   config: CompareViewConfig,
 ): Promise<void> {
-  // Resolved by Vite in the preview / functional harness (not a package dep).
-  const { bootScene } = await import("@kite9/preview");
-
   fillLayoutJsonPanel(actualLayout);
 
   const actualRoot = document.querySelector("#mount-actual kite9-diagram");

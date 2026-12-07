@@ -137,6 +137,6 @@ Unit tests only in this package. Functional Playwright suites (display / layout 
 
 ```bash
 pnpm --filter @kite9/layout test                 # vitest
-pnpm --filter @kite9/preview test:functional     # display + layout
+pnpm --filter @kite9/preview test:functional     # test suites
 pnpm --filter @kite9/preview test:results
 ```

@@ -20,21 +20,12 @@ export type LayoutChecks = {
   allowContainedOverlap: boolean;
 };
 
-export function defaultLayoutChecks(
-  kind:
-    | "display"
-    | "layout"
-    | "thorough"
-    | "performance"
-    | "grid"
-    | "routes"
-    | "directed" = "grid",
-): LayoutChecks {
+export function defaultLayoutChecks(overrides: Partial<LayoutChecks> = {}): LayoutChecks {
   return {
     checkLayout: true,
     checkOcclusion: true,
-    allowContainedOverlap:
-      kind === "grid" || kind === "routes" || kind === "directed",
+    allowContainedOverlap: true,
+    ...overrides,
   };
 }
 
@@ -295,7 +286,7 @@ function assertPlacementsFitCells(
 
   for (const [id, p] of placementEntries(layoutData)) {
     if (!hasCell(p)) continue;
-    const de = diagram.getElementById?.(id) ?? findById(diagram, id);
+    const de = findById(diagram, id);
     if (!de) continue;
     const painted = paintBox(de);
     if (!painted) continue;

@@ -5,51 +5,12 @@
 import type { ComponentChild } from "preact";
 import { checkLayout } from "../helpers/check-layout.js";
 import { link } from "../helpers/link.js";
-
-const GRID_2X2 = "--kite9-grid-columns: 2; --kite9-grid-rows: 2";
-
-/** Java `createSquareGridContext`: four cells holding the given glyph ids. */
-function squareCells(
-  g1: ComponentChild,
-  g2: ComponentChild,
-  g3: ComponentChild,
-  g4: ComponentChild,
-): ComponentChild {
-  return (
-    <>
-      <kite9-container id="tl" style="--kite9-occupies: 0 0">
-        {g1}
-      </kite9-container>
-      <kite9-container id="tr" style="--kite9-occupies: 1 0">
-        {g2}
-      </kite9-container>
-      <kite9-container id="bl" style="--kite9-occupies: 0 1">
-        {g3}
-      </kite9-container>
-      <kite9-container id="br" style="--kite9-occupies: 1 1">
-        {g4}
-      </kite9-container>
-    </>
-  );
-}
-
-const g = (id: string, label = id): ComponentChild => (
-  <kite9-glyph id={id} label={label} />
-);
+import { g, GRID_2X2, squareGrid } from "../helpers/square-grid.js";
 
 const one = () => g("one");
 const two = () => g("two");
 const three = () => g("three");
 const four = () => g("four");
-
-/** `outer` 2×2 grid of the four standard cells. */
-function squareGrid(): ComponentChild {
-  return (
-    <kite9-container id="outer" layout="GRID" style={GRID_2X2}>
-      {squareCells(one(), two(), three(), four())}
-    </kite9-container>
-  );
-}
 
 const cellId = (i: number, j: number) => `c${i}-${j}`;
 
@@ -151,8 +112,6 @@ function supergrid(
   ];
 }
 
-const contradicting = { checks: { checkNoContradictions: false } };
-
 checkLayout(
   "test_l27_01_SimpleGrid",
   <kite9-diagram id="diagram">
@@ -228,24 +187,6 @@ checkLayout(
   </kite9-diagram>,
 );
 
-checkLayout(
-  "test_l27_07_IllegalDirectedConnections",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {link("l1", "one", "three", { drawDirection: "right", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
-);
-
-checkLayout(
-  "test_l27_08_IllegalDirectedConnections2",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {link("l1", "two", "three", { drawDirection: "right", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
-);
-
 // Java: assertThrows(ElementsMissingException) — grid cells can't be linked to anything.
 checkLayout(
   "test_l27_09_ContainerConnectionInsideDirected",
@@ -278,26 +219,6 @@ checkLayout(
 );
 
 checkLayout(
-  "test_l27_12_ContainerConnectionOutsideDirectedFacing",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {g("five")}
-    {link("l1", "four", "five", { drawDirection: "right", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
-);
-
-checkLayout(
-  "test_l27_13_ContainerConnectionOutsideDirectedThroughContainer",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {g("five")}
-    {link("l1", "one", "five", { drawDirection: "right", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
-);
-
-checkLayout(
   "test_l27_14_ContainerConnectionParentOutsideUndirected",
   <kite9-diagram id="diagram">
     {squareGrid()}
@@ -315,27 +236,6 @@ checkLayout(
     {link("l1", "outer", "two")}
   </kite9-diagram>,
   { skip: "Java expects ElementsMissingException; no expect-failure support in checkLayout" },
-);
-
-// Link contradicts grid ordering.
-checkLayout(
-  "test_l27_16_InternalConnectionContradiction1",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {g("five")}
-    {link("l1", "one", "two", { drawDirection: "left", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
-);
-
-checkLayout(
-  "test_l27_17_InternalConnectionContradiction2",
-  <kite9-diagram id="diagram">
-    {squareGrid()}
-    {g("five")}
-    {link("l1", "one", "four", { drawDirection: "down", contradicting: true })}
-  </kite9-diagram>,
-  contradicting,
 );
 
 checkLayout(

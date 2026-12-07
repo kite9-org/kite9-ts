@@ -6,8 +6,6 @@ import type { LayoutData } from "@kite9/model";
 import { expect, test, type Page } from "@playwright/test";
 import { Window } from "happy-dom";
 import { render, type ComponentChild } from "preact";
-import type { FunctionalKind } from "./functional-kind.ts";
-import { isFunctionalKind } from "./functional-kind.ts";
 import type { FunctionalLayoutRun } from "./functional-layout-run.ts";
 import {
   defaultLayoutChecks,
@@ -27,17 +25,20 @@ export type CheckLayoutOptions = {
   packageRoot: string;
   /** Override suite folder (default: calling `*.spec.tsx` basename). */
   suite?: string;
-  /** Functional suite kind (default: `grid` when not inferred). */
-  kind?: FunctionalKind;
+  /** Host-provided suite kind used in artifact paths. */
+  kind: string;
   /** Override {@link LayoutChecks} defaults. */
   checks?: Partial<LayoutChecks>;
+  /** Check case-specific invariants after the browser run and artifact capture. */
+  assertRun?: (run: FunctionalLayoutRun) => void;
   /**
    * Compare against `{kind}/expected/<name>.json`.
-   * Default: true for `display`, `grid`, `routes`, and `directed`.
    */
   compareExpected?: boolean;
   /** Skip until supported. */
   skip?: string;
+  /** Record elapsed time in the result metadata. */
+  measureTime?: boolean;
   metrics?: PerformanceMetrics;
 };
 
@@ -62,27 +63,16 @@ function suiteFromCaller(): string {
   );
 }
 
-function kindFromCaller(): FunctionalKind {
-  const stack = new Error().stack ?? "";
-  for (const line of stack.split("\n")) {
-    const m = line.match(
-      /[\\/](display|layout|thorough|performance|grid|routes|directed)[\\/][^/\\]+\.spec\.tsx?/,
-    );
-    if (m?.[1] && isFunctionalKind(m[1])) return m[1];
-  }
-  return "grid";
-}
-
 function htmlFromJsx(diagram: ComponentChild): string {
   const win = new Window();
-  const g = globalThis as typeof globalThis & {
-    window: Window;
-    document: Document;
+  const g = globalThis as unknown as {
+    window?: Window;
+    document?: Window["document"];
   };
   const prevWindow = g.window;
   const prevDocument = g.document;
-  g.window = win as unknown as Window;
-  g.document = win.document as unknown as Document;
+  g.window = win;
+  g.document = win.document;
   try {
     const wrap = win.document.createElement("div");
     render(diagram, wrap as unknown as Element);
@@ -144,7 +134,7 @@ async function runInBrowser(
 
 function writeInputOnly(
   paths: ArtifactPaths,
-  kind: FunctionalKind,
+  kind: string,
   suite: string,
   name: string,
   inputHtml: string,
@@ -161,14 +151,8 @@ function registerLayoutTest(
   options: CheckLayoutOptions,
 ): void {
   const suite = options.suite ?? suiteFromCaller();
-  const kind = options.kind ?? kindFromCaller();
-  const compareExpected =
-    options.compareExpected ??
-    (kind === "display" ||
-      kind === "grid" ||
-      kind === "routes" ||
-      kind === "directed");
-  const checks = { ...defaultLayoutChecks(kind), ...options.checks };
+  const { kind, compareExpected } = options;
+  const checks = defaultLayoutChecks(options.checks);
   const paths: ArtifactPaths = {
     packageRoot: options.packageRoot,
   };
@@ -226,13 +210,15 @@ function registerLayoutTest(
       });
 
       const metrics: PerformanceMetrics | undefined =
-        kind === "performance"
+        options.measureTime
           ? { totalMs: Date.now() - started, ...options.metrics }
           : options.metrics;
 
       if (run.checkError) {
         throw new Error(run.checkError);
       }
+
+      options.assertRun?.(run);
 
       if (compareExpected) {
         const expectedFile = path.join(expectedRoot, `${name}.json`);
@@ -245,7 +231,10 @@ function registerLayoutTest(
           stripForExpectedCompare(loadExpected(expectedRoot, `${name}.json`)),
         );
       }
-      writeTestResult(dir, kind, suite, name, "passed", undefined, metrics);
+      writeTestResult(dir, kind, suite, name, "passed", undefined, {
+        metrics,
+        compareExpected,
+      });
     } catch (e) {
       const failDir =
         dir ??
@@ -259,7 +248,7 @@ function registerLayoutTest(
         name,
         "failed",
         e instanceof Error ? e.message : String(e),
-        options.metrics,
+        { metrics: options.metrics, compareExpected },
       );
       throw e;
     }

@@ -1,14 +1,16 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 
-const testTemplateRoot = path.resolve(
+const previewRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../..",
+  "..",
 );
-const packagesRoot = path.resolve(testTemplateRoot, "..");
+const packagesRoot = path.resolve(previewRoot, "..");
 
 const E2E_BOOT_VIRTUAL = "/__kite9_e2e_boot.ts";
+const HARNESS_HTML = readFileSync(new URL("./harness.html", import.meta.url), "utf8");
 
 function e2eHarnessHtmlPlugin(bootEntry: string): Plugin {
   return {
@@ -18,18 +20,7 @@ function e2eHarnessHtmlPlugin(bootEntry: string): Plugin {
         const url = req.url?.split("?")[0];
         if (url === "/e2e" || url === "/e2e/") {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kite9 behaviour e2e</title>
-  </head>
-  <body>
-    <div id="mount"></div>
-    <script type="module" src="${E2E_BOOT_VIRTUAL}"></script>
-  </body>
-</html>`);
+          res.end(HARNESS_HTML);
           return;
         }
         next();
@@ -75,19 +66,12 @@ export function createBehaviourE2eViteConfig(
     resolve: {
       alias: [
         {
-          find: "@kite9/test-template/fixtures/grid/card.json",
-          replacement: path.resolve(
-            testTemplateRoot,
-            "fixtures/grid/card.json",
-          ),
-        },
-        {
           find: "@kite9/test-template",
-          replacement: path.resolve(testTemplateRoot, "src/index.ts"),
+          replacement: path.resolve(packagesRoot, "kite9-test-template/src/index.ts"),
         },
         {
           find: "@kite9/preview",
-          replacement: path.resolve(packagesRoot, "kite9-preview/src/index.ts"),
+          replacement: path.resolve(previewRoot, "src/index.ts"),
         },
         {
           find: "@kite9/ui",

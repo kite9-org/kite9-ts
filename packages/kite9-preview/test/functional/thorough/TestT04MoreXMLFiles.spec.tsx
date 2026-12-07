@@ -17,8 +17,6 @@ function loadHtml(name: string): string {
 
 checkLayoutHtml("test_t04_01_CantComplete", loadHtml("46_1.html"));
 
-checkLayoutHtml("test_t04_02_UnnecessaryContradiction", loadHtml("46_2.html"));
-
 checkLayoutHtml("test_t04_03_ServerError", loadHtml("46_3.html"));
 
 checkLayoutHtml("test_t04_04_FailsToDraw", loadHtml("46_4.html"));
