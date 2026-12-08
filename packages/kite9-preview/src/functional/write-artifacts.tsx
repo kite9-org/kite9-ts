@@ -43,6 +43,11 @@ export type BuildViewHtmlOpts = {
   layoutJsonUrl?: string;
   /** Suite folder — enables Accept & next on the preview server. */
   suite?: string;
+  /**
+   * When false, this kind/test does not compare layout JSON baselines
+   * (no Accept, no Expected panel).
+   */
+  compareExpected?: boolean;
   /** When false, hide the Accept button (baseline already matches). */
   canAccept?: boolean;
   /**
@@ -71,6 +76,7 @@ type ViewPageProps = {
   sourceUrl?: string;
   positionsViewUrl?: string;
   suite?: string;
+  compareExpected: boolean;
   canAccept: boolean;
   resultsUrl: string;
 };
@@ -80,11 +86,13 @@ function viewEntryScript(props: {
   layoutJsonUrl: string;
   expectedUrl: string;
   resultsUrl: string;
+  compareExpected: boolean;
   sourceUrl?: string;
 }): string {
   const config = {
     expectedUrl: props.expectedUrl,
     resultsUrl: props.resultsUrl,
+    compareExpected: props.compareExpected,
     ...(props.sourceUrl ? { sourceUrl: props.sourceUrl } : {}),
   };
   // fetch + /@fs: preview results HTML is served without transformIndexHtml
@@ -103,6 +111,7 @@ function AcceptBar(props: {
   kind: string;
   suite: string;
   name: string;
+  compareExpected: boolean;
   canAccept: boolean;
   positionsViewUrl?: string;
 }) {
@@ -113,13 +122,15 @@ function AcceptBar(props: {
   };
   return (
     <div class="actions">
-      {props.canAccept ? (
-        <button type="button" class="accept-next" id="accept-next" {...navAttrs}>
-          Accept & next
-        </button>
-      ) : (
-        <span class="accept-done">Baseline matches actual</span>
-      )}
+      {props.compareExpected ? (
+        props.canAccept ? (
+          <button type="button" class="accept-next" id="accept-next" {...navAttrs}>
+            Accept & next
+          </button>
+        ) : (
+          <span class="accept-done">Baseline matches actual</span>
+        )
+      ) : null}
       <button type="button" class="skip-next" id="skip-next" {...navAttrs}>
         Next
       </button>
@@ -162,6 +173,7 @@ function ViewPage(props: ViewPageProps) {
             kind={props.kind}
             suite={props.suite}
             name={props.name}
+            compareExpected={props.compareExpected}
             canAccept={props.canAccept}
             positionsViewUrl={props.positionsViewUrl}
           />
@@ -172,17 +184,19 @@ function ViewPage(props: ViewPageProps) {
               <h2>Actual</h2>
               <div class="mount" id="mount-actual" dangerouslySetInnerHTML={mount} />
             </section>
-            <section class="panel expected" id="expected-panel">
-              <h2>Expected</h2>
-              <div
-                class="mount"
-                id="mount-expected"
-                dangerouslySetInnerHTML={mount}
-              />
-              <p class="expected-missing" id="expected-missing" hidden>
-                No expected baseline yet.
-              </p>
-            </section>
+            {props.compareExpected ? (
+              <section class="panel expected" id="expected-panel">
+                <h2>Expected</h2>
+                <div
+                  class="mount"
+                  id="mount-expected"
+                  dangerouslySetInnerHTML={mount}
+                />
+                <p class="expected-missing" id="expected-missing" hidden>
+                  No expected baseline yet.
+                </p>
+              </section>
+            ) : null}
           </div>
           <div class="side">
             <section class="panel source" id="source-panel" hidden>
@@ -202,6 +216,7 @@ function ViewPage(props: ViewPageProps) {
               layoutJsonUrl: props.layoutJsonUrl,
               expectedUrl: props.expectedUrl,
               resultsUrl: props.resultsUrl,
+              compareExpected: props.compareExpected,
               sourceUrl: props.sourceUrl,
             }),
           }}
@@ -223,7 +238,8 @@ export function buildViewHtml(
       : layoutJsonUrlOrOpts;
   const layoutJsonUrl = opts.layoutJsonUrl ?? `./${name}-layout.json`;
   const suite = opts.suite;
-  const canAccept = opts.canAccept !== false && !!suite;
+  const compareExpected = opts.compareExpected !== false;
+  const canAccept = compareExpected && opts.canAccept !== false && !!suite;
   const sourceUrl = suite ? `/source/${kind}/${suite}/${name}` : undefined;
   const positionsViewUrl =
     opts.positionsViewUrl === null
@@ -242,6 +258,7 @@ export function buildViewHtml(
         sourceUrl={sourceUrl}
         positionsViewUrl={positionsViewUrl}
         suite={suite}
+        compareExpected={compareExpected}
         canAccept={canAccept}
         resultsUrl={`/results/?kind=${kind}`}
       />,
@@ -256,6 +273,7 @@ export function writeLayoutArtifacts(
   name: string,
   inputHtml: string,
   layoutData: LayoutData,
+  opts: { compareExpected?: boolean } = {},
 ): string {
   const dir = outputsDir(paths, kind, suite, name);
   mkdirSync(dir, { recursive: true });
@@ -270,6 +288,7 @@ export function writeLayoutArtifacts(
     buildViewHtml(name, inputHtml, kind, {
       layoutJsonUrl: `./${name}-layout.json`,
       suite,
+      compareExpected: opts.compareExpected,
     }),
     "utf8",
   );

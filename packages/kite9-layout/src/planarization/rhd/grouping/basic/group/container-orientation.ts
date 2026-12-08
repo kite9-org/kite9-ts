@@ -1,4 +1,5 @@
 import { Direction, reverseDirection, type Rectangular } from "@kite9/model";
+import { isDiagram } from "../../../../../common/elements/TypeGuards.js";
 import type {
   ContainerOrientation,
   ContainerOrientationDirection,
@@ -8,6 +9,33 @@ import type {
 /** Undirected hub / bareleaf / `-und` attachment on a container. */
 export function undirectedOrientation(container: Rectangular): ContainerOrientation {
   return { container, direction: null, order: null, total: 1, count: 1 };
+}
+
+/** Compact log fragment: `c: id side: d ord: n count/total` (no count for mixed). */
+export function formatOrientation(
+  o: ContainerOrientation,
+  opts?: { skipDiagram?: boolean },
+): string {
+  if (opts?.skipDiagram && isDiagram(o.container)) return "";
+  let s = `c: ${o.container.getID()}`;
+  if (o.direction != null) s += ` side: ${o.direction}`;
+  if (o.order != null) s += ` ord: ${o.order}`;
+  // Mixed joins differing roles; count/total are not a meaningful bucket ratio.
+  if (o.direction !== "mixed") s += ` ${o.count}/${o.total}`;
+  return s;
+}
+
+/** One or more orientations as `[(…),(…)]` (empty string if none). */
+export function formatOrientations(
+  orientations: ReadonlyArray<ContainerOrientation>,
+  opts?: { skipDiagram?: boolean },
+): string {
+  const parts = orientations
+    .map((o) => formatOrientation(o, opts))
+    .filter((s) => s.length > 0)
+    .map((s) => `(${s})`);
+  if (parts.length === 0) return "";
+  return `[${parts.join(",")}]`;
 }
 
 function kindKey(d: ContainerOrientationDirection): string {
@@ -41,12 +69,28 @@ export function canOppositeSides(
   return isCompassDirection(a) && isCompassDirection(b) && reverseDirection(a) === b;
 }
 
-/** Bucket-complete completion partners: cross-kind or opposite compass sides. */
+/**
+ * Distinct non-opposite compass sides (L-shape: UP+RIGHT, etc.).
+ * Opposite pairs are {@link canOppositeSides}; same side is ordered-neighbour.
+ */
+export function canAdjacentSides(
+  a: ContainerOrientationDirection,
+  b: ContainerOrientationDirection,
+): boolean {
+  return (
+    isCompassDirection(a) &&
+    isCompassDirection(b) &&
+    a !== b &&
+    reverseDirection(a) !== b
+  );
+}
+
+/** Bucket-complete completion partners: cross-kind, opposite, or adjacent compass sides. */
 export function canCompletePair(
   a: ContainerOrientationDirection,
   b: ContainerOrientationDirection,
 ): boolean {
-  return canCrossKind(a, b) || canOppositeSides(a, b);
+  return canCrossKind(a, b) || canOppositeSides(a, b) || canAdjacentSides(a, b);
 }
 
 export function orientationFor(

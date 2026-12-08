@@ -23,7 +23,7 @@ import {
   sharedIncompleteContainer,
   withOrientation,
 } from "../basic/group/container-orientation.js";
-import { type ContainerOrientation, type Group } from "../basic/group/Group.js";
+import { isCompoundGroup, type ContainerOrientation, type Group } from "../basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "../basic/group/LeafGroup.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
 import type { MergeOption } from "../basic/merge/MergeOption.js";
@@ -209,7 +209,11 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       const bothComplete = isBucketComplete(oa) && isBucketComplete(ob);
 
       if (fromLink != null) {
-        out.setLayout(fromLink, LayoutSetPoint.FIXED_ON_CREATION, true);
+        out.setLayout(
+          fromLink,
+          LayoutSetPoint.FIXED_ON_CREATION,
+          canSetAligned(out.a, out.b, oa, ob),
+        );
         this.clearFacing(out, shared.container);
         return;
       }
@@ -222,7 +226,11 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       this.applyBuildingBucket(out, oa, ob, shared.container);
       if (out.layout != null) return;
     } else if (fromLink != null) {
-      out.setLayout(fromLink, LayoutSetPoint.FIXED_ON_CREATION, true);
+      out.setLayout(
+        fromLink,
+        LayoutSetPoint.FIXED_ON_CREATION,
+        canSetAligned(out.a, out.b),
+      );
       return;
     }
 
@@ -237,7 +245,11 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     if (!layoutNeeded && out.layout == null) {
       DirectedGroupAxis.getType(out).isLayoutRequired = false;
     } else if (out.layout == null && containerAxis != null) {
-      out.setLayout(containerAxis, LayoutSetPoint.AXIS_FORCED, true);
+      out.setLayout(
+        containerAxis,
+        LayoutSetPoint.AXIS_FORCED,
+        canSetAligned(out.a, out.b),
+      );
     }
   }
 
@@ -259,12 +271,20 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     if (isCompassDirection(sa) && isCompassDirection(sb)) {
       if (sa === sb) {
         const axis = axisLayoutFromAlignedSide(sa);
-        if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
+        if (axis != null) {
+          out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, canSetAligned(out.a, out.b, oa, ob));
+        }
         return;
       }
       if (reverseDirection(sa) === sb) {
         const polarity = GroupPhase.getLayoutForDirection(sb);
-        if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+        if (polarity != null) {
+          out.setLayout(
+            polarity,
+            LayoutSetPoint.FIXED_ON_CREATION,
+            canSetAligned(out.a, out.b, oa, ob),
+          );
+        }
         this.clearFacing(out, container);
         return;
       }
@@ -275,13 +295,25 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
 
     if (isCompassDirection(sb) && sa == null) {
       const polarity = GroupPhase.getLayoutForDirection(sb);
-      if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+      if (polarity != null) {
+        out.setLayout(
+          polarity,
+          LayoutSetPoint.FIXED_ON_CREATION,
+          canSetAligned(out.a, out.b, undefined, ob),
+        );
+      }
       this.clearFacing(out, container);
       return;
     }
     if (isCompassDirection(sa) && sb == null) {
       const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
-      if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+      if (polarity != null) {
+        out.setLayout(
+          polarity,
+          LayoutSetPoint.FIXED_ON_CREATION,
+          canSetAligned(out.a, out.b, oa, undefined),
+        );
+      }
       this.clearFacing(out, container);
       return;
     }
@@ -293,17 +325,18 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     ob: ContainerOrientation,
     container: Rectangular,
   ): void {
+    const aligned = canSetAligned(out.a, out.b, oa, ob);
     if (oa.direction === "body" && ob.direction === "body") {
       const layout = container.getLayout();
       if (layout === Layout.HORIZONTAL || layout === Layout.VERTICAL) {
-        out.setLayout(layout, LayoutSetPoint.AXIS_FORCED, true);
+        out.setLayout(layout, LayoutSetPoint.AXIS_FORCED, aligned);
       } else if (
         layout === Layout.LEFT ||
         layout === Layout.RIGHT ||
         layout === Layout.UP ||
         layout === Layout.DOWN
       ) {
-        out.setLayout(layout, LayoutSetPoint.FIXED_ON_CREATION, true);
+        out.setLayout(layout, LayoutSetPoint.FIXED_ON_CREATION, aligned);
       }
       return;
     }
@@ -314,7 +347,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       oa.direction === ob.direction
     ) {
       const axis = axisLayoutFromAlignedSide(oa.direction);
-      if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
+      if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, aligned);
     }
   }
 
@@ -517,6 +550,37 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       (fax === MergePlane.Y_FIRST_MERGE && sax === MergePlane.X_FIRST_MERGE)
     );
   }
+}
+
+/** Leaf, or compound already marked aligned — can participate in a single layer. */
+function isLayerCapable(g: Group): boolean {
+  return !isCompoundGroup(g) || g.aligned;
+}
+
+/**
+ * `aligned=true` only when both children are layer-capable, and any provided
+ * orientations are single-leaf buckets (1/1, not mixed/body).
+ */
+function canSetAligned(
+  a: Group,
+  b: Group,
+  oa?: ContainerOrientation,
+  ob?: ContainerOrientation,
+): boolean {
+  if (!isLayerCapable(a) || !isLayerCapable(b)) return false;
+  if (
+    oa != null &&
+    (oa.direction === "mixed" || oa.direction === "body" || oa.count !== 1 || oa.total !== 1)
+  ) {
+    return false;
+  }
+  if (
+    ob != null &&
+    (ob.direction === "mixed" || ob.direction === "body" || ob.count !== 1 || ob.total !== 1)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /** Reduce directed polarity to an axis so placement can choose L/R or U/D. */

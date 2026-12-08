@@ -7,6 +7,8 @@ import toggleGridCss from "./toggle-grid.css?inline";
 export type CompareViewConfig = {
   expectedUrl: string;
   resultsUrl: string;
+  /** When false, skip loading / painting the Expected panel. */
+  compareExpected?: boolean;
   /** Pretty light-DOM text from `/source/...`. */
   sourceUrl?: string;
 };
@@ -111,19 +113,21 @@ export async function bootCompareView(
   actualRoot.setAttribute("mode", "edit");
   bootScene(actualLayout, actualRoot);
 
-  const expectedRoot = document.querySelector("#mount-expected kite9-diagram");
-  const missing = document.getElementById("expected-missing");
-  const expectedMount = document.getElementById("mount-expected");
-  try {
-    const res = await fetch(config.expectedUrl);
-    if (!res.ok) throw new Error(String(res.status));
-    const expectedLayout = normalizeLayout(await res.json());
-    if (!expectedRoot) throw new Error("No expected <kite9-diagram>");
-    expectedRoot.setAttribute("mode", "edit");
-    bootScene(expectedLayout, expectedRoot);
-  } catch {
-    if (expectedMount) expectedMount.hidden = true;
-    if (missing) missing.hidden = false;
+  if (config.compareExpected !== false) {
+    const expectedRoot = document.querySelector("#mount-expected kite9-diagram");
+    const missing = document.getElementById("expected-missing");
+    const expectedMount = document.getElementById("mount-expected");
+    try {
+      const res = await fetch(config.expectedUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      const expectedLayout = normalizeLayout(await res.json());
+      if (!expectedRoot) throw new Error("No expected <kite9-diagram>");
+      expectedRoot.setAttribute("mode", "edit");
+      bootScene(expectedLayout, expectedRoot);
+    } catch {
+      if (expectedMount) expectedMount.hidden = true;
+      if (missing) missing.hidden = false;
+    }
   }
 
   wireGridToggle();

@@ -8,6 +8,7 @@ import type {
   PlacementLayer,
   PlacementLayerDecision,
   PlacementLeaf,
+  PlacementScoreMatrix,
 } from "@kite9/model";
 import { mergePriorityLabel } from "./merge-priority-names.js";
 import { prettyDiagramHtml } from "./pretty-html.js";
@@ -227,17 +228,6 @@ function formatDecisionOptions(
     .join(", ");
 }
 
-/** Side labels use `HL0: …; HL1: …` — one colon per layer. */
-function labelHasMultipleLayers(label: string | undefined): boolean {
-  if (label == null || label.length === 0) return false;
-  let n = 0;
-  for (let i = 0; i < label.length; i++) {
-    if (label.charCodeAt(i) === 58 /* : */) n++;
-    if (n > 1) return true;
-  }
-  return false;
-}
-
 function formatEvaluation(r: PlacementLayerDecision): string {
   const opts = formatDecisionOptions(r.options);
   if (r.layoutSkipped) return `${opts} · no overlap`;
@@ -247,6 +237,75 @@ function formatEvaluation(r: PlacementLayerDecision): string {
   return opts;
 }
 
+function matrixKeyHeader(key: string): string {
+  if (key === "above") return "A";
+  if (key === "below") return "B";
+  if (key === "left") return "L";
+  if (key === "right") return "R";
+  return key;
+}
+
+function renderScoreMatrix(matrix: PlacementScoreMatrix | null | undefined): string {
+  if (matrix == null || matrix.rows.length === 0) {
+    return `<span class="muted">—</span>`;
+  }
+  const head = matrix.keys
+    .map((k) => `<th>${escapeHtml(matrixKeyHeader(k))}</th>`)
+    .join("");
+  const body = matrix.rows
+    .map((row) => {
+      const sideClass =
+        row.side === "a" ? " side-a" : row.side === "b" ? " side-b" : "";
+      const linkCells = row.links
+        .map((n, j) => {
+          if (matrix.keys[j] === row.key) {
+            return `<td class="num diag">—</td>`;
+          }
+          return `<td class="num">${n === 0 ? "" : escapeHtml(String(n))}</td>`;
+        })
+        .join("");
+      return `<tr class="${sideClass.trim()}">
+          <td class="pos">${escapeHtml(row.label)}</td>
+          <td class="contents">${escapeHtml(row.contents)}</td>
+          ${linkCells}
+        </tr>`;
+    })
+    .join("\n");
+  return `<table class="score-matrix">
+      <thead>
+        <tr>
+          <th>Pos</th>
+          <th>Contents</th>
+          ${head}
+        </tr>
+      </thead>
+      <tbody>
+        ${body}
+      </tbody>
+    </table>`;
+}
+
+/**
+ * Tiny A/B order diagram for the chosen polarity.
+ * down/right → A then B; up/left → B then A. Vertical = stacked; horizontal = side-by-side.
+ */
+function renderChosenOrderGraphic(chosen: string): string {
+  const a = `<td class="ord-a">A</td>`;
+  const b = `<td class="ord-b">B</td>`;
+  switch (chosen) {
+    case "down":
+      return `<table class="chosen-order" title="A above B"><tr>${a}</tr><tr>${b}</tr></table>`;
+    case "up":
+      return `<table class="chosen-order" title="B above A"><tr>${b}</tr><tr>${a}</tr></table>`;
+    case "right":
+      return `<table class="chosen-order" title="A left of B"><tr>${a}${b}</tr></table>`;
+    case "left":
+      return `<table class="chosen-order" title="B left of A"><tr>${b}${a}</tr></table>`;
+    default:
+      return "";
+  }
+}
+
 function renderLayerDecisionsTable(
   rows: PlacementLayerDecision[] | undefined,
 ): { summary: string; table: string } {
@@ -254,19 +313,18 @@ function renderLayerDecisionsTable(
   const body = list
     .map((r) => {
       const skipped = !!r.layoutSkipped;
+      const graphic = renderChosenOrderGraphic(r.chosen);
       return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="num">${escapeHtml(String(r.groupNumber))}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
           <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
-          <td class="id${r.leafOverlap === 0 || skipped ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
+          <td class="chosen${r.leafOverlap === 0 || skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
           <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
           <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
           <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
-          <td class="labels${labelHasMultipleLayers(r.aHLabel) ? " multi-layer" : ""}">${escapeHtml(r.aHLabel ?? "")}</td>
-          <td class="labels${labelHasMultipleLayers(r.bHLabel) ? " multi-layer" : ""}">${escapeHtml(r.bHLabel ?? "")}</td>
-          <td class="labels${labelHasMultipleLayers(r.aVLabel) ? " multi-layer" : ""}">${escapeHtml(r.aVLabel ?? "")}</td>
-          <td class="labels${labelHasMultipleLayers(r.bVLabel) ? " multi-layer" : ""}">${escapeHtml(r.bVLabel ?? "")}</td>
+          <td class="matrix">${renderScoreMatrix(r.hMatrix)}</td>
+          <td class="matrix">${renderScoreMatrix(r.vMatrix)}</td>
         </tr>`;
     })
     .join("\n");
@@ -281,14 +339,12 @@ function renderLayerDecisionsTable(
           <th>Evaluation</th>
           <th>Set point</th>
           <th>Merge priority</th>
-          <th>A(h)</th>
-          <th>B(h)</th>
-          <th>A(v)</th>
-          <th>B(v)</th>
+          <th>H</th>
+          <th>V</th>
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="10" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {

@@ -2,6 +2,7 @@
  * Indented compound-group tree (same lines as the `NGA ` log).
  */
 
+import { formatOrientations } from "../grouping/basic/group/container-orientation.js";
 import {
   isCompoundGroup,
   type Group,
@@ -29,14 +30,9 @@ function appendGroupTree(
     const lr = g.axis.isLayoutRequired ? "LR " : " ";
     const setPoint = g.getLayoutSetPoint() ?? "null";
     const pri = g.mergePriority != null ? `pri=${g.mergePriority}` : "pri=-";
-    const side = g.containerOrientations
-      .map(
-        (o) =>
-          ` c: ${o.container.getID()}${o.direction != null ? ` side: ${o.direction}` : ""}${o.order != null ? ` ord:${o.order}` : ""}`,
-      )
-      .join("");
+    const orients = formatOrientations(g.containerOrientations);
     lines.push(
-      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${side}`,
+      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${orients ? ` ${orients}` : ""}`,
     );
     appendGroupTree(g.a, spc + 1, position, lines);
     appendGroupTree(g.b, spc + 1, position, lines);

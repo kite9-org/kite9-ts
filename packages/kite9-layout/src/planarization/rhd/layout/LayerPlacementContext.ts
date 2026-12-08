@@ -2,7 +2,11 @@
  * Live H/V {@link Layer} state for queue-driven placement, plus recorded decisions.
  */
 
-import { Layout, type PlacementLayerDecision } from "@kite9/model";
+import {
+  Layout,
+  type PlacementLayerDecision,
+  type PlacementScoreMatrix,
+} from "@kite9/model";
 import {
   isCompoundGroup,
   isLeafGroup,
@@ -14,6 +18,11 @@ import {
   type CompoundGroup,
 } from "../grouping/basic/group/CompoundGroup.js";
 import { Layer } from "./Layer.js";
+import {
+  evaluateLayout,
+  type LayoutEvaluateAxis,
+  type LayoutEvaluation,
+} from "./LayoutEvaluator.js";
 
 export type LayerPos = { x: number; y: number };
 
@@ -36,13 +45,6 @@ export function collectLeaves(group: Group, out: LeafGroup[] = []): LeafGroup[] 
     collectLeaves(group.b, out);
   }
   return out;
-}
-
-function formatLeafLabel(group: LeafGroup): string {
-  let id = `g${group.groupNumber}`;
-  const connected = group.connected;
-  if (connected != null) id += `(${connected.getID()})`;
-  return id;
 }
 
 function layerIndexByLeaf(layers: LeafGroup[][]): Map<number, number> {
@@ -353,37 +355,34 @@ export class LayerPlacementContext {
     );
   }
 
-  /**
-   * Format a side's leaves grouped by unordered layer index on one axis,
-   * e.g. `HL2[0]: g0(A), g1(B); HL5[1]: g3(C)` — `[n]` is live
-   * {@link Layer.position} before this decision applies.
-   */
-  sideContentsLabel(side: Group, horizontal: boolean): string {
+  /** Axis callbacks for {@link evaluateLayout}. */
+  evaluateAxis(horizontal: boolean): LayoutEvaluateAxis {
     const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
-    const layers = horizontal ? this.hLayers : this.vLayers;
-    const byLayer = new Map<number, LeafGroup[]>();
-    for (const leaf of collectLeaves(side)) {
-      const id = layerOf.get(leaf.groupNumber) ?? 0;
-      let bucket = byLayer.get(id);
-      if (!bucket) {
-        bucket = [];
-        byLayer.set(id, bucket);
-      }
-      bucket.push(leaf);
-    }
-    return [...byLayer.keys()]
-      .sort((a, b) => a - b)
-      .map((id) => {
-        const leaves = byLayer
-          .get(id)!
-          .slice()
-          .sort((a, b) => a.groupNumber - b.groupNumber)
-          .map(formatLeafLabel)
-          .join(", ");
-        const pos = layers[id]?.position ?? 0;
-        return `${horizontal ? "H" : "V"}L${id}[${pos}]: ${leaves}`;
-      })
-      .join("; ");
+    return {
+      leafRank: (leaf) => this.leafRank(leaf, horizontal),
+      leafLayerId: (leaf) => layerOf.get(leaf.groupNumber) ?? 0,
+      horizontal,
+    };
+  }
+
+  evaluateCompound(gg: CompoundGroup, horizontal: boolean): LayoutEvaluation {
+    return evaluateLayout(gg, this.evaluateAxis(horizontal));
+  }
+
+  /**
+   * Score matrices for the axes that were scored (null when unused / no shared rank).
+   */
+  scoreMatrices(
+    gg: CompoundGroup,
+    axes: { horizontal?: boolean; vertical?: boolean },
+  ): {
+    hMatrix: PlacementScoreMatrix | null;
+    vMatrix: PlacementScoreMatrix | null;
+  } {
+    return {
+      hMatrix: axes.horizontal ? this.evaluateCompound(gg, true).matrix : null,
+      vMatrix: axes.vertical ? this.evaluateCompound(gg, false).matrix : null,
+    };
   }
 
   /**

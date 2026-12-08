@@ -1,8 +1,8 @@
 import type { BiDirectional, Connected, Direction, Layout } from "@kite9/model";
-import { isDiagram } from "../../../../../common/elements/TypeGuards.js";
 import type { LinkProcessor } from "../../../links/LinkManager.js";
 import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import { AbstractGroup } from "./AbstractGroup.js";
+import { formatOrientations } from "./container-orientation.js";
 import type { ContainerOrientation, Group } from "./Group.js";
 import { getAxisLayout, leafContainer, type LeafGroup } from "./LeafGroup.js";
 
@@ -29,14 +29,10 @@ export abstract class AbstractLeafGroup extends AbstractGroup implements LeafGro
   }
 
   toString(): string {
-    const o = this.containerOrientations[0]!;
-    let orient = "";
-    if (!isDiagram(o.container)) orient += `c: ${o.container.getID()},`;
-    if (o.direction != null) orient += `side: ${o.direction},`;
-    if (o.order != null) orient += `ord: ${o.order},`;
-    return (
-      "[" + this.groupNumber + this.connected + "(" + orient + this.axis + ")]"
-    );
+    const orient = formatOrientations(this.containerOrientations, {
+      skipDiagram: true,
+    });
+    return "[" + this.groupNumber + this.connected + orient + "]";
   }
 
   contains(lg: Group): boolean {

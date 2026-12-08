@@ -6,7 +6,7 @@ import { AbstractGroupingStrategy } from "../basic/AbstractGroupingStrategy.js";
 import type { Group } from "../basic/group/Group.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
 import { MergePlane } from "./MergePlane.js";
-import { PriorityRule } from "./PriorityRule.js";
+import type { MergeScorer } from "./MergeScorer.js";
 import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "./group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "./merge/DirectedMergeState.js";
@@ -80,6 +80,16 @@ export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGrouping
       // means that the groups are now incompatible.
       return AbstractGroupingStrategy.INVALID_MERGE;
     }
+    // After a leaf joins an X_FIRST (or Y_FIRST) parent, it stays live for the
+    // other axis. Prefer merging with that parent when it already neighbours the
+    // partner — otherwise leaf↔leaf (e.g. B–Y-right) races the parent merge
+    // (B–midchain) at the same priority and splits the glyph.
+    if (
+      this.axisParentAlreadyNeighbours(a, b, plane) ||
+      this.axisParentAlreadyNeighbours(b, a, plane)
+    ) {
+      return AbstractGroupingStrategy.INVALID_MERGE;
+    }
 
     // if there is a contradiction, record it and quit
     const hasContradiction = this.checkContradiction(a, b, plane);
@@ -97,13 +107,13 @@ export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGrouping
       horizontalMergesFirst = false;
     }
     const dms = ms as DirectedMergeState;
-    for (const pr of this.getRules(dms)) {
-      const p = pr.getMergePriority(a, b, dms, alignedGroup, alignedSide, plane, horizontalMergesFirst);
-      if (p !== PriorityRule.UNDECIDED) {
-        return p;
-      }
+    let best = AbstractGroupingStrategy.ILLEGAL_PRIORITY;
+    for (const scorer of this.getScorers(dms)) {
+      if (scorer.minimumPossibleScore() >= best) break;
+      const p = scorer.score(a, b, dms, alignedGroup, alignedSide, plane, horizontalMergesFirst);
+      if (p != null && p < best) best = p;
     }
-    return AbstractGroupingStrategy.ILLEGAL_PRIORITY;
+    return best;
   }
 
   private alreadyMerged(b: Group, plane: MergePlane): boolean {
@@ -116,7 +126,23 @@ export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGrouping
     }
   }
 
-  protected abstract getRules(ms: DirectedMergeState): PriorityRule[];
+  /**
+   * True when `leaf`'s parent on the opposite axis of `plane` already links to
+   * `other` — the partner should merge with that parent instead of the leaf.
+   */
+  private axisParentAlreadyNeighbours(leaf: Group, other: Group, plane: MergePlane): boolean {
+    const axis = leaf.axis as DirectedGroupAxis;
+    const parent =
+      plane === MergePlane.Y_FIRST_MERGE
+        ? axis.vertParentGroup
+        : plane === MergePlane.X_FIRST_MERGE
+          ? axis.horizParentGroup
+          : null;
+    return parent != null && parent !== other && parent.getLink(other) != null;
+  }
+
+  /** Scorers in ascending {@link MergeScorer.minimumPossibleScore} order. */
+  protected abstract getScorers(ms: DirectedMergeState): MergeScorer[];
 
   getWorkingGroup(groupIn: Group | null): Group | null {
     if (groupIn == null) return null;

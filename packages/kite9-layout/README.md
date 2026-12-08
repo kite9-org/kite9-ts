@@ -89,7 +89,7 @@ Merges produce a **binary tree** of `CompoundGroup`s (`a` + `b`). The strategy g
 - Container undirected: linked → aligned → neighbour
 - Perpendicular: aligned → directed
 
-**Priority rules** score whether a directed merge is allowed (`OrderedContainerNeighbourPriorityRule`, `ContainerCompletionPriorityRule`, `DirectedNeighbourPriorityRule`, `BuddyPriorityRule`, `ContainerPriorityRule`).
+**Merge scorers** score whether a directed merge is allowed.
 
 **Axes** (`MergePlane` / `DirectedGroupAxis`): groups often merge **X-first** or **Y-first** separately (building rows vs columns). After one axis is exhausted, the other continues; when both complete, the X-first and Y-first compounds are joined into an undirected top compound.
 
@@ -110,7 +110,7 @@ In short: seed unordered H/V layers from directed leaf links, then [`DirectionLa
 | `GroupResult` / merge state | Live groups, container completeness, merge option queue |
 | `MergeOption` | Candidate pair + priority for the PQ |
 | `MergeGenerator` | Proposes merges from a seed group |
-| `PriorityRule` | Scores directed-merge legality |
+| `MergeScorer` | Filter-in merge priority (min across scorers) |
 | `MergePlane` | `X_FIRST` / `Y_FIRST` / `UNKNOWN` compatibility |
 | `DirectedGroupAxis` | Per-group axis state during directed merging |
 | `ContradictionHandler` | Direction / containment conflict resolution |

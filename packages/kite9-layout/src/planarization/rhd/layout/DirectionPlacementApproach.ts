@@ -5,7 +5,6 @@ import {
   type CompoundGroup,
 } from "../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
-import { evaluateLayout } from "./LayoutEvaluator.js";
 import {
   aFirstForLayout,
   isHorizontalLayout,
@@ -45,9 +44,7 @@ export class DirectionPlacementApproach extends AbstractPlacementApproach {
     }
     const overlap = this.ctx.countLeafOverlap(this.overall, this.aDirection);
     const horizontal = isHorizontalLayout(this.aDirection);
-    const result = evaluateLayout(this.overall, {
-      leafRank: (leaf) => this.ctx.leafRank(leaf, horizontal),
-    });
+    const result = this.ctx.evaluateCompound(this.overall, horizontal);
     this.rankStart = result.start;
     this.rankEnd = result.end;
     if (overlap === 0 || result.skipped) {

@@ -440,12 +440,12 @@
       "endId": "three__hub__right",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:asks.l"
-        },
-        {
           "xi": 3,
           "track": "v3"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:asks.l"
         }
       ]
     },
@@ -454,12 +454,12 @@
       "endId": "four__hub__left",
       "route": [
         {
-          "yi": 2,
-          "track": "h1s:looks.r"
-        },
-        {
           "xi": 3,
           "track": "v3"
+        },
+        {
+          "yi": 2,
+          "track": "h1s:looks.r"
         }
       ]
     }

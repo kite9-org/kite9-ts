@@ -1,7 +1,7 @@
 import { PriorityQueue } from "../../../../../common/algorithms/ssp/PriorityQueue.js";
 import type { ContradictionHandler } from "../../../links/ContradictionHandler.js";
 import type { Group } from "../../basic/group/Group.js";
-import type { PriorityRule } from "../../directed/PriorityRule.js";
+import type { MergeScorer } from "../../directed/MergeScorer.js";
 import { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
 import type { MergeGenerator } from "../MergeGenerator.js";
 
@@ -17,7 +17,8 @@ function cmp(a: number, b: number): number {
  */
 export class GeneratorMergeState extends DirectedMergeState {
   readonly generators: MergeGenerator[] = [];
-  readonly rules: PriorityRule[] = [];
+  /** Ascending {@link MergeScorer.minimumPossibleScore} order. */
+  readonly scorers: MergeScorer[] = [];
   readonly toDo: PriorityQueue<Group>;
 
   constructor(ch: ContradictionHandler, elements: number) {

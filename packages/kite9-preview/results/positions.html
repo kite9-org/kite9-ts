@@ -147,17 +147,18 @@
         color: #64748b;
       }
       table.layers-table td.num { text-align: right; white-space: nowrap; width: 4rem; }
-      table.layers-table td.labels {
-        font-family: ui-monospace, monospace;
-        font-size: 0.75rem;
-        white-space: normal;
-        word-break: break-word;
+      table.layers-table td.matrix {
+        padding: 0.35rem 0.4rem;
+        min-width: 12rem;
       }
       table.layers-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
-      table.layers-table td.muted { color: #64748b; }
-      table.layers-table td.multi-layer {
-        background: #fecaca;
+      table.layers-table td.chosen {
+        font-family: ui-monospace, monospace;
+        font-weight: 600;
+        white-space: nowrap;
       }
+      table.layers-table td.chosen .chosen-label { margin-right: 0.4rem; vertical-align: middle; }
+      table.layers-table td.muted { color: #64748b; }
       table.layers-table td.assumption-violated {
         background: #fecaca;
       }
@@ -166,12 +167,59 @@
         color: #94a3b8;
         font-weight: 500;
       }
+      table.layers-table td.noop .chosen-label { text-decoration: line-through; }
+      table.chosen-order {
+        display: inline-table;
+        border-collapse: collapse;
+        vertical-align: middle;
+        font-size: 0.62rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+      table.chosen-order td {
+        width: 1.1rem;
+        height: 1.1rem;
+        padding: 0;
+        text-align: center;
+        vertical-align: middle;
+        border: 1px solid #94a3b8;
+      }
+      table.chosen-order td.ord-a { background: #dcfce7; color: #166534; }
+      table.chosen-order td.ord-b { background: #fee2e2; color: #991b1b; }
       table.layers-table td.eval {
         font-family: ui-monospace, monospace;
         font-size: 0.75rem;
         white-space: normal;
       }
       table.layers-table tbody tr:hover { background: #f8fafc; }
+      table.score-matrix {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: ui-monospace, monospace;
+        font-size: 0.7rem;
+        line-height: 1.3;
+      }
+      table.score-matrix th,
+      table.score-matrix td {
+        padding: 0.15rem 0.35rem;
+        border: 1px solid #e2e8f0;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.score-matrix th {
+        position: static;
+        background: #f8fafc;
+        font-size: 0.62rem;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #64748b;
+      }
+      table.score-matrix td.num { text-align: right; width: auto; }
+      table.score-matrix td.num.diag { text-align: center; color: #94a3b8; }
+      table.score-matrix td.pos { white-space: nowrap; font-weight: 600; }
+      table.score-matrix td.contents { white-space: normal; word-break: break-word; }
+      table.score-matrix tr.side-a { background: #dcfce7; }
+      table.score-matrix tr.side-b { background: #fee2e2; }
       .layout-log {
         margin-top: 1.5rem;
       }

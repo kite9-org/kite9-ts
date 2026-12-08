@@ -1,7 +1,7 @@
 # Merge generators
 
 Generators propose `MergeOption`s for `GeneratorBasedGroupingStrategyImpl`.
-Priority constants are from `AbstractRuleBasedGroupingStrategy` (lower = preferred).
+**Prio** below is each generator’s floor (`getMyBestPriority`) used for queue pruning — final score comes from rules (often higher, e.g. AxisNeighbour → `AXIS_MULTI_NEIGHBOUR` 20). Constants: `AbstractRuleBasedGroupingStrategy` (lower = preferred).
 
 **MergePlane of the poll group** decides which options fire:
 
@@ -17,16 +17,16 @@ Buddy merges are perpendicular to the hub side: L/R `alignedSide` → compound l
 
 ## Summary
 
-| Generator | Code | Prio | What it merges | undirected | x-axis | y-axis |
-|-----------|------|------|----------------|------------|--------|--------|
+| Generator | Code | Floor | What it merges | undirected | x-axis | y-axis |
+|-----------|------|-------|----------------|------------|--------|--------|
 | `AxisSingleMergeGenerator` | `AxisSingle` | 0 | Mutual single directed partner in one direction (can span containers) | L, R, U, D | L, R | U, D |
 | `AxisAlignedMergeGenerator` | `InAxisBuddy` | 10 | Buddy pair sharing a common neighbour *along* the axis | L, R, U, D | U, D | L, R |
 | `AxisNeighbourMergeGenerator` | `AxisNeighbour` | 0 | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
 | `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | 80 | Undirected in-container links | L, R, U, D | n/a¹ | n/a¹ |
 | `ContainerUndirectedAlignedMergeGenerator` | `ContainerUndirectedAligned` | 90 | In-container buddy pair sharing an undirected common neighbour | L, R, U, D | n/a¹ | n/a¹ |
-| `ContainerDirectedMergeGenerator` | `ContainerDirected` | 0 | Same-kind consecutive ordered body / same-side ports in a live container | L, R, U, D | body L/R; U/D sides | body U/D; L/R sides |
-| `ContainerCompletionGenerator` | `ContainerCompletion` | 0 | Both `total===count`: cross-kind side↔body↔null **or** opposite compass (L↔R, U↔D) | L, R, U, D | both planes | both planes |
-| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 110 | Residual ordinal-adjacent live groups (no link / not ordered same-kind) | L, R, U, D | L, R | U, D |
+| `ContainerDirectedMergeGenerator` | `ContainerDirected` | 0 | Same-kind ordered body / same-side ports in a live container (consecutive after sort) | L, R, U, D | L, R | U, D |
+| `ContainerCompletionGenerator` | `ContainerCompletion` | 0 | Both `total===count`: cross-kind side↔body↔null, opposite compass (L↔R, U↔D), **or** adjacent L-shape sides | via `identifyGroupDirection` | same | same |
+| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 110 | Ordinal-adjacent live groups (plane-matching; no link required) | L, R, U, D | L, R | U, D |
 | `PerpendicularAlignedMergeGenerator` | `ContainerPerpAligned` | 40 | Buddy pair sharing a neighbour *perpendicular* to the axis | n/a | L, R | U, D |
 | `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | 30 | Directed nearest-neighbours perpendicular to the axis | U, D & L, R | U, D | L, R |
 
@@ -104,7 +104,7 @@ flowchart TB
   end
 ```
 
-(`BuddyPriorityRule`: L/R `alignedSide` → vertical buddy; U/D → horizontal buddy.)
+(`BuddyPerfectScorer` / `BuddyHalfScorer`: L/R `alignedSide` → vertical buddy; U/D → horizontal buddy.)
 
 | undirected | x-axis | y-axis |
 |------------|--------|--------|
@@ -116,7 +116,7 @@ flowchart TB
 
 ## AxisNeighbour — directed nearest neighbours (non-single)
 
-Same directions as AxisSingle, but only when `getSingleDirectedMergeOption` is null (no mutual single). Still a **pairwise** merge: one option per nearest neighbour in that direction (`poll` + `g`).
+Same directions as AxisSingle, but only when `getSingleDirectedMergeOption` is null (no mutual single). Still a **pairwise** merge: one option per nearest neighbour in that direction (`poll` + `g`). Floor 0; typical score is `AXIS_MULTI_NEIGHBOUR` (20) via `DirectedMultiScorer`.
 
 ```mermaid
 flowchart LR
@@ -168,9 +168,18 @@ flowchart LR
 
 ---
 
-## ContainerDirected — same-side directed ports in a live container
+## ContainerDirected — same-kind ordered body / same-side ports
 
-Groups with non-null ordered `containerOrientation` on the live container. Plane-filters sides (`Y_FIRST` → L/R; `X_FIRST` → U/D), buckets by side/body, and offers **same-kind consecutive** pairs (`|order|===1`). Opposite-side 1:1 completion is handled by `ContainerCompletionGenerator`. Floor `AXIS_SINGLE_NEIGHBOUR`. For `UNKNOWN`, runs both plane passes.
+Uses each group’s `containerOrientations[]` entry for the live container (`orientationFor`). Plane-filters **eligibility**:
+
+| Plane | Body cells | Side ports |
+|-------|------------|------------|
+| `X_FIRST` | horiz container layout (`LEFT`/`RIGHT`/`HORIZONTAL`) | U/D with non-null `order` |
+| `Y_FIRST` | vert container layout (`UP`/`DOWN`/`VERTICAL`) | L/R with non-null `order` |
+
+Buckets by side/body, sorts by `order`, and proposes consecutive list pairs. `|Δorder| === 1` is enforced by `OrderedConsecutiveScorer`, not the generator. After merge, `mergeOrientations` sets `order = min(...)` and sums `count`. Bucket-complete opposite/cross-kind pairs are `ContainerCompletionGenerator`. Floor `AXIS_SINGLE_NEIGHBOUR`. For `UNKNOWN`, runs both plane passes.
+
+**A↔B layout** (via `identifyGroupDirection` / building-bucket): horizontal body or U/D sides → L/R axis; vertical body or L/R sides → U/D axis.
 
 ```mermaid
 flowchart LR
@@ -184,7 +193,7 @@ flowchart LR
 
 | undirected | x-axis | y-axis |
 |------------|--------|--------|
-| L, R, U, D | U, D | L, R |
+| L, R, U, D | L, R | U, D |
 
 ---
 
@@ -193,15 +202,15 @@ flowchart LR
 When both groups have `total === count` on a live container (null undirected is always `1/1`), offers:
 
 1. **Cross-kind** — side ↔ body ↔ null (compound facing becomes `"mixed"`).
-2. **Opposite compass** — LEFT↔RIGHT or UP↔DOWN (layout `FIXED_ON_CREATION` via `identifyGroupDirection`).
+2. **Opposite compass** — LEFT↔RIGHT or UP↔DOWN (`FIXED_ON_CREATION` polarity via `identifyGroupDirection`).
 
-Floor `AXIS_SINGLE_NEIGHBOUR`; scored by `ContainerCompletionPriorityRule`. For `UNKNOWN`, runs both plane passes.
+Does not itself set A↔B layout — that is `identifyGroupDirection` after the merge. Floor `AXIS_SINGLE_NEIGHBOUR`; scored by `ContainerCompletionScorer` (axis 0 / perp 30). For `UNKNOWN`, runs both plane passes.
 
 ---
 
 ## ContainerUndirectedNeighbour — ordinal neighbours in a live container
 
-Sorts matching live groups by `groupOrdinal` and offers consecutive pairs (no link required). For `UNKNOWN`, runs both an X-first and a Y-first pass (filtering by `mergePlaneMatches`).
+Sorts plane-matching live contents by `groupOrdinal` and offers consecutive pairs (no link required). Rules decide which options survive / how residual they score — the generator does not filter by “no link” or “not ordered same-kind”. For `UNKNOWN`, runs both an X-first and a Y-first pass (filtering by `mergePlaneMatches`).
 
 ```mermaid
 flowchart LR

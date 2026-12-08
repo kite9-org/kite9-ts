@@ -180,6 +180,7 @@ function registerLayoutTest(
         name,
         inputHtml,
         layoutData,
+        { compareExpected },
       );
 
       if (run.positions) {

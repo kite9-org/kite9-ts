@@ -40,7 +40,11 @@ function kindFromCaller(): FunctionalKind {
 function withDefaults(options: CheckLayoutOptions): BaseCheckLayoutOptions {
   const kind = options.kind ?? kindFromCaller();
   const compareByDefault =
-    kind === "display" || kind === "grid" || kind === "routes" || kind === "directed";
+    kind === "display" ||
+    kind === "grid" ||
+    kind === "routes" ||
+    kind === "directed" ||
+    kind === "prioritisation";
   return {
     ...options,
     packageRoot: PACKAGE_ROOT,

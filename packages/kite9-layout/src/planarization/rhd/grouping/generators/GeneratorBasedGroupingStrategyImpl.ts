@@ -9,14 +9,18 @@ import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
 import { MergeKey } from "../basic/merge/MergeKey.js";
 import { MergeOption } from "../basic/merge/MergeOption.js";
 import { AxisHandlingGroupingStrategy } from "../directed/AxisHandlingGroupingStrategy.js";
-import type { PriorityRule } from "../directed/PriorityRule.js";
+import type { MergeScorer } from "../directed/MergeScorer.js";
 import { DirectedGroupAxis } from "../directed/group/DirectedGroupAxis.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
-import { BuddyPriorityRule } from "../rules/BuddyPriorityRule.js";
-import { ContainerCompletionPriorityRule } from "../rules/ContainerCompletionPriorityRule.js";
-import { ContainerPriorityRule } from "../rules/ContainerPriorityRule.js";
-import { DirectedNeighbourPriorityRule } from "../rules/DirectedNeighbourPriorityRule.js";
-import { OrderedContainerNeighbourPriorityRule } from "../rules/OrderedContainerNeighbourPriorityRule.js";
+import { BuddyHalfScorer } from "../rules/BuddyHalfScorer.js";
+import { BuddyPerfectScorer } from "../rules/BuddyPerfectScorer.js";
+import { ContainerCompletionScorer } from "../rules/ContainerCompletionScorer.js";
+import { ContainerResidualScorer } from "../rules/ContainerResidualScorer.js";
+import { DirectedMultiScorer } from "../rules/DirectedMultiScorer.js";
+import { DirectedSingleScorer } from "../rules/DirectedSingleScorer.js";
+import { OrderedConsecutiveScorer } from "../rules/OrderedConsecutiveScorer.js";
+import { UndirectedAlignedScorer } from "../rules/UndirectedAlignedScorer.js";
+import { UndirectedLinkedScorer } from "../rules/UndirectedLinkedScorer.js";
 import { AxisAlignedMergeGenerator } from "./AxisAlignedMergeGenerator.js";
 import { AxisNeighbourMergeGenerator } from "./AxisNeighbourMergeGenerator.js";
 import { AxisSingleMergeGenerator } from "./AxisSingleMergeGenerator.js";
@@ -221,26 +225,26 @@ export class GeneratorBasedGroupingStrategyImpl
     ms.generators.push(new PerpendicularAlignedMergeGenerator(this, ms, this));
     ms.generators.push(new PerpendicularDirectedMergeGenerator(this, ms, this));
 
-    // order is significant
-
-    // axis merges first
-    ms.rules.push(new OrderedContainerNeighbourPriorityRule(true));
-    ms.rules.push(new ContainerCompletionPriorityRule(true));
-    ms.rules.push(new DirectedNeighbourPriorityRule(true));
-    ms.rules.push(new BuddyPriorityRule(true));
-
-    // in-container residual (linked / aligned / ports / ordinal)
-    ms.rules.push(new ContainerPriorityRule());
-
-    // perpendicular merges
-    ms.rules.push(new OrderedContainerNeighbourPriorityRule(false));
-    ms.rules.push(new ContainerCompletionPriorityRule(false));
-    ms.rules.push(new DirectedNeighbourPriorityRule(false));
-    ms.rules.push(new BuddyPriorityRule(false));
+    // Ascending minimumPossibleScore — short-circuit when floor >= best.
+    ms.scorers.push(new OrderedConsecutiveScorer(true)); // 0
+    ms.scorers.push(new ContainerCompletionScorer(true)); // 0
+    ms.scorers.push(new DirectedSingleScorer(true)); // 0
+    ms.scorers.push(new BuddyPerfectScorer(true)); // 10
+    ms.scorers.push(new DirectedMultiScorer(true)); // 20
+    ms.scorers.push(new OrderedConsecutiveScorer(false)); // 30
+    ms.scorers.push(new ContainerCompletionScorer(false)); // 30
+    ms.scorers.push(new DirectedSingleScorer(false)); // 30
+    ms.scorers.push(new BuddyPerfectScorer(false)); // 40
+    ms.scorers.push(new DirectedMultiScorer(false)); // 50
+    ms.scorers.push(new BuddyHalfScorer(true)); // 60
+    ms.scorers.push(new BuddyHalfScorer(false)); // 70
+    ms.scorers.push(new UndirectedLinkedScorer()); // 80
+    ms.scorers.push(new UndirectedAlignedScorer()); // 90
+    ms.scorers.push(new ContainerResidualScorer()); // 110
   }
 
-  protected override getRules(ms: DirectedMergeState): PriorityRule[] {
-    return (ms as GeneratorMergeState).rules;
+  protected override getScorers(ms: DirectedMergeState): MergeScorer[] {
+    return (ms as GeneratorMergeState).scorers;
   }
 
   protected override startContainerMerge(ms: BasicMergeState, c: Rectangular): void {

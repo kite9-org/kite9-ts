@@ -1,6 +1,11 @@
 import { Direction } from "@kite9/model";
 import type { ContradictionHandler } from "../../../links/ContradictionHandler.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
+import {
+  isBucketComplete,
+  isCompassDirection,
+  orientationFor,
+} from "../../basic/group/container-orientation.js";
 import type { Group } from "../../basic/group/Group.js";
 import { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
 import { ContainerMergeType } from "../ContainerMergeType.js";
@@ -66,6 +71,15 @@ export class DirectedMergeState extends BasicMergeState {
     return hasDifferentContainers(ac, bc) && hasDifferentContainers(bc, ac);
   }
 
+  /**
+   * True when this plane has no remaining directed leavers and the group is not
+   * still holding an unfinished compass side that should wait for ordinal work.
+   * X∪Y NON-LAYOUT combine waits for both (see checkForCompleteAxisMerges).
+   *
+   * Size-2 directed pairs may still axis-combine with an unfinished side (needed
+   * for fixtures like P20). Larger compounds that have absorbed a fractional
+   * compass sibling must wait so hub ports can unify first (P40).
+   */
   completedDirectionalMerge(combined: Group): boolean {
     const mp = DirectedGroupAxis.getState(combined);
     const mask = DirectedLinkManager.createMask(
@@ -77,8 +91,24 @@ export class DirectedMergeState extends BasicMergeState {
       Direction.LEFT,
       Direction.RIGHT,
     );
-    const incomplete = combined.linkManager.subset(mask);
-    return incomplete.length === 0;
+    if (combined.linkManager.subset(mask).length > 0) return false;
+    return !this.hasUnfinishedCompassSideSibling(combined);
+  }
+
+  /** Unfinished compass bucket with another live group on the same container+side. */
+  private hasUnfinishedCompassSideSibling(combined: Group): boolean {
+    for (const o of combined.containerOrientations) {
+      if (!isCompassDirection(o.direction) || isBucketComplete(o)) continue;
+      if (!this.isContainerLive(o.container) || !this.isContainerIncomplete(o.container)) {
+        continue;
+      }
+      for (const other of this.groups()) {
+        if (other === combined) continue;
+        const oo = orientationFor(other, o.container);
+        if (oo != null && oo.direction === o.direction) return true;
+      }
+    }
+    return false;
   }
 
   override removeLiveGroup(a: Group): void {

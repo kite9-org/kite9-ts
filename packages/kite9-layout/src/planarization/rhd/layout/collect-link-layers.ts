@@ -7,7 +7,7 @@
  * leaves appear once — no tree-walk duplication.
  */
 
-import { Layout, reverseLayout } from "@kite9/model";
+import { Layout } from "@kite9/model";
 import {
   LayoutSetPoint,
   type CompoundGroup,
@@ -22,7 +22,6 @@ import {
   isHorizontalLayout,
   type LayerPlacementContext,
 } from "./LayerPlacementContext.js";
-import { evaluateLayout } from "./LayoutEvaluator.js";
 
 /** Result of {@link createLayers}: unordered H/V partitions + consumed compounds. */
 export type CreateLayersResult = {
@@ -252,50 +251,27 @@ function walkCompounds(g: Group, visit: (cg: CompoundGroup) => void): void {
   visit(g);
 }
 
+/**
+ * FIXED_ON_CREATION: polarity is already chosen — apply constraints only.
+ * No PlacementApproach / score matrix (those are for open decisions).
+ */
 function applyPrescribedDirected(
   ctx: LayerPlacementContext,
   g: CompoundGroup,
   ld: Layout,
 ): void {
   const horiz = isHorizontalLayout(ld);
-  const ev = evaluateLayout(g, {
-    leafRank: (leaf) => ctx.leafRank(leaf, horiz),
-  });
-  const aFirst = ld === Layout.RIGHT || ld === Layout.DOWN;
-  const naturalScore = aFirst ? ev.aFirstScore : ev.bFirstScore;
-  const reversed = reverseLayout(ld)!;
-  const reversedScore = aFirst ? ev.bFirstScore : ev.aFirstScore;
-  const options = [
-    {
-      layout: String(ld),
-      score: naturalScore,
-      exitScore: naturalScore,
-      ...(ev.skipped ? { skipped: true as const } : {}),
-    },
-    {
-      layout: String(reversed),
-      score: reversedScore,
-      exitScore: reversedScore,
-      ...(ev.skipped ? { skipped: true as const } : {}),
-    },
-  ];
-  const aHLabel = horiz ? ctx.sideContentsLabel(g.a, true) : "";
-  const bHLabel = horiz ? ctx.sideContentsLabel(g.b, true) : "";
-  const aVLabel = horiz ? "" : ctx.sideContentsLabel(g.a, false);
-  const bVLabel = horiz ? "" : ctx.sideContentsLabel(g.b, false);
   const leafOverlap = ctx.countLeafOverlap(g, ld);
   const columnOverlap = ctx.countColumnOverlap(g);
-  // FIXED_ON_CREATION always applies (all side layers), even with no 2D overlap.
+  // Always apply (all side layers), even with no 2D overlap.
   ctx.applyLayout(g, ld, true);
   ctx.recordDecision({
     groupNumber: g.groupNumber,
     axis: horiz ? "H" : "V",
     chosen: String(ld),
-    options,
-    aHLabel,
-    aVLabel,
-    bHLabel,
-    bVLabel,
+    options: [{ layout: String(ld), score: 0 }],
+    hMatrix: null,
+    vMatrix: null,
     layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
     mergePriority: g.mergePriority,
     networkSize: null,
@@ -303,7 +279,5 @@ function applyPrescribedDirected(
     leafOverlap,
     columnOverlap,
     layoutSkipped: false,
-    rankStart: ev.start,
-    rankEnd: ev.end,
   });
 }

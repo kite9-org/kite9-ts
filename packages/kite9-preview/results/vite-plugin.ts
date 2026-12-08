@@ -214,7 +214,13 @@ function comparesExpected(
   suite: string,
   name: string,
 ): boolean {
-  if (kind === "display" || kind === "grid" || kind === "routes" || kind === "directed") {
+  if (
+    kind === "display" ||
+    kind === "grid" ||
+    kind === "routes" ||
+    kind === "directed" ||
+    kind === "prioritisation"
+  ) {
     return true;
   }
   if (kind !== "contradictions") return false;
@@ -502,6 +508,7 @@ function mountOutputsTree(
               opts: {
                 layoutJsonUrl: string;
                 suite: string;
+                compareExpected?: boolean;
                 canAccept: boolean;
                 positionsViewUrl?: string | null;
               },
@@ -514,6 +521,7 @@ function mountOutputsTree(
           html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
             suite: suiteFromRel,
+            compareExpected: comparesExpected(kind, suiteFromRel, name),
             canAccept: canAcceptLayout(kind, suiteFromRel, name),
             positionsViewUrl: existsSync(positionsPng)
               ? `/positions-view/${kind}/${suiteFromRel}/${name}`

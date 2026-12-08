@@ -37,33 +37,24 @@ containerOrientations: {
 | Ordered body children (directed container layout) | `{ container, direction: "body", order: contents-walk rank, count: 1 }` |
 | `-hub`, `-bareleaf`, `-und`, unordered | `{ container, direction: null, order: null, total: 1, count: 1 }` |
 
-### Merging orientations / neighbour readiness
+On compound build, [`mergeOrientations`](container-orientation.ts) unions still-incomplete entries (same direction → sum `count` / min `order`; differing kinds → `"mixed"`); completed containers are dropped. Neighbour readiness and bucket completion are generator concerns — see [../../generators/README.md](../../generators/README.md) (`ContainerDirected`, `ContainerCompletion`).
 
-- **Same direction** (incl. both `"body"`): partners are **adjacent** (`|orderA − orderB| === 1`), not equal. Compound `order = min(...)`, `count` summed, then live bucket reindexed. Allowed while `count < total`.
-- **Completion** via `ContainerCompletionGenerator` when **both** groups have `total === count` (null undirected is always `1/1`):
-  - **Cross-kind** (side ↔ body ↔ null) → result `direction: "mixed"`.
-  - **Opposite compass** (L↔R, U↔D) → `FIXED_ON_CREATION` polarity in `identifyGroupDirection`.
-- Drop done containers.
+## `setLayout` (compounds)
 
-## Compound layout set-points
+[`CompoundGroup.setLayout(layout, setPoint, aligned)`](CompoundGroup.ts) writes three fields together on a compound. Implementation: [`AbstractCompoundGroup`](AbstractCompoundGroup.ts).
 
-When merging `a` and `b`, `identifyGroupDirection` decides:
+| Argument | Meaning |
+|----------|---------|
+| `layout` | Compass polarity (`LEFT`/`RIGHT`/`UP`/`DOWN`), axis (`HORIZONTAL`/`VERTICAL`), or `null` (explicit non-layout) |
+| `setPoint` | How firmly that decision was made — see below |
+| `aligned` | Whether this compound can fuse into a single diagram layer later |
 
-**1. Groups share an incomplete container?**
+**`LayoutSetPoint`**
 
-**1.1. Yes — and `total === count` on both partners** (bucket-complete; null undirected is always `1/1`)
+| Value | Behaviour |
+|-------|-----------|
+| `FIXED_ON_CREATION` | Immutable. Once set, further `setLayout` calls no-op. Used for polarity (or null FIXED) decided at merge time. |
+| `AXIS_FORCED` | H/V axis only; compass polarity chosen later in placement. Overwritable until FIXED. |
+| `PLACEMENT_APPROACH` | Layout deferred / chosen during placement. |
 
-Use `direction` (and any directed internal edge) to pick **`FIXED_ON_CREATION`** where sides/link imply polarity (opposite sides, one-sided compass, directed edge, perpendicular → null FIXED). Cross-kind completion lands here → `"mixed"` facing as needed.
-
-**1.2. Yes — but `total !== count`** (still building a bucket)
-
-- **1.2.1. Body cells** (`"body"` × `"body"` adjacent) → read container **`getLayout()`**. If **`HORIZONTAL` or `VERTICAL`**, set **`AXIS_FORCED`**. Directed layouts (`LEFT`/`RIGHT`/`UP`/`DOWN`) order the body and set **`FIXED_ON_CREATION`** to that direction.
-- **1.2.2. Side cells** (same compass side, ordered ports) → **`AXIS_FORCED`** H/V from the side.
-- Cross-kind is **not** allowed in 1.2.
-
-**2. Groups not in the same container**
-
-- **2.1. Directed internal edge?** → layout from link dir → **`FIXED_ON_CREATION`**.
-- **2.2. Otherwise** → **layout TBD** (buddy `alignedDirection` → `AXIS_FORCED`, else container axis if any, else unset).
-
-`FIXED_ON_CREATION` is immutable (`setLayout` no-ops). `AXIS_FORCED` compounds stay open for compass polarity in placement.
+**`aligned`** is independent of polarity: a compound can be `down` with `aligned=false`. True only when both children are layer-capable (and driving orientations are 1/1 when present) — decided in [../../directed/README.md](../../directed/README.md).

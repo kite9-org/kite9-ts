@@ -188,33 +188,14 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     return best;
   }
 
+  /** Fallback for directed layout already fixed — apply only, no scoring. */
   private commitDirected(gg: CompoundGroup, layout: Layout): void {
-    const natural = layout;
-    const reversed = reverseLayout(layout)!;
-    const scoredNatural = this.scoreCandidate(gg, natural, true);
-    const scoredReversed = this.scoreCandidate(gg, reversed, false);
     const leafOverlap = this.ctx.countLeafOverlap(gg, layout);
     const columnOverlap = this.ctx.countColumnOverlap(gg);
     const forceApply =
       gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION;
-    const skipApply =
-      !forceApply && (leafOverlap === 0 || scoredNatural.skipped);
-    const options: PlacementLayerOption[] = [
-      {
-        layout: String(natural),
-        score: scoredNatural.score,
-        exitScore: scoredNatural.exitScore,
-        ...(skipApply || scoredNatural.skipped ? { skipped: true } : {}),
-      },
-      {
-        layout: String(reversed),
-        score: scoredReversed.score,
-        exitScore: scoredReversed.exitScore,
-        ...(skipApply || scoredReversed.skipped ? { skipped: true } : {}),
-      },
-    ];
+    const skipApply = !forceApply && leafOverlap === 0;
     const axis = isHorizontalLayout(layout) ? "H" : "V";
-    const sideLabels = this.sideLayerLabels(gg, options);
     if (!skipApply) {
       this.ctx.applyLayout(gg, layout, forceApply);
     }
@@ -222,8 +203,9 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupNumber: gg.groupNumber,
       axis,
       chosen: String(layout),
-      options,
-      ...sideLabels,
+      options: [{ layout: String(layout), score: 0 }],
+      hMatrix: null,
+      vMatrix: null,
       layoutSetPoint: gg.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
       mergePriority: gg.mergePriority,
       networkSize: null,
@@ -231,8 +213,6 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       leafOverlap,
       columnOverlap,
       layoutSkipped: skipApply,
-      rankStart: scoredNatural.rankStart,
-      rankEnd: scoredNatural.rankEnd,
     });
     this.log.send(
       skipApply
@@ -258,7 +238,16 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const leafOverlap = best.leafOverlap;
     const columnOverlap = this.ctx.countColumnOverlap(gg);
     const axis = isHorizontalLayout(chosen) ? "H" : "V";
-    const sideLabels = this.sideLayerLabels(gg, options);
+    let wantH = false;
+    let wantV = false;
+    for (const o of options) {
+      if (o.layout === Layout.LEFT || o.layout === Layout.RIGHT) wantH = true;
+      if (o.layout === Layout.UP || o.layout === Layout.DOWN) wantV = true;
+    }
+    const matrices = this.ctx.scoreMatrices(gg, {
+      horizontal: wantH,
+      vertical: wantV,
+    });
     // AXIS_FORCED: always apply even when evaluator skipped (no 2D overlap).
     best.approach.choose();
     // poll() stamps NetworkedItem.size onto linkManager.linkCount.
@@ -268,7 +257,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       axis,
       chosen: String(chosen),
       options,
-      ...sideLabels,
+      ...matrices,
       layoutSetPoint:
         gg.getLayoutSetPoint() ?? LayoutSetPoint.PLACEMENT_APPROACH,
       mergePriority: gg.mergePriority,
@@ -280,33 +269,6 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
     });
-  }
-
-  /**
-   * Side layer columns for each axis present in the scored options
-   * (H-only → A(h)/B(h); V-only → A(v)/B(v); four-way → all four).
-   */
-  private sideLayerLabels(
-    gg: CompoundGroup,
-    options: PlacementLayerOption[],
-  ): {
-    aHLabel: string;
-    aVLabel: string;
-    bHLabel: string;
-    bVLabel: string;
-  } {
-    let showH = false;
-    let showV = false;
-    for (const o of options) {
-      if (o.layout === Layout.LEFT || o.layout === Layout.RIGHT) showH = true;
-      if (o.layout === Layout.UP || o.layout === Layout.DOWN) showV = true;
-    }
-    return {
-      aHLabel: showH ? this.ctx.sideContentsLabel(gg.a, true) : "",
-      bHLabel: showH ? this.ctx.sideContentsLabel(gg.b, true) : "",
-      aVLabel: showV ? this.ctx.sideContentsLabel(gg.a, false) : "",
-      bVLabel: showV ? this.ctx.sideContentsLabel(gg.b, false) : "",
-    };
   }
 
   private filterLayout(

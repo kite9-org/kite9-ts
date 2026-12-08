@@ -148,6 +148,35 @@ export type PlacementLayerOption = {
   skipped?: boolean;
 };
 
+/** Which compound child owns a score-matrix interior row. */
+export type PlacementMatrixSide = "a" | "b";
+
+/**
+ * One row of a layer score matrix (Above / interior position / Below).
+ * `links` aligns with {@link PlacementScoreMatrix.keys}.
+ */
+export type PlacementMatrixRow = {
+  key: "above" | "below" | string;
+  /** Display label for the Pos column (`Above` / `Below` / `0` / …). */
+  label: string;
+  /** Contents cell (`Above` / `V0: g0(…)` / …). */
+  contents: string;
+  /** Compound side for row colour; null for Above/Below. */
+  side: PlacementMatrixSide | null;
+  /** Undirected `numberOfLinks` from this row to each key (diagonal 0). */
+  links: number[];
+};
+
+/**
+ * Link-count matrix used to score A-before-B vs B-before-A on one axis.
+ * `keys` order is edge-lo, interior `"0"`…, edge-hi: V uses `above`/`below`
+ * (UI `A`/`B`); H uses `left`/`right` (UI `L`/`R`).
+ */
+export type PlacementScoreMatrix = {
+  keys: string[];
+  rows: PlacementMatrixRow[];
+};
+
 /**
  * One polarity choice made during queue-driven layer placement, in order.
  * Option scores are LayoutEvaluator crossing costs (lower better).
@@ -161,14 +190,10 @@ export type PlacementLayerDecision = {
   chosen: string;
   /** Attempted polarities in try order (up to four when layout is open). */
   options: PlacementLayerOption[];
-  /** Side A leaves grouped by unordered H layer (`HL…`). */
-  aHLabel: string;
-  /** Side A leaves grouped by unordered V layer (`VL…`). */
-  aVLabel: string;
-  /** Side B leaves grouped by unordered H layer (`HL…`). */
-  bHLabel: string;
-  /** Side B leaves grouped by unordered V layer (`VL…`). */
-  bVLabel: string;
+  /** Horizontal-axis score matrix when that axis has A/B layer content. */
+  hMatrix?: PlacementScoreMatrix | null;
+  /** Vertical-axis score matrix when that axis has A/B layer content. */
+  vMatrix?: PlacementScoreMatrix | null;
   layoutSetPoint: string | null;
   /**
    * Merge-option priority that created this compound (`null` if unknown /

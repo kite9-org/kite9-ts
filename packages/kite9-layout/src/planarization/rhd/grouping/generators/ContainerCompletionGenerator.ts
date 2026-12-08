@@ -14,8 +14,9 @@ import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorBasedGroupingStrategy } from "./GeneratorBasedGroupingStrategy.js";
 
 /**
- * Bucket-complete container neighbours: cross-kind (side ↔ body ↔ null) or
- * opposite compass sides (L↔R, U↔D), when each partner has `total === count`.
+ * Bucket-complete container neighbours: cross-kind (side ↔ body ↔ null),
+ * opposite compass sides (L↔R, U↔D), or adjacent L-shape sides (UP+RIGHT, …),
+ * when each partner has `total === count`.
  */
 export class ContainerCompletionGenerator extends AbstractMergeGenerator {
   dontDo: Map<Rectangular, Set<Group>> = new Map();
