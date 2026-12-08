@@ -5,7 +5,7 @@
 | **display** | D | `display/` | yes | Constraints + `{kind}/expected/` baselines |
 | **layout** | L | `layout/` | yes | Constraints only |
 | **contradictions** | C | `contradictions/` | except `@local` | Intentional and unintended contradictions; imported Thorough regressions run locally |
-| **priorisation** | — | `priorisation/` | local | Chromium diagrams for merge-priority regressions; no baselines |
+| **prioritisation** | — | `prioritisation/` | local | Chromium diagrams for merge-priority regressions; no baselines |
 | **grid** | G | `grid/` | local | Former `@kite9/grid` directional fixtures |
 | **routes** | R | `routes/` | local | Former `@kite9/routes` suite |
 | **thorough** | T | `thorough/` | local | HTML fixtures under `thorough/fixtures/` |
@@ -20,7 +20,7 @@ The shared harness in `../../src/functional/` runs the browser boot:
 pnpm --filter @kite9/preview test:functional      # display + layout + non-local contradictions
 pnpm --filter @kite9/preview test:display
 pnpm --filter @kite9/preview test:contradictions  # entire suite, including imported Thorough cases
-pnpm --filter @kite9/preview test:priorisation
+pnpm --filter @kite9/preview test:prioritisation
 pnpm --filter @kite9/preview test:grid
 pnpm --filter @kite9/preview test:routes
 pnpm --filter @kite9/preview test:thorough

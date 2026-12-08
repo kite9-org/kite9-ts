@@ -171,6 +171,11 @@ export type PlacementLayerDecision = {
   bVLabel: string;
   layoutSetPoint: string | null;
   /**
+   * Merge-option priority that created this compound (`null` if unknown /
+   * built without a merge option). Decade ladder + container ±0/1/2.
+   */
+  mergePriority?: number | null;
+  /**
    * {@link NetworkedItem} size — links into already-completed groups when
    * polled from MostNetworkedFirst. Null for phase-1 prescribed decisions.
    */

@@ -49,7 +49,7 @@ function withDefaults(options: CheckLayoutOptions): BaseCheckLayoutOptions {
     measureTime: kind === "performance",
     checks: {
       allowContainedOverlap:
-        kind === "grid" || kind === "routes" || kind === "directed" || kind === "priorisation",
+        kind === "grid" || kind === "routes" || kind === "directed" || kind === "prioritisation",
       ...options.checks,
     },
   };

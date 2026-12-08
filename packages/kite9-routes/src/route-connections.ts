@@ -68,13 +68,17 @@ function terminalsForConnected(
     if (!rect) return [];
     const edge = c.getPortDirection();
     const along = portAlongPercent(c);
-    // Prefer an existing mid-edge hub on this side when along≈50; otherwise
-    // build a dedicated port hub + stub.
+    // Prefer the mid-edge hub nearest along≈50; otherwise build a dedicated port hub.
     if (Math.abs(along - 50) < 0.5) {
       const existing = hubsOnRectangular(graph, rect).filter(
         (h) => h.edge === edge,
       );
-      return existing.map((h) => ({ ...h, id: c.getID() }));
+      if (existing.length > 0) {
+        const nearest = existing.reduce((best, h) =>
+          Math.abs(h.along - along) < Math.abs(best.along - along) ? h : best,
+        );
+        return [{ ...nearest, id: c.getID() }];
+      }
     }
     const hub = createHub(graph, rect, edge, along, c.getID());
     if (!hub) return [];

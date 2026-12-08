@@ -1,12 +1,9 @@
 import type { Layout } from "@kite9/model";
-import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { LinkDetail, LinkProcessor } from "../../../links/LinkManager.js";
 import { AbstractGroup } from "./AbstractGroup.js";
 import { LayoutSetPoint, type CompoundGroup } from "./CompoundGroup.js";
 import type { Group } from "./Group.js";
-
-const EMPTY_HINTS: Hints = new Map();
 
 /**
  * Represents the relative positions of two other groups within the diagram, allowing the immediate
@@ -16,7 +13,7 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   readonly kind = "compound" as const;
   readonly groupOrdinal: number;
   readonly height: number;
-  readonly hints: Hints = EMPTY_HINTS;
+  readonly mergePriority: number | null;
   layout: Layout | null = null;
   aligned = false;
   private _layoutSetPoint: LayoutSetPoint | null = null;
@@ -32,10 +29,12 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
     groupNumber: number,
     readonly size: number,
     hc: number,
+    mergePriority: number | null = null,
   ) {
     super(groupNumber, hc);
     this.groupOrdinal = Math.min(a.groupOrdinal, b.groupOrdinal);
     this.height = Math.max(a.height, b.height) + 1;
+    this.mergePriority = mergePriority;
   }
 
   setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {

@@ -38,8 +38,8 @@ export abstract class AbstractWaitingContainerMergeGenerator extends AbstractMer
   }
 
   getCommonContainer(a: Group, b: Group): Rectangular {
-    let ac: Set<Rectangular> = new Set(this.ms.getContainersFor(a)?.keys() ?? []);
-    let bc: Set<Rectangular> = new Set(this.ms.getContainersFor(b)?.keys() ?? []);
+    let ac: Set<Rectangular> = new Set(this.ms.containersFor(a));
+    let bc: Set<Rectangular> = new Set(this.ms.containersFor(b));
     while (true) {
       if (ac.size === 0 || bc.size === 0) throw new LogicException("Group has no containers?");
       for (const container of ac) {

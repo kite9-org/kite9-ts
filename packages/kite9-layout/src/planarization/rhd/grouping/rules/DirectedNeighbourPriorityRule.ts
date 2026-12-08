@@ -1,5 +1,4 @@
 import { Direction, reverseDirection, rotateAntiClockwise, rotateClockwise } from "@kite9/model";
-import { AbstractGroupingStrategy } from "../basic/AbstractGroupingStrategy.js";
 import type { Group } from "../basic/group/Group.js";
 import { AbstractRuleBasedGroupingStrategy } from "../directed/AbstractRuleBasedGroupingStrategy.js";
 import { MergePlane } from "../directed/MergePlane.js";
@@ -22,6 +21,7 @@ export class DirectedNeighbourPriorityRule implements PriorityRule {
     if (alignedGroup != null) {
       return PriorityRule.UNDECIDED;
     }
+
     const ld = a.getLink(b);
     if (ld != null && ld.direction != null) {
       const d = ld.direction;
@@ -57,7 +57,7 @@ export class DirectedNeighbourPriorityRule implements PriorityRule {
         }
         return this.isCompatibleSubgroup(b, a, bGroups, aGroups, mp, reverseDirection(d))
           ? this.getPriority(a, b, ms, false)
-          : AbstractGroupingStrategy.INVALID_MERGE;
+          : PriorityRule.UNDECIDED;
       }
     }
     return PriorityRule.UNDECIDED;
@@ -97,11 +97,12 @@ export class DirectedNeighbourPriorityRule implements PriorityRule {
     if (this.axis) {
       if (singleDirected) {
         return AbstractRuleBasedGroupingStrategy.AXIS_SINGLE_NEIGHBOUR;
-      } else {
-        return AbstractRuleBasedGroupingStrategy.AXIS_MULTI_NEIGHBOUR + mt.priorityAdjustment;
       }
-    } else {
-      return AbstractRuleBasedGroupingStrategy.PERP_NEIGHBOUR + mt.priorityAdjustment;
+      return AbstractRuleBasedGroupingStrategy.AXIS_MULTI_NEIGHBOUR + mt.priorityAdjustment;
     }
+    if (singleDirected) {
+      return AbstractRuleBasedGroupingStrategy.PERP_SINGLE_NEIGHBOUR + mt.priorityAdjustment;
+    }
+    return AbstractRuleBasedGroupingStrategy.PERP_MULTI_NEIGHBOUR + mt.priorityAdjustment;
   }
 }

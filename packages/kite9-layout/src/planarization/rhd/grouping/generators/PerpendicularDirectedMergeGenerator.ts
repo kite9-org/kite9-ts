@@ -44,7 +44,7 @@ export class PerpendicularDirectedMergeGenerator extends AbstractMergeGenerator 
   }
 
   protected override getMyBestPriority(): number {
-    return AbstractRuleBasedGroupingStrategy.PERP_NEIGHBOUR;
+    return AbstractRuleBasedGroupingStrategy.PERP_SINGLE_NEIGHBOUR;
   }
 
   override getCode(): string {

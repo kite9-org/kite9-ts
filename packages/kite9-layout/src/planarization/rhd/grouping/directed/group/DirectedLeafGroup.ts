@@ -16,7 +16,7 @@ export class DirectedLeafGroup extends AbstractLeafGroup {
     hc: number,
     log: Kite9Log,
     bs: DirectedMergeState,
-    orientation: ContainerOrientation | null = null,
+    orientation: ContainerOrientation,
   ) {
     super(contained, groupNumber, hc, orientation);
     this.axis = new DirectedGroupAxis(log, this);

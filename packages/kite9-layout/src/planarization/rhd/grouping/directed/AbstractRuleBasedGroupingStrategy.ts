@@ -40,16 +40,19 @@ import type { DirectedMergeState } from "./merge/DirectedMergeState.js";
  * @author robmoffat
  */
 export abstract class AbstractRuleBasedGroupingStrategy extends AbstractGroupingStrategy {
-  // different types of merges get different priorities.
+  // different types of merges get different priorities (decade ladder).
   static AXIS_SINGLE_NEIGHBOUR = 0;
-  static AXIS_ALIGNED = 1;
-  static AXIS_MULTI_NEIGHBOUR = 2;
-  static PERP_NEIGHBOUR = 3;
-  static PERP_ALIGNED = 4;
-  static AXIS_ALIGNED_UNSURE = 5;
-  static CONTAINER_LINKED = 6;
-  static CONTAINER_ALIGNED = 7;
-  static CONTAINER_NEIGHBOUR = 8;
+  static AXIS_ALIGNED = 10;
+  static AXIS_MULTI_NEIGHBOUR = 20;
+  static PERP_SINGLE_NEIGHBOUR = 30;
+  static PERP_ALIGNED = 40;
+  static PERP_MULTI_NEIGHBOUR = 50;
+  static AXIS_ALIGNED_UNSURE = 60;
+  static PERP_ALIGNED_UNSURE = 70;
+  static UNDIRECTED_SINGLE_NEIGHBOUR = 80;
+  static UNDIRECTED_ALIGNED = 90;
+  static UNDIRECTED_MULTI_NEIGHBOUR = 100;
+  static CONTAINER_NEIGHBOUR = 110;
 
   constructor(
     top: DiagramElement,

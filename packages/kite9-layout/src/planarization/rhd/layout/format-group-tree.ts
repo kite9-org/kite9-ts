@@ -28,13 +28,15 @@ function appendGroupTree(
     const aligned = g.aligned ? "aligned" : "       ";
     const lr = g.axis.isLayoutRequired ? "LR " : " ";
     const setPoint = g.getLayoutSetPoint() ?? "null";
-    const o = g.containerOrientation;
-    const side =
-      o != null
-        ? ` c: ${o.container.getID()}${o.direction != null ? ` side: ${o.direction}` : ""}`
-        : "";
+    const pri = g.mergePriority != null ? `pri=${g.mergePriority}` : "pri=-";
+    const side = g.containerOrientations
+      .map(
+        (o) =>
+          ` c: ${o.container.getID()}${o.direction != null ? ` side: ${o.direction}` : ""}${o.order != null ? ` ord:${o.order}` : ""}`,
+      )
+      .join("");
     lines.push(
-      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${side}`,
+      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${side}`,
     );
     appendGroupTree(g.a, spc + 1, position, lines);
     appendGroupTree(g.b, spc + 1, position, lines);

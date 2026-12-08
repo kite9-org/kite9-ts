@@ -15,6 +15,14 @@ import {
   LayoutSetPoint,
   type CompoundGroup,
 } from "../basic/group/CompoundGroup.js";
+import {
+  isBucketComplete,
+  isCompassDirection,
+  mergeOrientations,
+  orientationFor,
+  sharedIncompleteContainer,
+  withOrientation,
+} from "../basic/group/container-orientation.js";
 import { type ContainerOrientation, type Group } from "../basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "../basic/group/LeafGroup.js";
 import type { BasicMergeState } from "../basic/merge/BasicMergeState.js";
@@ -24,16 +32,8 @@ import { MergePlane } from "./MergePlane.js";
 import { DirectedCompoundGroup } from "./group/DirectedCompoundGroup.js";
 import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLeafGroup } from "./group/DirectedLeafGroup.js";
-import type { DirectedLinkManager } from "./group/DirectedLinkManager.js";
+import { DirectedLinkManager } from "./group/DirectedLinkManager.js";
 import type { DirectedMergeState } from "./merge/DirectedMergeState.js";
-
-/** Matrix applies when both sides carry a containerOrientation on the same container. */
-function sameOrientationContainer(
-  oa: ContainerOrientation | null,
-  ob: ContainerOrientation | null,
-): boolean {
-  return oa != null && ob != null && oa.container === ob.container;
-}
 
 /**
  * For directed merges, this strategy allows groups to be created which run x-axis-first
@@ -102,11 +102,10 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
 
     // check that internals don't contradict the axis of the group
     if (this.isLinkAgainstAxis(out, ld)) {
-      const aContainerMap = ms.getContainersFor(out.a)!;
-      const bContainerMap = ms.getContainersFor(out.b)!;
+      const bSet = new Set(ms.containersFor(out.b));
       const expandingContainers: Set<Rectangular> = new Set<Rectangular>();
-      for (const k of aContainerMap.keys()) {
-        if (bContainerMap.has(k)) expandingContainers.add(k);
+      for (const k of ms.containersFor(out.a)) {
+        if (bSet.has(k)) expandingContainers.add(k);
       }
 
       const isParentOrSelf = (x: DiagramElement | null, parent: DiagramElement): boolean => {
@@ -166,10 +165,9 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
   }
 
   /**
-   * Set layout at FIXED_ON_CREATION / AXIS_FORCED:
-   * 1. Directed internal edge → polarity from the link (FIXED).
-   * 2. Else, same-container `containerOrientation` matrix (see basic/group README).
-   * 3. Else buddy / container axis (AXIS_FORCED).
+   * Decides layout set-point (numbered hierarchy in basic/group README):
+   * 1. Shared incomplete container → complete vs building bucket
+   * 2. Else directed internal edge / buddy TBD
    */
   identifyGroupDirection(out: CompoundGroup, ms: BasicMergeState, mo?: MergeOption): void {
     const c = this.getCommonContainer(out, ms);
@@ -200,80 +198,34 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       fromLink = GroupPhase.getLayoutForDirection(ldb.direction);
     }
 
-    // 1. Directed edge wins — absolute link polarity, not A/B side order.
-    if (fromLink != null) {
+    out.containerOrientations = mergeOrientations(out.a, out.b, (cont) =>
+      ms.isContainerIncomplete(cont),
+    );
+
+    const shared = sharedIncompleteContainer(out.a, out.b);
+    if (shared != null) {
+      const oa = orientationFor(out.a, shared.container)!;
+      const ob = orientationFor(out.b, shared.container)!;
+      const bothComplete = isBucketComplete(oa) && isBucketComplete(ob);
+
+      if (fromLink != null) {
+        out.setLayout(fromLink, LayoutSetPoint.FIXED_ON_CREATION, true);
+        this.clearFacing(out, shared.container);
+        return;
+      }
+
+      if (bothComplete) {
+        this.applyCompleteSharedContainer(out, oa, ob);
+        return;
+      }
+
+      this.applyBuildingBucket(out, oa, ob, shared.container);
+      if (out.layout != null) return;
+    } else if (fromLink != null) {
       out.setLayout(fromLink, LayoutSetPoint.FIXED_ON_CREATION, true);
-      out.containerOrientation = null;
       return;
     }
 
-    const oa = out.a.containerOrientation;
-    const ob = out.b.containerOrientation;
-    const sa = oa?.direction ?? null;
-    const sb = ob?.direction ?? null;
-
-    // 2. No directed edge: side matrix when both orientations share a container.
-    if (sameOrientationContainer(oa, ob)) {
-      // After polarity, keep container with null direction (no single side left).
-      const containerOnly: ContainerOrientation = {
-        container: oa!.container,
-        direction: null,
-      };
-
-      if (sa != null && sb != null) {
-        if (sa === sb) {
-          // Same side: H for U/D, V for L/R; keep orientation.
-          const axis = axisLayoutFromAlignedSide(sa);
-          if (axis != null) {
-            out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
-          }
-          out.containerOrientation = oa!;
-          return;
-        }
-        if (reverseDirection(sa) === sb) {
-          // Opposite on same container: sides face outward, so A→B is
-          // reverse(sa) (= sb). (sa would put the right-facing hub on the left.)
-          const polarity = GroupPhase.getLayoutForDirection(sb);
-          if (polarity != null) {
-            out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
-          }
-          out.containerOrientation = containerOnly;
-          return;
-        }
-        // Perpendicular: null layout FIXED (ignored later by placement).
-        out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
-        out.containerOrientation = containerOnly;
-        return;
-      }
-
-      if (sa == null && sb != null) {
-        // Only B directed: polarity = sb.
-        const polarity = GroupPhase.getLayoutForDirection(sb);
-        if (polarity != null) {
-          out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
-        }
-        out.containerOrientation = containerOnly;
-        return;
-      }
-
-      if (sa != null && sb == null) {
-        // Only A directed: polarity = reverse(sa).
-        const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
-        if (polarity != null) {
-          out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
-        }
-        out.containerOrientation = containerOnly;
-        return;
-      }
-
-      // Both undirected on same container — keep container, fall through for layout.
-      out.containerOrientation = containerOnly;
-    } else {
-      out.containerOrientation = null;
-    }
-
-    // 3. Fall through: buddy / container (orientation already set above).
-    // Buddy merge: hub side is perpendicular to A↔B layout (see generators README).
     if (out.layout == null && mo?.alignedDirection != null) {
       const buddyAxis = axisLayoutFromAlignedSide(mo.alignedDirection);
       if (buddyAxis != null) {
@@ -281,7 +233,6 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       }
     }
 
-    // Container axis only if still unset (do not overwrite directed polarity).
     const layoutNeeded = c != null;
     if (!layoutNeeded && out.layout == null) {
       DirectedGroupAxis.getType(out).isLayoutRequired = false;
@@ -290,36 +241,105 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
     }
   }
 
+  private clearFacing(out: CompoundGroup, container: Rectangular): void {
+    out.containerOrientations = out.containerOrientations.map((o) =>
+      o.container === container ? withOrientation(o, { direction: null, order: null }) : o,
+    );
+  }
+
+  private applyCompleteSharedContainer(
+    out: CompoundGroup,
+    oa: ContainerOrientation,
+    ob: ContainerOrientation,
+  ): void {
+    const sa = oa.direction;
+    const sb = ob.direction;
+    const container = oa.container;
+
+    if (isCompassDirection(sa) && isCompassDirection(sb)) {
+      if (sa === sb) {
+        const axis = axisLayoutFromAlignedSide(sa);
+        if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
+        return;
+      }
+      if (reverseDirection(sa) === sb) {
+        const polarity = GroupPhase.getLayoutForDirection(sb);
+        if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+        this.clearFacing(out, container);
+        return;
+      }
+      out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
+      this.clearFacing(out, container);
+      return;
+    }
+
+    if (isCompassDirection(sb) && sa == null) {
+      const polarity = GroupPhase.getLayoutForDirection(sb);
+      if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+      this.clearFacing(out, container);
+      return;
+    }
+    if (isCompassDirection(sa) && sb == null) {
+      const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
+      if (polarity != null) out.setLayout(polarity, LayoutSetPoint.FIXED_ON_CREATION, false);
+      this.clearFacing(out, container);
+      return;
+    }
+  }
+
+  private applyBuildingBucket(
+    out: CompoundGroup,
+    oa: ContainerOrientation,
+    ob: ContainerOrientation,
+    container: Rectangular,
+  ): void {
+    if (oa.direction === "body" && ob.direction === "body") {
+      const layout = container.getLayout();
+      if (layout === Layout.HORIZONTAL || layout === Layout.VERTICAL) {
+        out.setLayout(layout, LayoutSetPoint.AXIS_FORCED, true);
+      } else if (
+        layout === Layout.LEFT ||
+        layout === Layout.RIGHT ||
+        layout === Layout.UP ||
+        layout === Layout.DOWN
+      ) {
+        out.setLayout(layout, LayoutSetPoint.FIXED_ON_CREATION, true);
+      }
+      return;
+    }
+
+    if (
+      isCompassDirection(oa.direction) &&
+      isCompassDirection(ob.direction) &&
+      oa.direction === ob.direction
+    ) {
+      const axis = axisLayoutFromAlignedSide(oa.direction);
+      if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, true);
+    }
+  }
+
   private getAxisLayoutForContainer(c: Rectangular | null): Layout | null {
     if (c == null) return null;
     let layoutDirection = c.getLayout();
-
-    // sanitize to a single axis
     if (layoutDirection != null) {
       layoutDirection = toAxisLayout(layoutDirection);
     }
     return layoutDirection;
   }
 
-  /**
-   * Attempts to find a container shared by both a and b, in which both a and b actually have contents.
-   */
   private getCommonContainer(out: CompoundGroup, ms: BasicMergeState): Rectangular | null {
-    const a2cs = ms.getContainersFor(out.a)!;
-    const commonContainers = ms.getContainersFor(out.b)!;
+    const bSet = new Set(ms.containersFor(out.b));
     let common: Rectangular | null = null;
-    for (const [container, value] of a2cs) {
-      if (value.hasContent() && ms.isContainerLive(container)) {
-        const bContained = commonContainers.get(container);
-        if (bContained != null && bContained.hasContent()) {
-          if (common?.getLayout() == null) {
-            common = container;
-          }
+    for (const container of ms.containersFor(out.a)) {
+      if (bSet.has(container) && ms.isContainerLive(container)) {
+        if (common?.getLayout() == null) {
+          common = container;
         }
       }
     }
     return common;
   }
+
 
   private writeGroup(g: CompoundGroup, mo: MergeOption): void {
     if (!this.log.go()) {
@@ -432,13 +452,9 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
 
   override createLeafGroup(
     gln: GroupLinkNode,
-    side: Direction | null = null,
+    orientation: ContainerOrientation,
   ): LeafGroup {
     this.containerCount++;
-    const container = gln.getContainer();
-    // Always attach owning container; direction null for undirected hubs/bodies.
-    const orientation: ContainerOrientation | null =
-      container != null ? { container, direction: side } : null;
     const out = new DirectedLeafGroup(
       gln,
       this.groupCount,
@@ -474,6 +490,7 @@ export abstract class AxisHandlingGroupingStrategy extends AbstractRuleBasedGrou
       this.ms,
       this.log,
       mo?.alignedDirection ?? null,
+      mo?.priority ?? null,
     );
     this.groupCount++;
     return out;

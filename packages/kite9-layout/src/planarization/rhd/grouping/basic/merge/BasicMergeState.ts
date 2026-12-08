@@ -7,51 +7,10 @@ import { LogicException } from "../../../../../logging/LogicException.js";
 import type { ContradictionHandler } from "../../../links/ContradictionHandler.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import { ContainerStateInfo, GroupResult } from "../../GroupResult.js";
-import { isLeafGroup, type Group } from "../group/Group.js";
-import { leafContainer } from "../group/LeafGroup.js";
+import { containersOf, orientationFor, replaceOrientation, stripContainer } from "../group/container-orientation.js";
+import type { ContainerOrientation, Group } from "../group/Group.js";
 import type { MergeKey } from "./MergeKey.js";
 import type { MergeOption } from "./MergeOption.js";
-
-/** Kotlin `BasicMergeState.GroupContainerState`. */
-export class GroupContainerState {
-  static readonly HAS_CONTENT = new GroupContainerState("HAS_CONTENT", true, false);
-  static readonly COMPLETE_WITH_CONTENT = new GroupContainerState(
-    "COMPLETE_WITH_CONTENT",
-    true,
-    true,
-  );
-  static readonly NO_CONTENT = new GroupContainerState("NO_CONTENT", false, false);
-  static readonly COMPLETE_NO_CONTENT = new GroupContainerState(
-    "COMPLETE_NO_CONTENT",
-    false,
-    true,
-  );
-
-  private constructor(
-    readonly name: string,
-    private readonly hc: boolean,
-    readonly isComplete: boolean,
-  ) {}
-
-  hasContent(): boolean {
-    return this.hc;
-  }
-
-  static get(contained: boolean, isComplete: boolean): GroupContainerState {
-    if (contained) {
-      return isComplete
-        ? GroupContainerState.COMPLETE_WITH_CONTENT
-        : GroupContainerState.HAS_CONTENT;
-    }
-    return isComplete
-      ? GroupContainerState.COMPLETE_NO_CONTENT
-      : GroupContainerState.NO_CONTENT;
-  }
-
-  toString(): string {
-    return this.name;
-  }
-}
 
 export class BasicMergeState extends GroupResult implements Logable {
   readonly log: Kite9Log = kite9Log(this);
@@ -64,7 +23,6 @@ export class BasicMergeState extends GroupResult implements Logable {
   /** contains all considered merge options, legal ones outrank illegal ones */
   protected readonly bestOptions: Map<string, MergeOption> = new Map();
 
-  private readonly groupContainers: Map<Group, Map<Rectangular, GroupContainerState>> = new Map();
   private readonly liveContainers: Set<Rectangular> = new Set<Rectangular>();
   private nextMergeNumber = 0;
 
@@ -88,9 +46,9 @@ export class BasicMergeState extends GroupResult implements Logable {
     this.log.send(`Completed group: ${a}`);
     a.live = false;
     this.liveGroups.delete(a);
-    for (const c of this.groupContainers.get(a)!.keys()) {
+    for (const c of containersOf(a)) {
       const csi = this.containerStates.get(c);
-      csi!.contents.delete(a);
+      csi?.contents.delete(a);
     }
   }
 
@@ -101,7 +59,6 @@ export class BasicMergeState extends GroupResult implements Logable {
   addOption(mo: MergeOption): boolean {
     const existing = this.bestOptions.get(mo.mk.key);
     if (existing == null || mo.compareTo(existing) === -1) {
-      // this option is better than existing
       this.optionQueue.add(mo);
       this.bestOptions.set(mo.mk.key, mo);
       return true;
@@ -126,18 +83,38 @@ export class BasicMergeState extends GroupResult implements Logable {
     group.live = true;
   }
 
-  addGroupContainerMapping(toAdd: Group, c2: Rectangular, newState: GroupContainerState): void {
-    let within = this.groupContainers.get(toAdd);
-    if (within == null) {
-      within = new Map();
-      this.groupContainers.set(toAdd, within);
+  /** Containers this group still has incomplete roles for. */
+  containersFor(a: Group | null): Rectangular[] {
+    if (a == null) return [];
+    return containersOf(a);
+  }
+
+  /** Register group in container reverse index; ensure an orientation entry exists. */
+  addGroupToContainer(toAdd: Group, c2: Rectangular, orientation?: ContainerOrientation): void {
+    this.log.send("Mapping " + toAdd.groupNumber + " into container " + c2);
+    if (orientation != null) {
+      replaceOrientation(toAdd, orientation);
+    } else if (orientationFor(toAdd, c2) == null) {
+      replaceOrientation(toAdd, {
+        container: c2,
+        direction: null,
+        order: null,
+        total: 1,
+        count: 1,
+      });
     }
-    this.log.send(
-      "Mapping " + toAdd.groupNumber + " into container " + c2 + " state= " + newState,
-    );
-    within.set(c2, newState);
     const csi = this.getStateFor(c2);
     csi!.contents.add(toAdd);
+  }
+
+  removeGroupFromContainer(g: Group, c: Rectangular): void {
+    const within = orientationFor(g, c);
+    if (within == null) {
+      throw new LogicException("Group not present in an existing container" + g);
+    }
+    stripContainer(g, c);
+    const csi = this.containerStates.get(c);
+    csi?.contents.delete(g);
   }
 
   override getStateFor(c2: Rectangular): ContainerStateInfo | null {
@@ -185,31 +162,14 @@ export class BasicMergeState extends GroupResult implements Logable {
     return via.isActive();
   }
 
-  getContainersFor(a: Group | null): Map<Rectangular, GroupContainerState> | null {
-    if (isLeafGroup(a)) {
-      let out = this.groupContainers.get(a);
-      if (out == null) {
-        out = new Map([[leafContainer(a), GroupContainerState.HAS_CONTENT]]);
-        this.groupContainers.set(a, out);
-      }
-      return out;
-    } else {
-      return (a != null ? this.groupContainers.get(a) : undefined) ?? null;
-    }
-  }
-
-  removeGroupContainerMapping(g: Group, c: Rectangular): GroupContainerState | null {
-    const within = this.groupContainers.get(g);
-    if (within == null) {
-      throw new LogicException("Group not present in an existing container" + g);
-    }
-    const out = within.get(c) ?? null;
-    within.delete(c);
-    return out;
-  }
-
   isContainerLive(container: Rectangular): boolean {
     return this.liveContainers.has(container);
+  }
+
+  /** True while the container is still incomplete (not done). */
+  isContainerIncomplete(container: Rectangular): boolean {
+    const csi = this.containerStates.get(container);
+    return csi == null || !csi.done;
   }
 
   groups(): Set<Group> {

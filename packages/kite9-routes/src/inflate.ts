@@ -90,8 +90,8 @@ function edgeCoords(sizes: readonly number[]): number[] {
 /**
  * Inflated content-track index for a stub corridor.
  * Stubs do not insert lanes; paint uses the owner placement’s **edge cell** on
- * {@link HubTerminal.edge} (perimeter), not the geometric mid of a multi-cell
- * span — so routes cannot paint through a multi-cell body via the stub axis.
+ * {@link HubTerminal.edge} for the perimeter sides, and the hub’s along% cell
+ * for the spanning edge — so multi-cell bodies get one mid-cell corridor per hub.
  */
 export function stubContentTrackIndex(
   stub: Track,
@@ -107,15 +107,17 @@ export function stubContentTrackIndex(
   const r0 = p.row - 1;
   const r1 = (p.rowEnd ?? p.row) - 1;
   if (stub.axis === "v") {
-    // UP/DOWN hubs: column under the hub along the top/bottom edge.
+    // UP/DOWN hubs: column under this hub's along% (one mid-cell hub per col).
     // LEFT/RIGHT would emit column at that side if ever paired with a V stub.
     switch (hub.edge) {
       case Direction.LEFT:
         return c0;
       case Direction.RIGHT:
         return c1;
-      default:
-        return Math.floor((c0 + c1) / 2);
+      default: {
+        const frac = c0 + (hub.along / 100) * (c1 - c0 + 1);
+        return Math.min(c1, Math.max(c0, Math.floor(frac)));
+      }
     }
   }
   switch (hub.edge) {
@@ -123,8 +125,11 @@ export function stubContentTrackIndex(
       return r0;
     case Direction.DOWN:
       return r1;
-    default:
-      return Math.floor((r0 + r1) / 2);
+    default: {
+      // LEFT/RIGHT hubs: row under this hub's along%.
+      const frac = r0 + (hub.along / 100) * (r1 - r0 + 1);
+      return Math.min(r1, Math.max(r0, Math.floor(frac)));
+    }
   }
 }
 
@@ -270,12 +275,21 @@ export function inflateLayout(
     // Emit single-axis track targets: push {xi} / {yi} when that axis changes.
     // Stub → owner edge cell (incident ends only); terminal → omit; seam → remap.
     // Optional `track` matches compaction PNG labels (debug only).
+    // Skip glyph-side terminal intersections: the hub anchor is already the seed
+    // / goal. Emitting the stub’s along-axis there would paint *parallel* to the
+    // edge (e.g. vertical run down a RIGHT hub) before leaving on the stub.
     const allowedStubOwners = new Set([r.start.onId, r.end.onId]);
     const vertices: GridVertex[] = [];
     let prevXi: number | undefined;
     let prevYi: number | undefined;
     for (const step of r.steps) {
       const ix = step.intersection;
+      if (
+        ix === r.start.terminalIntersection ||
+        ix === r.end.terminalIntersection
+      ) {
+        continue;
+      }
       const xi = axisEmitIndex(
         ix.v,
         graph,
@@ -294,7 +308,7 @@ export function inflateLayout(
       const hLabel = trackDebugLabel(ix.h, graph);
 
       if (prevXi === undefined && prevYi === undefined) {
-        // First junction: facing axis (+ stub mid-cell when present).
+        // First junction: facing axis first (leave along stub), then stub cell.
         if (xi != null) {
           vertices.push({ xi, track: vLabel });
           prevXi = xi;

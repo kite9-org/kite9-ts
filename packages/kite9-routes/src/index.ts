@@ -9,6 +9,7 @@ export {
   hubsOnRectangular,
   createHub,
   hubId,
+  alongPercentsForEdge,
   cellPixelRect,
   wireIntersectionNeighbours,
   propagateStubs,

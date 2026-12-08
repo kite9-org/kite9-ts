@@ -13,11 +13,14 @@ import type { PriorityRule } from "../directed/PriorityRule.js";
 import { DirectedGroupAxis } from "../directed/group/DirectedGroupAxis.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
 import { BuddyPriorityRule } from "../rules/BuddyPriorityRule.js";
+import { ContainerCompletionPriorityRule } from "../rules/ContainerCompletionPriorityRule.js";
 import { ContainerPriorityRule } from "../rules/ContainerPriorityRule.js";
 import { DirectedNeighbourPriorityRule } from "../rules/DirectedNeighbourPriorityRule.js";
+import { OrderedContainerNeighbourPriorityRule } from "../rules/OrderedContainerNeighbourPriorityRule.js";
 import { AxisAlignedMergeGenerator } from "./AxisAlignedMergeGenerator.js";
 import { AxisNeighbourMergeGenerator } from "./AxisNeighbourMergeGenerator.js";
 import { AxisSingleMergeGenerator } from "./AxisSingleMergeGenerator.js";
+import { ContainerCompletionGenerator } from "./ContainerCompletionGenerator.js";
 import { ContainerDirectedMergeGenerator } from "./ContainerDirectedMergeGenerator.js";
 import { ContainerUndirectedAlignedMergeGenerator } from "./ContainerUndirectedAlignedMergeGenerator.js";
 import { ContainerUndirectedLinkedMergeGenerator } from "./ContainerUndirectedLinkedMergeGenerator.js";
@@ -211,6 +214,7 @@ export class GeneratorBasedGroupingStrategyImpl
     ms.generators.push(new ContainerUndirectedLinkedMergeGenerator(this, ms, this));
     ms.generators.push(new ContainerUndirectedAlignedMergeGenerator(this, ms, this));
     ms.generators.push(new ContainerDirectedMergeGenerator(this, ms, this));
+    ms.generators.push(new ContainerCompletionGenerator(this, ms, this));
     ms.generators.push(new ContainerUndirectedNeighbourMergeGenerator(this, ms, this));
 
     // perpendicular, directed, in & out of container merges
@@ -220,6 +224,8 @@ export class GeneratorBasedGroupingStrategyImpl
     // order is significant
 
     // axis merges first
+    ms.rules.push(new OrderedContainerNeighbourPriorityRule(true));
+    ms.rules.push(new ContainerCompletionPriorityRule(true));
     ms.rules.push(new DirectedNeighbourPriorityRule(true));
     ms.rules.push(new BuddyPriorityRule(true));
 
@@ -227,6 +233,8 @@ export class GeneratorBasedGroupingStrategyImpl
     ms.rules.push(new ContainerPriorityRule());
 
     // perpendicular merges
+    ms.rules.push(new OrderedContainerNeighbourPriorityRule(false));
+    ms.rules.push(new ContainerCompletionPriorityRule(false));
     ms.rules.push(new DirectedNeighbourPriorityRule(false));
     ms.rules.push(new BuddyPriorityRule(false));
   }

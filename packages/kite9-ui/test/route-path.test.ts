@@ -111,6 +111,32 @@ describe("route-path", () => {
     }
   });
 
+  it("resolveRouteToPoints: RIGHT hub leaves horizontally even if first vertex is only {yi}", () => {
+    const grid: GridSize = {
+      minCol: 40,
+      minRow: 40,
+      contentColSizes: [100, 40, 100],
+      contentRowSizes: [40, 40],
+      colSizes: [100, 40, 100],
+      rowSizes: [40, 40],
+    };
+    // Hub mid-right of a tall glyph (y=50); stale {yi:0} would slide along the
+    // edge — must skip it and leave on {xi:1} (stub / facing seam).
+    const start = { x: 90, y: 50 };
+    const end = { x: 150, y: 20 };
+    const pts = resolveRouteToPoints(
+      grid,
+      [{ yi: 0 }, { xi: 1 }, { yi: 0 }],
+      start,
+      end,
+      { startEdge: Direction.RIGHT, endEdge: Direction.LEFT },
+    );
+    expect(pts[0]).toEqual(start);
+    const second = pts[1]!;
+    expect(second.y).toBe(start.y);
+    expect(second.x).toBeGreaterThan(start.x);
+  });
+
   it("resolveRouteToPoints: UP hub is approached vertically (never along the top edge)", () => {
     const grid: GridSize = {
       minCol: 40,

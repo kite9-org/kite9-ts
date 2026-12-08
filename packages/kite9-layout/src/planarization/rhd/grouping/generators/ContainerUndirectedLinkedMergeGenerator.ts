@@ -26,7 +26,7 @@ export class ContainerUndirectedLinkedMergeGenerator extends AbstractMergeGenera
   }
 
   public override getMyBestPriority(): number {
-    return AbstractRuleBasedGroupingStrategy.CONTAINER_LINKED;
+    return AbstractRuleBasedGroupingStrategy.UNDIRECTED_SINGLE_NEIGHBOUR;
   }
 
   override getCode(): string {

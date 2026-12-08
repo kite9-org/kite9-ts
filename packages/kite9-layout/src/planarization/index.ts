@@ -50,8 +50,10 @@ export * from "./rhd/grouping/generators/PerpendicularDirectedMergeGenerator.js"
 export * from "./rhd/grouping/generators/merge/GeneratorMergeState.js";
 
 export * from "./rhd/grouping/rules/BuddyPriorityRule.js";
+export * from "./rhd/grouping/rules/ContainerCompletionPriorityRule.js";
 export * from "./rhd/grouping/rules/ContainerPriorityRule.js";
 export * from "./rhd/grouping/rules/DirectedNeighbourPriorityRule.js";
+export * from "./rhd/grouping/rules/OrderedContainerNeighbourPriorityRule.js";
 
 export * from "./rhd/layout/AbstractPlacementApproach.js";
 export * from "./rhd/layout/AbstractTopDownLayoutStrategy.js";

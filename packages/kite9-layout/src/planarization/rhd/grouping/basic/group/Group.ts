@@ -1,5 +1,4 @@
 import type { Deterministic, Direction, Layout, Rectangular } from "@kite9/model";
-import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { GroupAxis } from "../../../GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
@@ -7,13 +6,27 @@ import type { CompoundGroup } from "./CompoundGroup.js";
 import type { LeafGroup } from "./LeafGroup.js";
 
 /**
- * Attachment to a specific container. `direction` is the directed edge side
- * (port / `-dlN`), or `null` for an undirected hub / body still owned by that
- * container. Same-side compounds may keep a non-null direction.
+ * Role of a group on one incomplete container.
+ *
+ * - `Direction` (L/R/U/D) — facing a container side: ports / `-dlN` ends / same-side compounds.
+ * - `"body"` — ordered content inside the container (from `getLayout()` L/R/U/D chains).
+ * - `"mixed"` — compound joined differing roles on that container (side↔body↔null completion).
+ * - `null` — undirected ownership (hub / `-und` / bareleaf); no compass facing.
+ */
+export type ContainerOrientationDirection = Direction | "body" | "mixed" | null;
+
+/**
+ * Attachment to one incomplete container. One entry per container on a group.
  */
 export type ContainerOrientation = {
   readonly container: Rectangular;
-  readonly direction: Direction | null;
+  readonly direction: ContainerOrientationDirection;
+  /** Rank in the same-direction bucket (0-based), or null if unordered. */
+  readonly order: number | null;
+  /** Live groups with the same direction on this container. */
+  readonly total: number;
+  /** Leaf-groups aggregated in this group for this direction+container. */
+  readonly count: number;
 };
 
 /**
@@ -24,11 +37,10 @@ export interface Group extends Deterministic {
   readonly kind: "leaf" | "compound";
 
   /**
-   * Container attachment (always has `container`; `direction` may be null).
-   * Whole group `null` only when no single container remains after merge.
-   * See identifyGroupDirection matrix.
+   * Incomplete-container roles (empty = none left). See identifyGroupDirection hierarchy
+   * and {@link ./container-orientation.ts}.
    */
-  containerOrientation: ContainerOrientation | null;
+  containerOrientations: ContainerOrientation[];
 
   /**
    * Unique number for this group
@@ -86,8 +98,6 @@ export interface Group extends Deterministic {
    * Whether the group is ready to be merged
    */
   live: boolean;
-
-  readonly hints: Hints;
 
   /**
    * Used for link-counting.  We only count links to active groups

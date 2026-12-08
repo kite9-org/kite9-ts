@@ -22,6 +22,13 @@ export interface CompoundGroup extends Group {
   readonly internalLinkB: LinkDetail | null;
 
   /**
+   * Merge-option priority that created this compound (`null` when built without
+   * a merge option, e.g. final undirected collapse). Decade ladder (0/10/…/100)
+   * plus container ±0/1/2; 1000 = illegal last-resort.
+   */
+  readonly mergePriority: number | null;
+
+  /**
    * Sets layout, set-point, and {@link aligned} together.
    * `aligned` is true when layout was established in grouping (directed link
    * or container axis); those compounds can create layers.

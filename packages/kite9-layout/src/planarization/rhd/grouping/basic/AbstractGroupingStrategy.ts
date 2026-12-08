@@ -4,10 +4,16 @@ import { GroupPhase } from "../../GroupPhase.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { GroupingStrategy } from "../GroupingStrategy.js";
 import type { GroupResult } from "../GroupResult.js";
+import {
+  mergeOrientations,
+  orientationFor,
+  replaceOrientation,
+  withOrientation,
+} from "./group/container-orientation.js";
 import type { CompoundGroup } from "./group/CompoundGroup.js";
 import type { Group } from "./group/Group.js";
-import { leafContainer, type LeafGroup } from "./group/LeafGroup.js";
-import { GroupContainerState, type BasicMergeState } from "./merge/BasicMergeState.js";
+import type { LeafGroup } from "./group/LeafGroup.js";
+import type { BasicMergeState } from "./merge/BasicMergeState.js";
 import type { MergeOption } from "./merge/MergeOption.js";
 
 /**
@@ -61,25 +67,14 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
   }
 
   /**
-   * See if the merging of this group completes any containers, and change the container states
-   * accordingly.
+   * Merge orientation arrays onto the compound and register in csi.contents.
    */
   private updateContainers(group: CompoundGroup, ms: BasicMergeState): void {
-    const containersA = ms.getContainersFor(group.a)!;
-    const containersB = ms.getContainersFor(group.b)!;
-    const combined = new Set<Rectangular>(containersA.keys());
-    for (const k of containersB.keys()) combined.add(k);
-    for (const container of combined) {
-      const aContained = containersA.get(container);
-      const bContained = containersB.get(container);
-      const contained =
-        (aContained != null && aContained.hasContent()) ||
-        (bContained != null && bContained.hasContent());
-      const isComplete =
-        (aContained != null && aContained.isComplete) ||
-        (bContained != null && bContained.isComplete);
-      const out = GroupContainerState.get(contained, isComplete);
-      ms.addGroupContainerMapping(group, container, out);
+    group.containerOrientations = mergeOrientations(group.a, group.b, (c) =>
+      ms.isContainerIncomplete(c),
+    );
+    for (const o of group.containerOrientations) {
+      ms.addGroupToContainer(group, o.container, o);
     }
   }
 
@@ -116,14 +111,10 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
    * potentially, promote it's container.
    */
   protected checkGroupsContainersAreComplete(group: Group, ms: BasicMergeState): void {
-    const containerMap = ms.getContainersFor(group)!;
-    const containers2 = [...containerMap.keys()];
+    const containers2 = [...ms.containersFor(group)];
     for (const container of containers2) {
-      const state = containerMap.get(container);
-      if (state != null && !state.isComplete) {
-        if (this.isContainerComplete(container, ms)) {
-          this.completeContainer(ms, container);
-        }
+      if (this.isContainerComplete(container, ms)) {
+        this.completeContainer(ms, container);
       }
     }
   }
@@ -146,14 +137,12 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
   }
 
   protected completeContainer(ms: BasicMergeState, c: Rectangular): void {
-    // ok, no need to merge this one - it needs removing from the list
     this.log.send(this.log.go() ? null : `Completed container: ${c}`);
     const csiChild = ms.getStateFor(c)!;
     csiChild.done = true;
     ms.removeLiveContainer(c);
     const cc = c.getContainer();
     if (cc != null) {
-      // push groups from this container into parent
       const csiParent = ms.getStateFor(cc)!;
       csiParent.incompleteSubcontainers.delete(c);
       const toIterate = [...csiChild.contents];
@@ -188,17 +177,39 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
     g: Group,
   ): boolean {
     this.log.send("Moving group: " + g.groupOrdinal + " from " + c + " to " + cc);
-    ms.removeGroupContainerMapping(g, c);
-    ms.addGroupContainerMapping(g, cc, GroupContainerState.HAS_CONTENT);
+    const prior = orientationFor(g, c);
+    ms.removeGroupFromContainer(g, c);
+    const promoted = {
+      container: cc,
+      direction: prior?.direction ?? null,
+      order: prior?.order ?? null,
+      total: prior?.total ?? 1,
+      count: prior?.count ?? 1,
+    };
+    const existing = orientationFor(g, cc);
+    if (existing != null) {
+      replaceOrientation(
+        g,
+        withOrientation(existing, {
+          direction:
+            existing.direction === promoted.direction ? existing.direction : "mixed",
+          count: existing.count + promoted.count,
+          order: null,
+        }),
+      );
+      ms.addGroupToContainer(g, cc);
+    } else {
+      ms.addGroupToContainer(g, cc, promoted);
+    }
     return true;
   }
 
   protected abstract groupChangedContainer(ms: BasicMergeState, g: Group): void;
 
   protected initContained(ms: BasicMergeState, leaves: LeafGroup[], toAdd: LeafGroup): void {
-    // Leaf connected is always a GroupLinkNode (port / hub / -dl), never a
-    // rectangular body — map as NO_CONTENT.
-    ms.addGroupContainerMapping(toAdd, leafContainer(toAdd), GroupContainerState.NO_CONTENT);
+    for (const o of toAdd.containerOrientations) {
+      ms.addGroupToContainer(toAdd, o.container, o);
+    }
     leaves.push(toAdd);
   }
 
@@ -219,7 +230,6 @@ export abstract class AbstractGroupingStrategy extends GroupPhase implements Gro
     _alignedGroup: Group | null,
     _d: Direction | null,
   ): number {
-    // not a real merge
     return a === b ? AbstractGroupingStrategy.INVALID_MERGE : 0;
   }
 

@@ -1,9 +1,8 @@
 import { Direction } from "@kite9/model";
-import type { Rectangular } from "@kite9/model";
 import type { ContradictionHandler } from "../../../links/ContradictionHandler.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import type { Group } from "../../basic/group/Group.js";
-import { BasicMergeState, type GroupContainerState } from "../../basic/merge/BasicMergeState.js";
+import { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
 import { ContainerMergeType } from "../ContainerMergeType.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../group/DirectedLinkManager.js";
@@ -50,10 +49,8 @@ export class DirectedMergeState extends BasicMergeState {
   }
 
   private hasCommonLiveContainer(a: Group, b: Group): boolean {
-    const ac = this.getContainersFor(a)!.keys();
-    const bc = [...this.getContainersFor(b)!.keys()];
-    const bcSet = new Set(bc);
-    for (const container of ac) {
+    const bcSet = new Set(this.containersFor(b));
+    for (const container of this.containersFor(a)) {
       if (bcSet.has(container) && this.isContainerLive(container)) return true;
     }
     return false;
@@ -64,8 +61,8 @@ export class DirectedMergeState extends BasicMergeState {
    * return true.
    */
   increasesContainers(a: Group | null, b: Group | null): boolean {
-    const ac = this.getContainersFor(a);
-    const bc = this.getContainersFor(b);
+    const ac = this.containersFor(a);
+    const bc = this.containersFor(b);
     return hasDifferentContainers(ac, bc) && hasDifferentContainers(bc, ac);
   }
 
@@ -111,14 +108,14 @@ export class DirectedMergeState extends BasicMergeState {
   }
 }
 
-function hasDifferentContainers(
-  ac: ReadonlyMap<Rectangular, GroupContainerState | null> | null,
-  bc: ReadonlyMap<Rectangular, GroupContainerState | null> | null,
-): boolean {
-  for (const container of ac!.keys()) {
-    if (bc!.get(container) == null) {
+function hasDifferentContainers(ac: readonly RectangularLike[], bc: readonly RectangularLike[]): boolean {
+  const bcSet = new Set(bc);
+  for (const container of ac) {
+    if (!bcSet.has(container)) {
       return true;
     }
   }
   return false;
 }
+
+type RectangularLike = import("@kite9/model").Rectangular;

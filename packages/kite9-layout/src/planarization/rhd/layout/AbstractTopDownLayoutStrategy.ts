@@ -5,10 +5,6 @@ import {
   rotateLayoutClockwise,
   type PlacementLayerOption,
 } from "@kite9/model";
-import {
-  compareEitherXBounds,
-  compareEitherYBounds,
-} from "../../../common/hints/DistanceFunctions.js";
 import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
 import type { Logable } from "../../../logging/Logable.js";
 import { LogicException } from "../../../logging/LogicException.js";
@@ -229,6 +225,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       options,
       ...sideLabels,
       layoutSetPoint: gg.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
+      mergePriority: gg.mergePriority,
       networkSize: null,
       groupSize: gg.size,
       leafOverlap,
@@ -274,6 +271,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       ...sideLabels,
       layoutSetPoint:
         gg.getLayoutSetPoint() ?? LayoutSetPoint.PLACEMENT_APPROACH,
+      mergePriority: gg.mergePriority,
       networkSize: gg.linkManager.linkCount,
       groupSize: gg.size,
       leafOverlap,
@@ -335,8 +333,6 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     setVert: boolean,
     prescribed: Layout | null,
   ): Layout | null {
-    let bx: number | null = null;
-    let by: number | null = null;
     let out: Layout | null = null;
     const a = gg.a;
     const b = gg.b;
@@ -344,7 +340,6 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       if (prescribed === Layout.VERTICAL) {
         return this.getVerticalOrdinalLayout(a, b);
       } else if (prescribed == null) {
-        by = compareEitherYBounds(a.hints, b.hints);
         out = this.getVerticalOrdinalLayout(a, b);
       }
     }
@@ -352,22 +347,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       if (prescribed === Layout.HORIZONTAL) {
         return this.getHorizontalOrdinalLayout(a, b);
       } else if (prescribed == null) {
-        bx = compareEitherXBounds(a.hints, b.hints);
         out = this.getHorizontalOrdinalLayout(a, b);
-      }
-    }
-    if (bx != null) {
-      if (bx === 1) {
-        return Layout.LEFT;
-      } else if (bx === -1) {
-        return Layout.RIGHT;
-      }
-    }
-    if (by != null) {
-      if (by === 1) {
-        return Layout.UP;
-      } else if (by === -1) {
-        return Layout.DOWN;
       }
     }
     return out;

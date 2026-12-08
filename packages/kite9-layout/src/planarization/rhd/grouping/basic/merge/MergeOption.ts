@@ -1,8 +1,4 @@
 import type { Comparable, Direction } from "@kite9/model";
-import {
-  planarizationDistance,
-  positionDistance,
-} from "../../../../../common/hints/DistanceFunctions.js";
 import { GroupPhase } from "../../../GroupPhase.js";
 import type { Group } from "../group/Group.js";
 import type { BasicMergeState } from "./BasicMergeState.js";
@@ -28,8 +24,6 @@ export class MergeOption implements Comparable<MergeOption> {
   private linkRank = 0;
   private linksIncluded = 0;
   private linksAligned = 0;
-  private planarDistance: number | null = null;
-  private renderedDistance: number | null = null;
   /** size of the groups, in terms of contained items subsumed */
   private size: number;
 
@@ -151,22 +145,7 @@ export class MergeOption implements Comparable<MergeOption> {
         }
       }
     }
-    const dc = MergeOption.distanceCompare(this, other);
-    return dc !== 0 ? dc : cmp(this.number, other.number);
-  }
-
-  private static distanceCompare(a: MergeOption, b: MergeOption): number {
-    if (a.planarDistance != null && b.planarDistance != null && a.planarDistance !== b.planarDistance) {
-      return cmp(a.planarDistance, b.planarDistance);
-    } else if (
-      a.renderedDistance != null &&
-      b.renderedDistance != null &&
-      a.renderedDistance !== b.renderedDistance
-    ) {
-      return cmp(a.renderedDistance, b.renderedDistance);
-    } else {
-      return 0;
-    }
+    return cmp(this.number, other.number);
   }
 
   toString(): string {
@@ -217,8 +196,6 @@ export class MergeOption implements Comparable<MergeOption> {
     this.linkCount(b, a);
     this.size = a.size + b.size;
     this.ordinalDistance = Math.abs(a.groupOrdinal - b.groupOrdinal);
-    this.planarDistance = planarizationDistance(a.hints, b.hints);
-    this.renderedDistance = positionDistance(a.hints, b.hints);
   }
 
   private linkCount(group: Group, cand: Group): void {

@@ -263,6 +263,20 @@ export type ResolveRouteOpts = {
 };
 
 /**
+ * True when applying `v` from `from` moves along the hub stub (perpendicular
+ * to `edge`), not parallel to the glyph border.
+ */
+function movesAlongStub(
+  grid: GridSize,
+  v: GridVertex,
+  from: Point2D,
+  edge: Direction,
+): boolean {
+  const to = applyVertex(grid, v, from);
+  return isHorizontalDirection(edge) ? to.x !== from.x : to.y !== from.y;
+}
+
+/**
  * Resolve single-axis track targets to a pixel polyline.
  * Seed at `start`, move perpendicular onto each vertex, then finish at `end`
  * with an orthogonal elbow (never a diagonal stub). When hub edges are known,
@@ -279,16 +293,28 @@ export function resolveRouteToPoints(
   let cur = { ...start };
   let lastAxis: "x" | "y" | null = null;
 
+  let startAt = 0;
   if (opts?.startEdge && vertices.length > 0) {
-    const firstTarget = applyVertex(grid, vertices[0]!, cur);
-    for (const p of leaveAlongStub(cur, firstTarget, opts.startEdge)) {
-      pts.push(p);
-      cur = p;
-      lastAxis = isHorizontalDirection(opts.startEdge) ? "x" : "y";
+    // Skip leading vertices that only slide along the glyph edge (parallel to
+    // the side). The first paint segment must leave on the stub.
+    while (
+      startAt < vertices.length &&
+      !movesAlongStub(grid, vertices[startAt]!, cur, opts.startEdge)
+    ) {
+      startAt++;
+    }
+    if (startAt < vertices.length) {
+      const firstTarget = applyVertex(grid, vertices[startAt]!, cur);
+      for (const p of leaveAlongStub(cur, firstTarget, opts.startEdge)) {
+        pts.push(p);
+        cur = p;
+        lastAxis = isHorizontalDirection(opts.startEdge) ? "x" : "y";
+      }
     }
   }
 
-  for (const v of vertices) {
+  for (let i = startAt; i < vertices.length; i++) {
+    const v = vertices[i]!;
     const next = applyVertex(grid, v, cur);
     if (next.x !== cur.x || next.y !== cur.y) {
       lastAxis = hasXi(v) ? "x" : "y";

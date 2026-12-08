@@ -45,18 +45,8 @@ So a container is live only while children are done and its own contents are sti
 
 ## Compound layout
 
-When a compound is created, `identifyGroupDirection` sets layout at `FIXED_ON_CREATION` (directed / null) or `AXIS_FORCED` (same-side / buddy / container H|V) from **`a`/`b` `containerOrientation`** when either side has a directed edge role on a shared container. 
-## Key types (quick index)
+When a compound is created, `identifyGroupDirection` sets layout from the numbered hierarchy in [`basic/group/README.md`](basic/group/README.md) using **`containerOrientations[]`** (shared container / `total===count` / body vs side).
 
-| Type | Where | Notes |
-|------|-------|-------|
-| `Group` / `LeafGroup` / `CompoundGroup` | [`basic/group/`](basic/group/README.md) | Binary tree; each group has `containerOrientation`; compounds hold `a`, `b` |
-| `MergeOption` | `basic/merge/` | Candidate pair + priority + optional aligned hub/side |
-| `BasicMergeState` | `basic/merge/` | Live groups, option queue, container maps |
-| `DirectedMergeState` / `GeneratorMergeState` | `directed/merge/`, `generators/merge/` | Axis helpers; holds generator + rule lists |
-| `DirectedLinkManager` | `directed/group/` | Direction / nearest-neighbour / single-merge masks |
-| `ContainerMergeType` | `directed/` | Priority adjustment for in-container vs spanning merges |
-| `PriorityRule` | `directed/PriorityRule.ts` | Interface; implementations in `rules/` |
 
 ## Related
 

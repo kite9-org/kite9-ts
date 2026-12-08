@@ -68,7 +68,7 @@ export class ContainerUndirectedNeighbourMergeGenerator extends AbstractMergeGen
   }
 
   generate(poll: Group): void {
-    for (const c of [...this.ms.getContainersFor(poll)!.keys()]) {
+    for (const c of this.ms.containersFor(poll)) {
       if (this.ms.isContainerLive(c)) {
         if (this.dontDo.get(c)!.has(poll)) {
           return;

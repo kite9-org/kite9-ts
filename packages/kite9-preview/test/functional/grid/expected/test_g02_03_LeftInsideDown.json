@@ -84,31 +84,101 @@
       "type": "percentage"
     },
     {
-      "id": "row__hub__left",
+      "id": "row__hub__left__0",
+      "onId": "row",
+      "edge": "left",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__left__1",
       "onId": "row",
       "edge": "left",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "row__hub__right",
+      "id": "row__hub__left__2",
+      "onId": "row",
+      "edge": "left",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__right__0",
+      "onId": "row",
+      "edge": "right",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__right__1",
       "onId": "row",
       "edge": "right",
       "along": 50,
       "type": "percentage"
     },
     {
-      "id": "row__hub__up",
+      "id": "row__hub__right__2",
       "onId": "row",
-      "edge": "up",
-      "along": 50,
+      "edge": "right",
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
-      "id": "row__hub__down",
+      "id": "row__hub__up__0",
+      "onId": "row",
+      "edge": "up",
+      "along": 12.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__up__1",
+      "onId": "row",
+      "edge": "up",
+      "along": 37.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__up__2",
+      "onId": "row",
+      "edge": "up",
+      "along": 62.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__up__3",
+      "onId": "row",
+      "edge": "up",
+      "along": 87.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__down__0",
       "onId": "row",
       "edge": "down",
-      "along": 50,
+      "along": 12.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__down__1",
+      "onId": "row",
+      "edge": "down",
+      "along": 37.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__down__2",
+      "onId": "row",
+      "edge": "down",
+      "along": 62.5,
+      "type": "percentage"
+    },
+    {
+      "id": "row__hub__down__3",
+      "onId": "row",
+      "edge": "down",
+      "along": 87.5,
       "type": "percentage"
     },
     {
@@ -126,17 +196,87 @@
       "type": "percentage"
     },
     {
-      "id": "c__hub__up",
+      "id": "c__hub__up__0",
       "onId": "c",
       "edge": "up",
-      "along": 50,
+      "along": 8.333333333333332,
       "type": "percentage"
     },
     {
-      "id": "c__hub__down",
+      "id": "c__hub__up__1",
+      "onId": "c",
+      "edge": "up",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__up__2",
+      "onId": "c",
+      "edge": "up",
+      "along": 41.66666666666667,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__up__3",
+      "onId": "c",
+      "edge": "up",
+      "along": 58.333333333333336,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__up__4",
+      "onId": "c",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__up__5",
+      "onId": "c",
+      "edge": "up",
+      "along": 91.66666666666666,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__0",
       "onId": "c",
       "edge": "down",
-      "along": 50,
+      "along": 8.333333333333332,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__1",
+      "onId": "c",
+      "edge": "down",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__2",
+      "onId": "c",
+      "edge": "down",
+      "along": 41.66666666666667,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__3",
+      "onId": "c",
+      "edge": "down",
+      "along": 58.333333333333336,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__4",
+      "onId": "c",
+      "edge": "down",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__down__5",
+      "onId": "c",
+      "edge": "down",
+      "along": 91.66666666666666,
       "type": "percentage"
     }
   ],

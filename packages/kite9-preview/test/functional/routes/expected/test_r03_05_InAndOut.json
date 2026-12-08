@@ -63,17 +63,31 @@
       "type": "percentage"
     },
     {
-      "id": "g__hub__up",
+      "id": "g__hub__up__0",
       "onId": "g",
       "edge": "up",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "g__hub__down",
+      "id": "g__hub__up__1",
+      "onId": "g",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "g__hub__down__0",
       "onId": "g",
       "edge": "down",
-      "along": 50,
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "g__hub__down__1",
+      "onId": "g",
+      "edge": "down",
+      "along": 75,
       "type": "percentage"
     },
     {
@@ -195,12 +209,12 @@
       "endId": "in",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:left.r"
-        },
-        {
           "xi": 1,
           "track": "v1"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:left.r"
         }
       ]
     },
@@ -209,12 +223,12 @@
       "endId": "right__hub__left",
       "route": [
         {
-          "yi": 0,
-          "track": "h0s:g.r"
-        },
-        {
           "xi": 4,
           "track": "v3"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:g.r"
         }
       ]
     }

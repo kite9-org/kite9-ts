@@ -447,9 +447,26 @@ export function wireIntersectionNeighbours(
   }
 }
 
-/** Hub id for a mid-edge terminal on a rectangular. */
-export function hubId(onId: string, edge: Direction): string {
-  return `${onId}__hub__${edge}`;
+/** Hub id for a mid-edge terminal on a rectangular (optional per-cell index). */
+export function hubId(onId: string, edge: Direction, cellIndex?: number): string {
+  return cellIndex === undefined
+    ? `${onId}__hub__${edge}`
+    : `${onId}__hub__${edge}__${cellIndex}`;
+}
+
+/** Mid-of-each-content-cell along% values for hubs on `edge` (single cell → `[50]`). */
+export function alongPercentsForEdge(
+  rect: RectangularConnectedLayoutPlacement,
+  edge: Direction,
+): number[] {
+  const c0 = rect.col;
+  const c1 = rect.colEnd ?? rect.col;
+  const r0 = rect.row;
+  const r1 = rect.rowEnd ?? rect.row;
+  const span =
+    edge === Direction.UP || edge === Direction.DOWN ? c1 - c0 + 1 : r1 - r0 + 1;
+  if (span <= 1) return [50];
+  return Array.from({ length: span }, (_, i) => ((i + 0.5) / span) * 100);
 }
 
 /** Content box (cell inset by margin) in pre-inflate pixels. */
@@ -673,7 +690,8 @@ export function hubsOnRectangular(
 
 /**
  * Create left/right/up/down hubs for every rectangular, with stub spurs to the
- * facing main seams. Propagate stubs through traversable cells, then rewire.
+ * facing main seams. Multi-cell edges get one mid-cell hub per content cell.
+ * Propagate stubs through traversable cells, then rewire.
  */
 function attachAllHubs(graph: TrackGraph, diagram: Diagram): void {
   const hubs: HubTerminal[] = [];
@@ -684,8 +702,13 @@ function attachAllHubs(graph: TrackGraph, diagram: Diagram): void {
       Direction.UP,
       Direction.DOWN,
     ] as const) {
-      const hub = createHub(graph, rect, edge, 50);
-      if (hub) hubs.push(hub);
+      const alongs = alongPercentsForEdge(rect, edge);
+      alongs.forEach((along, i) => {
+        const id =
+          alongs.length === 1 ? hubId(rect.id, edge) : hubId(rect.id, edge, i);
+        const hub = createHub(graph, rect, edge, along, id);
+        if (hub) hubs.push(hub);
+      });
     }
   }
   graph.hubs = hubs;

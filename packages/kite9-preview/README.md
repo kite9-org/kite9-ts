@@ -39,7 +39,7 @@ and the `@kite9/layout` + `@kite9/routes` paint pipeline:
 pnpm --filter @kite9/preview test:functional      # CI test selection
 pnpm --filter @kite9/preview test:functional:all  # every project
 pnpm --filter @kite9/preview test:contradictions
-pnpm --filter @kite9/preview test:priorisation
+pnpm --filter @kite9/preview test:prioritisation
 pnpm --filter @kite9/preview test:grid         # former @kite9/grid suite
 pnpm --filter @kite9/preview test:routes       # former @kite9/routes suite
 pnpm --filter @kite9/preview test:thorough     # local

@@ -34,7 +34,7 @@
     "test:layout": "playwright test --project=layout",
     "test:contradictions": "playwright test --project=contradictions",
     "test:directed": "playwright test --project=directed",
-    "test:priorisation": "playwright test --project=priorisation",
+    "test:prioritisation": "playwright test --project=prioritisation",
     "test:grid": "playwright test --project=grid",
     "test:routes": "playwright test --project=routes",
     "test:thorough": "playwright test --project=thorough",

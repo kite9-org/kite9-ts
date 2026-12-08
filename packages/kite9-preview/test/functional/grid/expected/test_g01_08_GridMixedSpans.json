@@ -42,31 +42,59 @@
       "type": "percentage"
     },
     {
-      "id": "a__hub__up",
+      "id": "a__hub__up__0",
       "onId": "a",
       "edge": "up",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "a__hub__down",
+      "id": "a__hub__up__1",
+      "onId": "a",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "a__hub__down__0",
       "onId": "a",
       "edge": "down",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "b__hub__left",
+      "id": "a__hub__down__1",
+      "onId": "a",
+      "edge": "down",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__left__0",
       "onId": "b",
       "edge": "left",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "b__hub__right",
+      "id": "b__hub__left__1",
+      "onId": "b",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__right__0",
       "onId": "b",
       "edge": "right",
-      "along": 50,
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "b__hub__right__1",
+      "onId": "b",
+      "edge": "right",
+      "along": 75,
       "type": "percentage"
     },
     {
@@ -84,17 +112,31 @@
       "type": "percentage"
     },
     {
-      "id": "c__hub__left",
+      "id": "c__hub__left__0",
       "onId": "c",
       "edge": "left",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "c__hub__right",
+      "id": "c__hub__left__1",
+      "onId": "c",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__right__0",
       "onId": "c",
       "edge": "right",
-      "along": 50,
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "c__hub__right__1",
+      "onId": "c",
+      "edge": "right",
+      "along": 75,
       "type": "percentage"
     },
     {

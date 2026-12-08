@@ -297,6 +297,7 @@ function applyPrescribedDirected(
     bHLabel,
     bVLabel,
     layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
+    mergePriority: g.mergePriority,
     networkSize: null,
     groupSize: g.size,
     leafOverlap,

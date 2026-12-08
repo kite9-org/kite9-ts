@@ -33,8 +33,15 @@ import { gridContentsFromPositions } from "./grid-contents.js";
 import { ConnectedGroupLinkNode } from "./grouping/ConnectedGroupLinkNode.js";
 import type { GroupLinkNode } from "./grouping/GroupLinkNode.js";
 import type { CompoundGroup } from "./grouping/basic/group/CompoundGroup.js";
-import type { Group } from "./grouping/basic/group/Group.js";
+import type {
+  ContainerOrientation,
+  Group,
+} from "./grouping/basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "./grouping/basic/group/LeafGroup.js";
+import {
+  replaceOrientation,
+  undirectedOrientation,
+} from "./grouping/basic/group/container-orientation.js";
 import type { MergeOption } from "./grouping/basic/merge/MergeOption.js";
 import type { ContradictionHandler } from "./links/ContradictionHandler.js";
 import { OrderingTemporaryBiDirectional } from "./links/OrderingTemporaryBiDirectional.js";
@@ -150,7 +157,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
 
   abstract createLeafGroup(
     gln: GroupLinkNode,
-    side?: Direction | null,
+    orientation: ContainerOrientation,
   ): LeafGroup;
 
   abstract createCompoundGroup(
@@ -209,8 +216,18 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
             break;
         }
         let prevLg: LeafGroup | null = null;
+        let portOrder = 0;
         for (const next of sortedPorts) {
-          const lg = this.createLeafGroup(next, next.getPortDirection());
+          const pos = next.getContainerPosition(getDimensionForDirection(d));
+          const hasPlacement =
+            pos.type === Measurement.PIXELS || pos.type === Measurement.PERCENTAGE;
+          const lg = this.createLeafGroup(next, {
+            container: ord,
+            direction: next.getPortDirection(),
+            order: hasPlacement ? portOrder++ : null,
+            total: sortedPorts.length,
+            count: 1,
+          });
           created++;
           // Port leaf groups must own their connection ends (glyph ends are
           // registered in populateConnectedElementLeafGroups). Without this,
@@ -275,6 +292,8 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     const contents = ord.getContents().filter(isConnectedRectangular);
 
     let prevLg: LeafGroup | null = null;
+    let bodyOrder = 0;
+    const bodyLeaves: LeafGroup[] = [];
 
     for (const nextE of contents) {
       const before = new Set(this.allGroups);
@@ -283,14 +302,40 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       if (nextLg == null && needsOrder) {
         const gln = new ConnectedGroupLinkNode(nextE, "-hub");
         nextE.addTemporaryContent(gln);
-        nextLg = this.createLeafGroup(gln, null);
+        nextLg = this.createLeafGroup(gln, {
+          container: ord,
+          direction: "body",
+          order: bodyOrder,
+          total: contents.length,
+          count: 1,
+        });
         created++;
+      } else if (nextLg != null && needsOrder) {
+        replaceOrientation(nextLg, {
+          container: ord,
+          direction: "body",
+          order: bodyOrder,
+          total: contents.length,
+          count: 1,
+        });
+      }
+      if (needsOrder && nextLg != null) {
+        bodyLeaves.push(nextLg);
+        bodyOrder++;
       }
       if (prevLg != null && nextLg != null && needsOrder) {
         addContainerOrderingInfo(nextLg, prevLg);
       }
       if (nextLg != null) {
         prevLg = nextLg;
+      }
+    }
+
+    if (needsOrder) {
+      const total = bodyLeaves.length;
+      for (const g of bodyLeaves) {
+        const o = g.containerOrientations.find((x) => x.container === ord);
+        if (o != null) replaceOrientation(g, { ...o, total });
       }
     }
 
@@ -345,7 +390,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
           de == null,
         );
         parent.addTemporaryContent(gln);
-        const ggGrid = this.createLeafGroup(gln, null);
+        const ggGrid = this.createLeafGroup(gln, undirectedOrientation(parent));
         created++;
         gridGroups.set(key(x, y), ggGrid);
       }
@@ -386,7 +431,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     // leaf group for it of some sort.
     const gln = new ConnectedGroupLinkNode(ord, "-bareleaf");
     ord.addTemporaryContent(gln);
-    this.createLeafGroup(gln, null);
+    this.createLeafGroup(gln, undirectedOrientation(ord));
     return 1;
   }
 
@@ -400,16 +445,30 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       : new Map();
 
     // One `-dlN` per directed connection (one link, one side — no H/V corners).
+    // `total` is peers on the same side bucket (not all directed ends on the glyph).
     const directed = [
       ...(connectionsByDimension.get(Dimension.H) ?? []),
       ...(connectionsByDimension.get(Dimension.V) ?? []),
     ];
+    const directedWithSide = directed.map((link) => ({
+      link,
+      side: outwardDirectedSide(ord, link),
+    }));
+    const sideTotals = new Map<Direction | null, number>();
+    for (const { side } of directedWithSide) {
+      sideTotals.set(side, (sideTotals.get(side) ?? 0) + 1);
+    }
     let i = 1;
-    for (const link of directed) {
+    for (const { link, side } of directedWithSide) {
       const gln = new ConnectedGroupLinkNode(ord, `-dl${i++}`);
       ord.addTemporaryContent(gln);
-      const side = outwardDirectedSide(ord, link);
-      const lg = this.createLeafGroup(gln, side);
+      const lg = this.createLeafGroup(gln, {
+        container: gln.getContainer() ?? ord,
+        direction: side,
+        order: null,
+        total: sideTotals.get(side) ?? 1,
+        count: 1,
+      });
       created++;
       const from = link.getFrom() === (ord as unknown);
       this.setLinkEnd(link, from, lg);
@@ -420,7 +479,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (undirectedConnections != null && undirectedConnections.length > 0) {
       const gln = new ConnectedGroupLinkNode(ord, "-und");
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, null);
+      const lg = this.createLeafGroup(gln, undirectedOrientation(ord));
       created++;
       for (const it of undirectedConnections) {
         const from = it.getFrom() === (ord as unknown);

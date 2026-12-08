@@ -24,8 +24,9 @@ export class DirectedCompoundGroup extends AbstractCompoundGroup {
     bs: DirectedMergeState,
     log: Kite9Log,
     alignedDirection: Direction | null,
+    mergePriority: number | null = null,
   ) {
-    super(a, b, treatAsLeaf, groupNumber, size, hc);
+    super(a, b, treatAsLeaf, groupNumber, size, hc, mergePriority);
     this.axis = this.buildCompoundAxis(a, b, alignedDirection, log);
     this.linkManager = new DirectedLinkManager(bs, this);
     this.internalLinkA = this.fileLinks(a, b);

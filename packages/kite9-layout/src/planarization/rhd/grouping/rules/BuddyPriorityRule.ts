@@ -42,10 +42,15 @@ export class BuddyPriorityRule implements PriorityRule {
         case BuddyType.NO:
           return PriorityRule.UNDECIDED;
       }
-    } else if (bt === BuddyType.PERFECT_BUDDY) {
-      return AbstractRuleBasedGroupingStrategy.PERP_ALIGNED + mt.priorityAdjustment;
     } else {
-      return PriorityRule.UNDECIDED;
+      switch (bt) {
+        case BuddyType.HALF_BUDDY:
+          return AbstractRuleBasedGroupingStrategy.PERP_ALIGNED_UNSURE + mt.priorityAdjustment;
+        case BuddyType.PERFECT_BUDDY:
+          return AbstractRuleBasedGroupingStrategy.PERP_ALIGNED + mt.priorityAdjustment;
+        case BuddyType.NO:
+          return PriorityRule.UNDECIDED;
+      }
     }
   }
 
@@ -103,17 +108,14 @@ export class BuddyPriorityRule implements PriorityRule {
     ms: BasicMergeState,
     alignedSide: Direction | null,
   ): boolean {
-    const ac = ms.getContainersFor(a)!;
-    const bc = ms.getContainersFor(b)!;
-    const alignedc = ms.getContainersFor(aligned)!;
-    for (const con of alignedc.keys()) {
+    const ac = new Set(ms.containersFor(a));
+    const bc = new Set(ms.containersFor(b));
+    const alignedc = ms.containersFor(aligned);
+    for (const con of alignedc) {
       if (ms.isContainerLive(con)) {
-        // a and b sharing a container with alignedGroup will fail if con has a layout
-        // REMOVE THIS?
         const conInB = bc.has(con);
         const conInA = ac.has(con);
         if ((conInA || conInB) && this.axis) {
-          // container must allow alignedSide to occur
           const l = con.getLayout();
           if (!this.allowsMergeDirection(l, alignedSide)) {
             return false;
@@ -122,8 +124,7 @@ export class BuddyPriorityRule implements PriorityRule {
       }
     }
 
-    // a and b must share a common live container, otherwise we are stretching containers
-    for (const c1 of ac.keys()) {
+    for (const c1 of ac) {
       if (ms.isContainerLive(c1) && bc.has(c1)) {
         return true;
       }

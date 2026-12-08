@@ -234,8 +234,8 @@ function masked(mask: number, m: number): boolean {
 }
 
 function containersFor(a: Group | null, ms: BasicMergeState): Set<Rectangular> | null {
-  const cf = ms.getContainersFor(a);
-  return cf != null ? new Set(cf.keys()) : null;
+  if (a == null) return null;
+  return new Set(ms.containersFor(a));
 }
 
 export class DirectedLinkManager implements LinkManager {

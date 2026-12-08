@@ -9,9 +9,14 @@ import type {
   PlacementLayerDecision,
   PlacementLeaf,
 } from "@kite9/model";
+import { mergePriorityLabel } from "./merge-priority-names.js";
 import { prettyDiagramHtml } from "./pretty-html.js";
 
 export { prettyDiagramHtml } from "./pretty-html.js";
+export {
+  MERGE_PRIORITY_BASE_NAMES,
+  mergePriorityLabel,
+} from "./merge-priority-names.js";
 
 /** Positions JSON may predate some fields — treat as partial {@link PlacementDebug}. */
 type PositionsData = Partial<PlacementDebug>;
@@ -257,6 +262,7 @@ function renderLayerDecisionsTable(
           <td class="id${r.leafOverlap === 0 || skipped ? " noop" : ""}">${escapeHtml(r.chosen)}</td>
           <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
           <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
+          <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
           <td class="labels${labelHasMultipleLayers(r.aHLabel) ? " multi-layer" : ""}">${escapeHtml(r.aHLabel ?? "")}</td>
           <td class="labels${labelHasMultipleLayers(r.bHLabel) ? " multi-layer" : ""}">${escapeHtml(r.bHLabel ?? "")}</td>
           <td class="labels${labelHasMultipleLayers(r.aVLabel) ? " multi-layer" : ""}">${escapeHtml(r.aVLabel ?? "")}</td>
@@ -274,6 +280,7 @@ function renderLayerDecisionsTable(
           <th>Chosen</th>
           <th>Evaluation</th>
           <th>Set point</th>
+          <th>Merge priority</th>
           <th>A(h)</th>
           <th>B(h)</th>
           <th>A(v)</th>
@@ -281,7 +288,7 @@ function renderLayerDecisionsTable(
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="11" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {

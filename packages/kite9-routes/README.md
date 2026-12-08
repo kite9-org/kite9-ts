@@ -14,7 +14,7 @@ Route connections over a placed grid (`layout` → track graph → SSP) and retu
 | **Traversal tables** | Per content cell, whether a stub may travel H or V — from placement span + `getTraversalRule` (`PREVENT` clears the whole span, solid multi-cell body). Seams between a multi-cell PREVENT’s cells are punched so routes meet the perimeter. |
 | **Segment** | A continuous usable run along a track (`from`…`to` on the perpendicular content index). Breaks split a track into segments. |
 | **Intersection** | Crossing of one H track and one V track (graph node for SSP). |
-| **Hub** | Mid-edge (or port) terminal: glyph-side `terminalIntersection` (SSP start/end), stub spur, and facing T-junction. |
+| **Hub** | Edge (or port) terminal: glyph-side `terminalIntersection` (SSP start/end), stub spur, and facing T-junction. Single-cell edges get one mid-edge hub (`along=50`); multi-cell edges get **one mid-cell hub per content cell** along that edge so neighbours in each column/row can connect directly. |
 
 A seam is a *kind of* track, not a section of one. Segments are the sections. Glyphs and containers live **inside** cells; they do not occupy seams.
 
@@ -22,7 +22,7 @@ A seam is a *kind of* track, not a section of one. Segments are the sections. Gl
 
 `routeConnections` / `routeConnectionsWithGraph`:
 
-1. **Build track graph** — seams + container inners + H×V intersections; attach mid-edge hubs (glyph-side **terminal** intersection + stub + facing junction); build H/V **traversal tables**; **propagate stubs** through traversable cells; add **stub×stub** intersections; link colocated stub junctions.
+1. **Build track graph** — seams + container inners + H×V intersections; attach edge hubs (one mid-cell hub per content cell on multi-cell edges; glyph-side **terminal** intersection + stub + facing junction); build H/V **traversal tables**; **propagate stubs** through traversable cells; add **stub×stub** intersections; link colocated stub junctions.
 2. **Route each connection** — terminals (hubs / ports) → shortest path on the intersection graph (SSP) → mark travelled tracks + facing stubs used.
 3. **Inflate** — insert a routing-lane column/row for each used seam; remap placements and emit `GridVertex` routes (stub axes → owner edge cells; optional `track` debug label matches compaction PNG ids); keep all hubs for paint/compaction.
 

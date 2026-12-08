@@ -28,7 +28,7 @@ export default defineConfig({
     { name: "layout", testMatch: "layout/**/*.spec.tsx" },
     { name: "contradictions", testMatch: "contradictions/**/*.spec.tsx" },
     { name: "directed", testMatch: "directed/**/*.spec.tsx" },
-    { name: "priorisation", testMatch: "priorisation/**/*.spec.tsx" },
+    { name: "prioritisation", testMatch: "prioritisation/**/*.spec.tsx" },
     { name: "grid", testMatch: "grid/**/*.spec.tsx" },
     { name: "routes", testMatch: "routes/**/*.spec.tsx" },
     { name: "thorough", testMatch: "thorough/**/*.spec.tsx" },

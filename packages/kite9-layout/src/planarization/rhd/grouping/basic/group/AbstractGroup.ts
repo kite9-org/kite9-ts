@@ -1,5 +1,4 @@
 import type { Layout } from "@kite9/model";
-import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { GroupAxis } from "../../../GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
@@ -13,14 +12,13 @@ export abstract class AbstractGroup implements Group {
   abstract readonly linkManager: LinkManager;
   abstract readonly height: number;
   abstract layout: Layout | null;
-  abstract readonly hints: Hints;
 
   abstract processLowestLevelLinks(lp: LinkProcessor): void;
   abstract addLeafGroupOrdinalsToSet(s: Set<number>): void;
   abstract contains(lg: Group): boolean;
 
-  /** Container attachment (direction may be null) — see {@link Group.containerOrientation}. */
-  containerOrientation: ContainerOrientation | null = null;
+  /** Incomplete-container roles — see {@link Group.containerOrientations}. */
+  containerOrientations: ContainerOrientation[] = [];
 
   live = false;
 

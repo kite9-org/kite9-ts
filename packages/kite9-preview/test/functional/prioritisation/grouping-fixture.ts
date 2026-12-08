@@ -2,7 +2,7 @@ import { Direction, reverseDirection, type Layout, type Rectangular } from "@kit
 import { Kite9LogFactory } from "../../../../kite9-layout/src/logging/Kite9Log.js";
 import { NullKite9Log } from "../../../../kite9-layout/src/logging/NullKite9Log.js";
 import type { Group } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/group/Group.js";
-import { GroupContainerState, type BasicMergeState } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/merge/BasicMergeState.js";
+import type { BasicMergeState } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/merge/BasicMergeState.js";
 import { MergeOption } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/merge/MergeOption.js";
 import { MergePlane } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/MergePlane.js";
 import { DirectedGroupAxis } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/group/DirectedGroupAxis.js";
@@ -45,15 +45,29 @@ export class GroupingFixture extends GeneratorBasedGroupingStrategyImpl {
   leaf(id: string, plane: MergePlane, container = this.root, side: Direction | null = null) {
     const node = stubConnected(id);
     node._container = container;
-    const group = this.createLeafGroup(node, side);
+    const group = this.createLeafGroup(node, {
+      container,
+      direction: side,
+      order: null,
+      total: 1,
+      count: 1,
+    });
     DirectedGroupAxis.getType(group).state = plane;
-    this.ms.addGroupContainerMapping(group, container, GroupContainerState.HAS_CONTENT);
+    for (const o of group.containerOrientations) {
+      this.ms.addGroupToContainer(group, o.container, o);
+    }
     return group;
   }
 
   compound(a: Group, b: Group) {
     const compound = this.createCompoundGroup(a, b, false, null);
-    this.ms.addGroupContainerMapping(compound, this.root, GroupContainerState.HAS_CONTENT);
+    this.identifyGroupDirection(compound, this.ms);
+    for (const o of compound.containerOrientations) {
+      this.ms.addGroupToContainer(compound, o.container, o);
+    }
+    if (compound.containerOrientations.length === 0) {
+      this.ms.addGroupToContainer(compound, this.root);
+    }
     return compound;
   }
 
