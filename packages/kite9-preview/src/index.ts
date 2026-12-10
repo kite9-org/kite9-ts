@@ -1,5 +1,3 @@
-export { applyLayout, type LayoutSource } from "./apply-layout.js";
-export type { AdjustableLayout, LayoutData, LayoutPlacement, Size } from "./apply-layout.js";
 export { bootScene } from "./boot-scene.js";
 export {
   bootCardEditScene,

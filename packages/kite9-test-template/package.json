@@ -1,7 +1,7 @@
 {
   "name": "@kite9/test-template",
   "version": "0.1.0",
-  "description": "Test templates, chrome, grid layout, and fixture data for Kite9 scenes",
+  "description": "Test template pack and per-tag chrome for Kite9 diagrams",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,20 +9,11 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./fixtures/grid/card.json": "./fixtures/grid/card.json",
-    "./fixtures/grid/empty.json": "./fixtures/grid/empty.json",
-    "./e2e": "./fixtures/e2e/open-card-edit.ts",
-    "./e2e/vite": "./fixtures/e2e/create-e2e-vite-config.ts",
-    "./functional": "./functional/index.ts",
-    "./functional/create-functional-vite-config.ts": "./functional/create-functional-vite-config.ts",
-    "./functional/*": "./functional/*"
+    }
   },
   "files": [
     "dist",
     "src",
-    "fixtures",
-    "functional",
     "README.md"
   ],
   "scripts": {
@@ -37,24 +28,14 @@
     "@kite9/model": "workspace:*",
     "@kite9/templating": "workspace:*",
     "@kite9/ui": "workspace:*",
-    "preact": "^10.25.4",
-    "preact-render-to-string": "^6.8.3"
+    "preact": "^10.25.4"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:",
     "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^3.0.5",
     "happy-dom": "^17.1.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^3.0.5"
-  },
-  "peerDependencies": {
-    "@playwright/test": "catalog:"
-  },
-  "peerDependenciesMeta": {
-    "@playwright/test": {
-      "optional": true
-    }
   }
 }

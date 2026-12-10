@@ -1,7 +1,9 @@
 /** Insert used routing lanes into the grid and remap placements / routes. */
 
 import {
-  type GridLayout,
+  Direction,
+  type BoxInsets,
+  type GridSize,
   type GridVertex,
   type LayoutData,
   type LayoutPlacement,
@@ -86,8 +88,10 @@ function edgeCoords(sizes: readonly number[]): number[] {
 }
 
 /**
- * Inflated content-track index for a stub corridor (column/row **centre**).
- * Stubs do not insert lanes; paint uses the owner placement’s mid cell.
+ * Inflated content-track index for a stub corridor.
+ * Stubs do not insert lanes; paint uses the owner placement’s **edge cell** on
+ * {@link HubTerminal.edge} for the perimeter sides, and the hub’s along% cell
+ * for the spanning edge — so multi-cell bodies get one mid-cell corridor per hub.
  */
 export function stubContentTrackIndex(
   stub: Track,
@@ -98,14 +102,35 @@ export function stubContentTrackIndex(
   if (!hub) return undefined;
   const p = inflatedLayout.placements.find((pl) => pl.id === hub.onId);
   if (!p || !isRect(p)) return undefined;
-  if (stub.axis === "v") {
-    const c0 = p.col - 1;
-    const c1 = (p.colEnd ?? p.col) - 1;
-    return Math.floor((c0 + c1) / 2);
-  }
+  const c0 = p.col - 1;
+  const c1 = (p.colEnd ?? p.col) - 1;
   const r0 = p.row - 1;
   const r1 = (p.rowEnd ?? p.row) - 1;
-  return Math.floor((r0 + r1) / 2);
+  if (stub.axis === "v") {
+    // UP/DOWN hubs: column under this hub's along% (one mid-cell hub per col).
+    // LEFT/RIGHT would emit column at that side if ever paired with a V stub.
+    switch (hub.edge) {
+      case Direction.LEFT:
+        return c0;
+      case Direction.RIGHT:
+        return c1;
+      default: {
+        const frac = c0 + (hub.along / 100) * (c1 - c0 + 1);
+        return Math.min(c1, Math.max(c0, Math.floor(frac)));
+      }
+    }
+  }
+  switch (hub.edge) {
+    case Direction.UP:
+      return r0;
+    case Direction.DOWN:
+      return r1;
+    default: {
+      // LEFT/RIGHT hubs: row under this hub's along%.
+      const frac = r0 + (hub.along / 100) * (r1 - r0 + 1);
+      return Math.min(r1, Math.max(r0, Math.floor(frac)));
+    }
+  }
 }
 
 /** Compaction-PNG style id for a track (`v3`, `h2s:one.u`, `v1i`). */
@@ -125,15 +150,34 @@ export function trackDebugLabel(t: Track, graph: TrackGraph): string {
   return `${t.axis}${t.after}`;
 }
 
-/** Emit index for one axis of an intersection (undefined for terminal partner). */
+/** Stub track id is `${onId}__hub__${edge}__stub`. */
+function stubOwnerId(stub: Track): string | undefined {
+  const m = /^(.+)__hub__(?:left|right|up|down)__stub$/.exec(stub.id);
+  return m?.[1];
+}
+
+/**
+ * Emit index for one axis of an intersection (undefined for terminal partner).
+ * Foreign stubs (owner ∉ connection ends) are omitted so colocated hops onto
+ * another element’s stub cannot paint through that body.
+ */
 function axisEmitIndex(
   track: Track,
   graph: TrackGraph,
   layout: LayoutData,
   remapEdge: Map<number, number>,
+  allowedStubOwners?: Set<string>,
 ): number | undefined {
   if (track.kind === "terminal") return undefined;
   if (track.kind === "stub") {
+    const owner = stubOwnerId(track);
+    if (
+      allowedStubOwners != null &&
+      owner != null &&
+      !allowedStubOwners.has(owner)
+    ) {
+      return undefined;
+    }
     return stubContentTrackIndex(track, graph, layout);
   }
   return remapEdge.get(track.after) ?? track.after;
@@ -154,7 +198,8 @@ export function inflateLayout(
   const layout: LayoutData = JSON.parse(
     JSON.stringify(graph.layout),
   ) as LayoutData;
-  const grid = layout.grid;
+  const grid = layout.sizing?.grid;
+  if (!grid) throw new Error("inflateLayout requires LayoutData.sizing");
 
   const usedV = new Map<number, number>(); // after → lane px
   const usedH = new Map<number, number>();
@@ -183,7 +228,7 @@ export function inflateLayout(
   for (const [after, px] of vInserts) {
     grid.colSizes.splice(after, 0, px);
     grid.contentColSizes.splice(after, 0, px);
-    grid.contentCols += 1;
+    layout.grid.contentCols += 1;
     bumpPlacementsAfterInsert(layout.placements, "col", after, 1);
   }
 
@@ -191,7 +236,7 @@ export function inflateLayout(
   for (const [after, px] of hInserts) {
     grid.rowSizes.splice(after, 0, px);
     grid.contentRowSizes.splice(after, 0, px);
-    grid.contentRows += 1;
+    layout.grid.contentRows += 1;
     bumpPlacementsAfterInsert(layout.placements, "row", after, 1);
   }
 
@@ -228,20 +273,42 @@ export function inflateLayout(
     }
 
     // Emit single-axis track targets: push {xi} / {yi} when that axis changes.
-    // Stub → owner content-cell centre; terminal partner → omit; seam → remap.
+    // Stub → owner edge cell (incident ends only); terminal → omit; seam → remap.
     // Optional `track` matches compaction PNG labels (debug only).
+    // Skip glyph-side terminal intersections: the hub anchor is already the seed
+    // / goal. Emitting the stub’s along-axis there would paint *parallel* to the
+    // edge (e.g. vertical run down a RIGHT hub) before leaving on the stub.
+    const allowedStubOwners = new Set([r.start.onId, r.end.onId]);
     const vertices: GridVertex[] = [];
     let prevXi: number | undefined;
     let prevYi: number | undefined;
     for (const step of r.steps) {
       const ix = step.intersection;
-      const xi = axisEmitIndex(ix.v, graph, layout, remap.vEdge);
-      const yi = axisEmitIndex(ix.h, graph, layout, remap.hEdge);
+      if (
+        ix === r.start.terminalIntersection ||
+        ix === r.end.terminalIntersection
+      ) {
+        continue;
+      }
+      const xi = axisEmitIndex(
+        ix.v,
+        graph,
+        layout,
+        remap.vEdge,
+        allowedStubOwners,
+      );
+      const yi = axisEmitIndex(
+        ix.h,
+        graph,
+        layout,
+        remap.hEdge,
+        allowedStubOwners,
+      );
       const vLabel = trackDebugLabel(ix.v, graph);
       const hLabel = trackDebugLabel(ix.h, graph);
 
       if (prevXi === undefined && prevYi === undefined) {
-        // First junction: facing axis (+ stub mid-cell when present).
+        // First junction: facing axis first (leave along stub), then stub cell.
         if (xi != null) {
           vertices.push({ xi, track: vLabel });
           prevXi = xi;
@@ -285,7 +352,9 @@ function clearanceForSeam(
     const c1 = r.colEnd ?? r.col;
     const r0 = r.row;
     const r1 = r.rowEnd ?? r.row;
-    const m = r.margin;
+    const m: BoxInsets | undefined = graph.layout.sizing?.elements.find(
+      (e) => e.id === r.id,
+    )?.margin;
     if (axis === "v") {
       if (c1 === after) facing = Math.max(facing, m?.right ?? 0);
       if (c0 - 1 === after) facing = Math.max(facing, m?.left ?? 0);
@@ -309,7 +378,7 @@ function buildSeamRemap(
   originalRows: number,
   usedV: Map<number, number>,
   usedH: Map<number, number>,
-  inflated: GridLayout,
+  inflated: GridSize,
 ): SeamRemap {
   const vSorted = [...usedV.keys()].sort((a, b) => a - b);
   const hSorted = [...usedH.keys()].sort((a, b) => a - b);
@@ -359,5 +428,3 @@ function buildSeamRemap(
 
   return { vEdge, hEdge, vPx, hPx };
 }
-
-export type { GridLayout };

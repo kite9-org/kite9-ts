@@ -1,15 +1,12 @@
 import { Layout } from "@kite9/model";
-import type { BiDirectional, Connected, Direction, Rectangular } from "@kite9/model";
-import type { GroupLinkNode } from "../../GroupLinkNode.js";
+import type { BiDirectional, Connected, Direction, GroupLinkNode, Rectangular } from "@kite9/model";
+import { LogicException } from "../../../../../logging/LogicException.js";
 import type { Group } from "./Group.js";
 
 export interface LeafGroup extends Group {
   readonly kind: "leaf";
 
   readonly connected: GroupLinkNode;
-  readonly container: Rectangular;
-
-  occupiesSpace(): boolean;
 
   sortLink(
     d: Direction | null,
@@ -19,6 +16,15 @@ export interface LeafGroup extends Group {
     linkRank: number,
     c: Iterable<BiDirectional<Connected>>,
   ): void;
+}
+
+/** Owning rectangular for a leaf — same as the old stored `container` field. */
+export function leafContainer(g: LeafGroup): Rectangular {
+  const c = g.connected.getContainer();
+  if (c == null) {
+    throw new LogicException(`Leaf ${g.groupNumber} connected has no container`);
+  }
+  return c;
 }
 
 export function getAxisLayout(container: Rectangular | null): Layout | null {

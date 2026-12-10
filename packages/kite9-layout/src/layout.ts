@@ -1,66 +1,88 @@
-/** Layout pipeline: RHD grouping → placement → compaction → LayoutData. */
+/**
+ * RHD planarization + naive paint {@link LayoutData}.
+ * Connection routes are added later by `@kite9/routes`.
+ */
 
-import type { Diagram, LayoutData } from "@kite9/model";
-import { GridPositionerImpl } from "./common/elements/grid/GridPositionerImpl.js";
-import type { Compaction } from "./compaction/Compaction.js";
-import {
-  CompactionImpl,
-  PluggableCompactor,
-  createDefaultCompactionSteps,
-} from "./compaction/index.js";
+import type { Diagram, DiagramElement, LayoutData } from "@kite9/model";
+import { isConnectedRectangular } from "./common/elements/TypeGuards.js";
+import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
-import { Kite9LogFactory } from "./logging/Kite9Log.js";
+import { Kite9LogFactory, kite9Log, type Kite9Log } from "./logging/Kite9Log.js";
 import { LogicException } from "./logging/LogicException.js";
 import { NullKite9Log } from "./logging/NullKite9Log.js";
 import {
   BasicContradictionHandler,
   DirectionLayoutStrategy,
-  GeneratorBasedGroupingStrategyImpl,
+  GeneratorGroupingStrategyImpl,
   MostNetworkedFirstLayoutQueue,
-  PositionRoutableHandler2D,
-  Util,
+  type ContradictionHandler,
   type GroupResult,
 } from "./planarization/index.js";
-import { DomElementSizer, type ElementSizer } from "./sizer.js";
-import { toLayoutData } from "./to-layout-data.js";
+import { GroupPhase } from "./planarization/rhd/GroupPhase.js";
+import {
+  LayerPlacementContext,
+  type LayerPlacementResult,
+} from "./planarization/rhd/layout/layer/LayerPlacementContext.js";
+import {
+  applyDecidedConstraints,
+  createLayers,
+  type CreateLayersResult,
+} from "./planarization/rhd/layout/helpers/collect-link-layers.js";
+import { formatGroupTree } from "./planarization/rhd/layout/helpers/format-group-tree.js";
+import { rhdToLayoutData } from "./planarization/rhd/layout/helpers/rhd-to-layout-data.js";
 
 export type LayoutResult = {
-  layout: LayoutData;
   grouping: GroupResult;
-  routable: PositionRoutableHandler2D;
-  compaction: Compaction;
+  placement: LayerPlacementResult;
+  contradictions: ContradictionHandler;
+  unorderedH: CreateLayersResult["unorderedH"];
+  unorderedV: CreateLayersResult["unorderedV"];
+  /** NGA tree after grouping, before polarity placement. */
+  layoutBeforeLog: string;
+  /** NGA tree after polarity placement / densify. */
+  layoutResultLog: string;
 };
 
-let logFactoryReady = false;
-
 function ensureLogFactory(): void {
-  if (logFactoryReady && Kite9LogFactory.factory) return;
+  if (Kite9LogFactory.factory) return;
   Kite9LogFactory.factory = () => new NullKite9Log();
-  logFactoryReady = true;
+}
+
+/** Count connected rectangulars under `de` (deduped). */
+function countConnectedElements(
+  de: DiagramElement,
+  seen: Set<DiagramElement> = new Set(),
+): number {
+  if (seen.has(de)) return 0;
+  seen.add(de);
+  let out = 0;
+  if (isConnectedRectangular(de)) {
+    out++;
+    for (const c of de.getContents()) {
+      out += countConnectedElements(c, seen);
+    }
+  }
+  return out;
 }
 
 /**
- * Run the full layout pipeline on an already-built model diagram.
- * Leaf sizes / gaps come from {@link ElementSizer} (default: DOM measure).
+ * Run RHD grouping and layer-constraint placement.
+ * Prefer {@link layout} for paint {@link LayoutData}; this is for debug
+ * (e.g. positions PNG) and conversion via {@link rhdToLayoutData}.
  */
-export function layout(
-  diagram: Diagram,
-  sizer: ElementSizer = new DomElementSizer(),
-): LayoutResult {
+export function layoutRhd(diagram: Diagram): LayoutResult {
   ensureLogFactory();
 
   const ef = new LayoutDiagramElementFactory();
-  const gp = new GridPositionerImpl(ef);
-  const elements = Util.countConnectedElements(diagram);
+  const elements = countConnectedElements(diagram);
   const ch = new BasicContradictionHandler();
-  const strategy = new GeneratorBasedGroupingStrategyImpl(
+  const strategy = new GeneratorGroupingStrategyImpl(
     diagram,
     elements,
     ch,
-    gp,
     ef,
   );
-  strategy.buildInitialGroups();
+  new GroupPhase(diagram, elements, ch, ef, strategy).buildInitialGroups();
   const grouping = strategy.group();
 
   const groups = [...grouping.groups()];
@@ -69,22 +91,47 @@ export function layout(
       `Expected a single top group, got ${groups.length}`,
     );
   }
+  const top = groups[0]!;
 
-  const routable = new PositionRoutableHandler2D();
-  const placement = new DirectionLayoutStrategy(routable);
-  placement.layout(
+  const { unorderedH, unorderedV } = createLayers(top);
+  const ngaLog = kite9Log({ prefix: "NGA ", isLoggingEnabled: true });
+  const layoutBeforeLog = formatGroupTree(top);
+  emitGroupTreeLog(ngaLog, "before placement", layoutBeforeLog);
+
+  const ctx = new LayerPlacementContext(unorderedH, unorderedV);
+  const decided = applyDecidedConstraints(ctx, top);
+  const placementStrategy = new DirectionLayoutStrategy(ctx, decided);
+  placementStrategy.layout(
     grouping,
-    new MostNetworkedFirstLayoutQueue(groups[0]!.groupNumber),
+    new MostNetworkedFirstLayoutQueue(top.groupNumber),
   );
-
-  const compaction = new CompactionImpl(diagram);
-  const steps = createDefaultCompactionSteps(sizer, routable, gp);
-  new PluggableCompactor(steps).compactDiagram(diagram, grouping, compaction);
+  const placement = ctx.densify(top);
+  const layoutResultLog = formatGroupTree(top, placement.position);
+  emitGroupTreeLog(ngaLog, "after placement", layoutResultLog);
 
   return {
-    layout: toLayoutData(diagram),
     grouping,
-    routable,
-    compaction,
+    placement,
+    contradictions: ch,
+    unorderedH,
+    unorderedV,
+    layoutBeforeLog,
+    layoutResultLog,
   };
 }
+
+function emitGroupTreeLog(log: Kite9Log, label: string, tree: string): void {
+  log.send(`--- ${label} ---`);
+  if (!tree) return;
+  for (const line of tree.split("\n")) {
+    log.send(line);
+  }
+}
+
+/**
+ * RHD placement → position {@link LayoutData} (no pixel sizes, no `routes`).
+ * Sizing is `@kite9/templating`; routing is `@kite9/routes`.
+ */
+export const layout: Layout = (diagram: Diagram): LayoutData => {
+  return rhdToLayoutData(layoutRhd(diagram));
+};

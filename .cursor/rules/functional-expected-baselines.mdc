@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Functional expected baselines
 
-Never modify, overwrite, create, or Accept files under `**/test/functional/expected/**` (including copying `*-layout.json` outputs into expected).
+Never modify, overwrite, create, or Accept files under `**/test/functional/*/expected/**` (including copying `*-layout.json` outputs into expected).
 
 When baselines need updating:
 

@@ -1,0 +1,59 @@
+{
+  "grid": {
+    "contentCols": 3,
+    "contentRows": 2
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [120, 80, 140],
+      "contentRowSizes": [110, 72],
+      "colSizes": [16, 16, 120, 64, 80, 64, 140, 16, 16],
+      "rowSizes": [16, 16, 110, 16, 72, 16, 16],
+      "minCol": 80,
+      "minRow": 80
+    },
+    "elements": [
+      { "id": "g1", "size": { "w": 120, "h": 80 } },
+      { "id": "a1", "size": { "w": 64, "h": 40 } },
+      { "id": "c1", "size": { "w": 140, "h": 110 } },
+      { "id": "g2", "size": { "w": 100, "h": 72 } },
+      { "id": "k1", "size": { "w": 100, "h": 56 } }
+    ]
+  },
+  "placements": [
+    { "id": "g1", "col": 3, "row": 3 },
+    { "id": "a1", "col": 5, "row": 3 },
+    { "id": "c1", "col": 7, "row": 3 },
+    { "id": "g2", "col": 7, "row": 3 },
+    { "id": "k1", "col": 3, "row": 5 },
+    {
+      "id": "s1",
+      "onId": "g2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "routes": {
+    "l1": {
+      "points": [
+        { "x": 152, "y": 32 },
+        { "x": 216, "y": 32 }
+      ],
+      "cornerRadius": 8,
+      "labels": {
+        "fl1": { "x": 158, "y": 68 },
+        "tl1": { "x": 198, "y": 68 }
+      }
+    },
+    "l2": {
+      "points": [
+        { "x": 296, "y": 32 },
+        { "x": 360, "y": 32 }
+      ],
+      "cornerRadius": 8,
+      "labels": {}
+    }
+  }
+}

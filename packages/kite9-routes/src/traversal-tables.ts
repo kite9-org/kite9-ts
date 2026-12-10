@@ -47,9 +47,27 @@ function makeGrid(rows: number, cols: number, fill: boolean): boolean[][] {
 }
 
 /**
+ * Whether a route may cross a rectangular’s perimeter on `edge`.
+ * Evaluated at perimeter intersections (not only via cell-clearing tables).
+ *
+ * - `PREVENT` — never
+ * - `ALWAYS` — yes
+ * - `LEAVING` — only when travelling outward
+ */
+export function canCrossAtPerimeter(
+  rule: BorderTraversal,
+  travelingOutward: boolean,
+): boolean {
+  if (rule === BorderTraversal.PREVENT) return false;
+  if (rule === BorderTraversal.ALWAYS) return true;
+  return travelingOutward;
+}
+
+/**
  * Build H/V traversal tables over content cells.
- * Empty cells start traversable; a `PREVENT` border on a rectangular clears
- * the matching axis for every content cell along that border.
+ * Empty cells start traversable. A `PREVENT` border clears that axis for
+ * **every** content cell in the rectangular’s span (solid body — including
+ * multi-cell interiors), not only the outer border strip.
  */
 export function buildTraversalTables(
   diagram: Diagram,
@@ -70,30 +88,37 @@ export function buildTraversalTables(
     const r0 = p.row;
     const r1 = p.rowEnd ?? p.row;
 
-    const clearH = (col: number, rowFrom: number, rowTo: number) => {
-      for (let r = rowFrom; r <= rowTo; r++) {
-        const cell = horizontal[r - 1]?.[col - 1];
-        if (cell !== undefined) horizontal[r - 1]![col - 1] = false;
+    const clearHSpan = () => {
+      for (let c = c0; c <= c1; c++) {
+        for (let r = r0; r <= r1; r++) {
+          if (horizontal[r - 1]?.[c - 1] !== undefined) {
+            horizontal[r - 1]![c - 1] = false;
+          }
+        }
       }
     };
-    const clearV = (row: number, colFrom: number, colTo: number) => {
-      for (let c = colFrom; c <= colTo; c++) {
-        const cell = vertical[row - 1]?.[c - 1];
-        if (cell !== undefined) vertical[row - 1]![c - 1] = false;
+    const clearVSpan = () => {
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          if (vertical[r - 1]?.[c - 1] !== undefined) {
+            vertical[r - 1]![c - 1] = false;
+          }
+        }
       }
     };
 
-    if (el.getTraversalRule(Direction.LEFT) === BorderTraversal.PREVENT) {
-      clearH(c0, r0, r1);
+    const left = el.getTraversalRule(Direction.LEFT);
+    const right = el.getTraversalRule(Direction.RIGHT);
+    const up = el.getTraversalRule(Direction.UP);
+    const down = el.getTraversalRule(Direction.DOWN);
+
+    // Horizontal travel blocked if either vertical side is PREVENT.
+    if (left === BorderTraversal.PREVENT || right === BorderTraversal.PREVENT) {
+      clearHSpan();
     }
-    if (el.getTraversalRule(Direction.RIGHT) === BorderTraversal.PREVENT) {
-      clearH(c1, r0, r1);
-    }
-    if (el.getTraversalRule(Direction.UP) === BorderTraversal.PREVENT) {
-      clearV(r0, c0, c1);
-    }
-    if (el.getTraversalRule(Direction.DOWN) === BorderTraversal.PREVENT) {
-      clearV(r1, c0, c1);
+    // Vertical travel blocked if either horizontal side is PREVENT.
+    if (up === BorderTraversal.PREVENT || down === BorderTraversal.PREVENT) {
+      clearVSpan();
     }
   }
 

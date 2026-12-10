@@ -1,4 +1,4 @@
-import { openCardEdit } from "@kite9/test-template/e2e";
+import { openCardEdit } from "../../kite9-preview/e2e/open-card-edit.js";
 import type { Page } from "@playwright/test";
 import type { E2eBehaviourId } from "./behaviour-ids.js";
 

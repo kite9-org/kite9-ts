@@ -4,7 +4,7 @@ import {
   applyHostCapabilities,
   hostText,
   type RenderHtmlFn,
-  type RenderSvgLabelFn,
+  type RenderLabelFn,
 } from "@kite9/templating";
 import { render } from "preact";
 import { METROPOLIS_FACE } from "../../fonts/metropolis.js";
@@ -73,7 +73,7 @@ export function LabelSvg({ id, end, point, size, text }: LabelSvgProps) {
  * Paint a connection label into the SVG scene (link `<g>`).
  * Mounts per end so from/to Preact trees do not replace each other.
  */
-export const renderLabel: RenderSvgLabelFn = (parent, layout, host) => {
+export const renderLabel: RenderLabelFn = (parent, layout, host) => {
   const sel = `:scope > [data-label-mount="${layout.end}"]`;
   let mount = parent.querySelector(sel) as SVGGElement | null;
   if (!mount) {

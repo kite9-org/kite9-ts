@@ -48,14 +48,19 @@ describe("intersectOrthogonalPropagatedStubs", () => {
       grid: {
         contentCols: 3,
         contentRows: 3,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40, 40],
-        contentRowSizes: [40, 40, 40],
-        colSizes: [40, 40, 40],
-        rowSizes: [40, 40, 40],
       },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 2 },
         { id: "b", col: 2, row: 1 },
@@ -102,14 +107,19 @@ describe("intersectOrthogonalPropagatedStubs", () => {
       grid: {
         contentCols: 3,
         contentRows: 3,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [40, 40, 40],
-        contentRowSizes: [40, 40, 40],
-        colSizes: [40, 40, 40],
-        rowSizes: [40, 40, 40],
       },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [40, 40, 40],
+          contentRowSizes: [40, 40, 40],
+          colSizes: [40, 40, 40],
+          rowSizes: [40, 40, 40],
+        },
+        elements: [],
+      },
+      contradictions: {},
       placements: [
         { id: "a", col: 1, row: 1 },
         { id: "b", col: 3, row: 1 },

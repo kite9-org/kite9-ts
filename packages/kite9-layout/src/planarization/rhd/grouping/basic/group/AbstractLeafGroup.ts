@@ -1,13 +1,9 @@
-import type { BiDirectional, Connected, Direction, Layout, Rectangular } from "@kite9/model";
-import { isDiagram, isRectangular } from "../../../../../common/elements/TypeGuards.js";
-import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
+import type { BiDirectional, Connected, Direction, GroupLinkNode, Layout } from "@kite9/model";
 import type { LinkProcessor } from "../../../links/LinkManager.js";
-import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import { AbstractGroup } from "./AbstractGroup.js";
-import type { Group } from "./Group.js";
-import { getAxisLayout, type LeafGroup } from "./LeafGroup.js";
-
-const EMPTY_HINTS: Hints = new Map();
+import { formatOrientations } from "./container-orientation.js";
+import type { ContainerOrientation, Group } from "./Group.js";
+import { getAxisLayout, leafContainer, type LeafGroup } from "./LeafGroup.js";
 
 /**
  * Represents a single vertex (glyph, context) within the diagram
@@ -21,31 +17,21 @@ export abstract class AbstractLeafGroup extends AbstractGroup implements LeafGro
 
   constructor(
     readonly connected: GroupLinkNode,
-    readonly container: Rectangular,
     groupNumber: number,
     hc: number,
+    orientation: ContainerOrientation,
   ) {
     super(groupNumber, hc);
     this.groupOrdinal = groupNumber;
-    this.layout = getAxisLayout(container.getContainer());
-  }
-
-  occupiesSpace(): boolean {
-    return isRectangular(this.connected);
+    this.layout = getAxisLayout(leafContainer(this).getContainer());
+    this.containerOrientations = [orientation];
   }
 
   toString(): string {
-    return (
-      "[" +
-      this.groupNumber +
-      this.connected +
-      "(" +
-      (this.occupiesSpace() ? "*" : ".") +
-      (isDiagram(this.container) ? "" : ` c: ${this.container}`) +
-      "," +
-      this.axis +
-      ")]"
-    );
+    const orient = formatOrientations(this.containerOrientations, {
+      skipDiagram: true,
+    });
+    return "[" + this.groupNumber + this.connected + orient + "]";
   }
 
   contains(lg: Group): boolean {
@@ -65,10 +51,6 @@ export abstract class AbstractLeafGroup extends AbstractGroup implements LeafGro
     c: Iterable<BiDirectional<Connected>>,
   ): void {
     this.linkManager.sortLink(d, otherGroup, linkValue, ordering, linkRank, c);
-  }
-
-  get hints(): Hints {
-    return EMPTY_HINTS;
   }
 
   addLeafGroupOrdinalsToSet(s: Set<number>): void {
