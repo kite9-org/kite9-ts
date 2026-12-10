@@ -104,7 +104,7 @@ export class BasicMergeState extends GroupResult implements Logable {
     via: Group,
     _ld: LinkDetail | null,
   ): boolean {
-    return via.isActive();
+    return via.live;
   }
 
   groups(): Set<Group> {

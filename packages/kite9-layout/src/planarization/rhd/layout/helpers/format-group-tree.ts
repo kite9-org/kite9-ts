@@ -7,6 +7,7 @@ import {
   isCompoundGroup,
   type Group,
 } from "../../grouping/basic/group/Group.js";
+import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
 
 export function formatGroupTree(
   top: Group | undefined,
@@ -32,7 +33,7 @@ function appendGroupTree(
     const pri = g.mergePriority != null ? `pri=${g.mergePriority}` : "pri=-";
     const orients = formatOrientations(g.containerOrientations);
     lines.push(
-      `${indent}${g.groupNumber} ${g.axis}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${orients ? ` ${orients}` : ""}`,
+      `${indent}${g.groupNumber} ${DirectedGroupAxis.getState(g)}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${orients ? ` ${orients}` : ""}`,
     );
     appendGroupTree(g.a, spc + 1, position, lines);
     appendGroupTree(g.b, spc + 1, position, lines);

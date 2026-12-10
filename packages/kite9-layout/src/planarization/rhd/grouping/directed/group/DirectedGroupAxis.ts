@@ -1,17 +1,21 @@
 import { Direction, Layout, reverseLayout } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
-import type { GroupAxis } from "../../basic/group/GroupAxis.js";
 import type { CompoundGroup } from "../../basic/group/CompoundGroup.js";
 import type { Group } from "../../basic/group/Group.js";
 import { MergePlane } from "../merge/MergePlane.js";
 
-export class DirectedGroupAxis implements GroupAxis {
+/**
+ * Directed MergePlane state plus H/V parent slots for a leaf or compound group.
+ * {@link Group.getParents} exposes the unlabeled parent set for layout readiness;
+ * axis-specific slots here are for directed merge helpers only.
+ */
+export class DirectedGroupAxis {
   state: MergePlane = MergePlane.UNDIRECTED;
 
-  active = true;
-
+  /** Horizontal-axis compound parent (directed dual-parent DAG). */
   horizParentGroup: CompoundGroup | null = null;
+  /** Vertical-axis compound parent (directed dual-parent DAG). */
   vertParentGroup: CompoundGroup | null = null;
 
   constructor(
@@ -25,12 +29,6 @@ export class DirectedGroupAxis implements GroupAxis {
 
   getParentGroup(horizontal: boolean): CompoundGroup | null {
     return horizontal ? this.horizParentGroup : this.vertParentGroup;
-  }
-
-  isReadyToPosition(completedGroups: ReadonlySet<Group>): boolean {
-    const hready = this.horizParentGroup == null || completedGroups.has(this.horizParentGroup);
-    const vready = this.vertParentGroup == null || completedGroups.has(this.vertParentGroup);
-    return hready && vready;
   }
 
   /**
@@ -99,7 +97,7 @@ export class DirectedGroupAxis implements GroupAxis {
   }
 
   static getState(group: Group): MergePlane {
-    return (group.axis as DirectedGroupAxis).state;
+    return DirectedGroupAxis.getType(group).state;
   }
 
   /** True when this group's merge plane owns left/right placement. */
@@ -145,6 +143,6 @@ export class DirectedGroupAxis implements GroupAxis {
   }
 
   static getType(g: Group): DirectedGroupAxis {
-    return g.axis as DirectedGroupAxis;
+    return (g as unknown as { axis: DirectedGroupAxis }).axis;
   }
 }

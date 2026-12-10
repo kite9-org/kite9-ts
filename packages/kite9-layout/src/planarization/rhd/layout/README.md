@@ -72,7 +72,7 @@ Returns **`decided`**: every compound that was handled here. `layoutRhd` passes 
 4. Offer compound **children** only (leaves are not queued).
 5. Repeat until empty.
 
-Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then **`AXIS_FORCED` before open null**, then largest, then lowest group number. Readiness uses `GroupAxis.isReadyToPosition` (both H and V parent compounds completed when dual-parented).
+Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then **`AXIS_FORCED` before open null**, then largest, then lowest group number. Readiness is owned by the queue: a group is ready when every parent from `Group.getParents()` is in `completedGroups` (both H and V parents when dual-parented).
 
 Per non-decided compound:
 

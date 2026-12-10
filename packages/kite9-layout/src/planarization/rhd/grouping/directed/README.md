@@ -6,7 +6,7 @@ Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGrou
 
 ## Merge planes
 
-[`MergePlane`](merge/MergePlane.ts) on each group’s [`DirectedGroupAxis`](group/DirectedGroupAxis.ts):
+[`MergePlane`](merge/MergePlane.ts) on each directed group’s [`DirectedGroupAxis`](group/DirectedGroupAxis.ts) (MergePlane state only; H/V parents and `live` are on `Group`):
 
 | Plane | Meaning |
 |-------|---------|
@@ -36,7 +36,7 @@ Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per pl
 
 | Piece | Role |
 |-------|------|
-| [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with `DirectedGroupAxis` + `DirectedLinkManager` |
+| [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with MergePlane `DirectedGroupAxis` + `DirectedLinkManager`; parents via `Group.getParents()` |
 | [`DirectedLinkManager`](group/DirectedLinkManager.ts) | Plane-filtered links; nearest-neighbour / container flags for generators |
 | [`DirectedMergeState`](merge/DirectedMergeState.ts) | Per-plane CSI / liveness + axis-combine / C⊆A (extends `BasicMergeState`) |
 | [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `resultingMergePlane`, metrics, rich `compareTo` (no `MergeType`) |

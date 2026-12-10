@@ -35,7 +35,7 @@ Generators cast a wide net; scorers are the gate. Details:
 
 ## MergePlane (axis state)
 
-Each group carries a `DirectedGroupAxis` with a `MergePlane`:
+Directed leaf/compound groups carry a `DirectedGroupAxis` with a `MergePlane` (MergePlane-only; dual parents and `live` live on `Group`):
 
 | Plane | Meaning |
 |-------|---------|

@@ -1,6 +1,5 @@
 import type { Layout } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
-import type { GroupAxis } from "./GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
 import type { ContainerOrientation, Group } from "./Group.js";
 
@@ -8,7 +7,6 @@ export abstract class AbstractGroup implements Group {
   abstract readonly kind: "leaf" | "compound";
   abstract readonly groupOrdinal: number;
   abstract readonly size: number;
-  abstract readonly axis: GroupAxis;
   abstract readonly linkManager: LinkManager;
   abstract readonly height: number;
   abstract layout: Layout | null;
@@ -21,6 +19,9 @@ export abstract class AbstractGroup implements Group {
   containerOrientations: ContainerOrientation[] = [];
 
   live = false;
+
+  /** Compound parents (dual-parent DAG); empty for the root. */
+  protected readonly parents: Set<Group> = new Set();
 
   private _leafList: string | null = null;
 
@@ -40,11 +41,15 @@ export abstract class AbstractGroup implements Group {
     return this._leafList;
   }
 
-  isActive(): boolean {
-    return this.axis.active;
+  getParents(): ReadonlySet<Group> {
+    return this.parents;
   }
 
-  /** TODO: use the group number for hashcode in a more normal way. */
+  /** Record a compound parent (idempotent). */
+  addParent(parent: Group): void {
+    this.parents.add(parent);
+  }
+
   getID(): string {
     return `g${this.groupNumber}`;
   }

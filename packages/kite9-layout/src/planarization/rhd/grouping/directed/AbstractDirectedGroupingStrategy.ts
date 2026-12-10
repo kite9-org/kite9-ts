@@ -25,6 +25,7 @@ import { UndirectedAlignedScorer } from "./rules/UndirectedAlignedScorer.js";
 import { UndirectedLinkedScorer } from "./rules/UndirectedLinkedScorer.js";
 import { ALL_MERGE_PLANES, type MergePlane } from "./merge/MergePlane.js";
 import { DirectedCompoundGroup } from "./group/DirectedCompoundGroup.js";
+import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLeafGroup } from "./group/DirectedLeafGroup.js";
 import { DirectedLinkManager } from "./group/DirectedLinkManager.js";
 import { removeOldGroups as removeOldGroupsHelper } from "./helpers/axisGroupRemoval.js";
@@ -206,7 +207,7 @@ export abstract class AbstractDirectedGroupingStrategy
     this.log.send(
       this.log.go()
         ? null
-        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout} aligned=${out.aligned}\n\taxis:${out.axis}\n\tlinks:`,
+        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout} aligned=${out.aligned}\n\taxis:${DirectedGroupAxis.getState(out)}\n\tlinks:`,
       (out.linkManager as DirectedLinkManager).links,
     );
 
@@ -228,7 +229,7 @@ export abstract class AbstractDirectedGroupingStrategy
 
   protected writeGroup(g: CompoundGroup, mo: DirectedMergeOption): void {
     if (!this.log.go()) {
-      AbstractDirectedGroupingStrategy.LAST_MERGE_DEBUG = `${AbstractDirectedGroupingStrategy.LAST_MERGE_DEBUG}${g.groupNumber}\t${g.a}\t${g.b}\t${g.axis}\t${mo.priority}\n`;
+      AbstractDirectedGroupingStrategy.LAST_MERGE_DEBUG = `${AbstractDirectedGroupingStrategy.LAST_MERGE_DEBUG}${g.groupNumber}\t${g.a}\t${g.b}\t${DirectedGroupAxis.getState(g)}\t${mo.priority}\n`;
     }
   }
 

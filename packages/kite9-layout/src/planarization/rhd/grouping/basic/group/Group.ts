@@ -1,6 +1,5 @@
 import type { Deterministic, Direction, Layout, Rectangular } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
-import type { GroupAxis } from "./GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
 import type { CompoundGroup } from "./CompoundGroup.js";
 import type { LeafGroup } from "./LeafGroup.js";
@@ -63,8 +62,6 @@ export interface Group extends Deterministic {
 
   getLink(g: Group): LinkDetail | null;
 
-  readonly axis: GroupAxis;
-
   readonly linkManager: LinkManager;
 
   processLowestLevelLinks(lp: LinkProcessor): void;
@@ -95,14 +92,17 @@ export interface Group extends Deterministic {
   layout: Layout | null;
 
   /**
-   * Whether the group is ready to be merged
+   * In the merge pool (`MergeState.liveGroups`): still a merge candidate and a
+   * countable link endpoint. Cleared when fully absorbed into parent(s); stays
+   * set when kept for the other MergePlane after a one-axis merge.
+   * Not used by layout (`completedGroups` is separate).
    */
   live: boolean;
 
-  /**
-   * Used for link-counting.  We only count links to active groups
-   */
-  isActive(): boolean;
+  getParents(): ReadonlySet<Group>;
+
+  /** Record a compound parent (idempotent). */
+  addParent(parent: Group): void;
 
   hashCode(): number;
 }

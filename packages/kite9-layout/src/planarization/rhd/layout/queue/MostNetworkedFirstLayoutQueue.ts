@@ -6,7 +6,6 @@ import {
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
 import { isCompoundGroup, type Group } from "../../grouping/basic/group/Group.js";
-import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
 import type { LinkDetail } from "../../links/LinkManager.js";
 import type { LayoutQueue } from "./LayoutQueue.js";
 
@@ -97,7 +96,10 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
   }
 
   private canLayout(item: Group): boolean {
-    return item.axis.isReadyToPosition(this.completedGroups);
+    for (const p of item.getParents()) {
+      if (!this.completedGroups.has(p)) return false;
+    }
+    return true;
   }
 
   private countLinkNetworkSize(ld: LinkDetail): number {
@@ -142,11 +144,10 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
     this.completedGroups.add(item);
     const a = item.a;
     const b = item.b;
-    const horiz = DirectedGroupAxis.ownsHorizontal(item);
     const links = item.linkManager.subset(item.linkManager.allMask());
     for (const ld of links) {
       const group = ld.group;
-      this.checkAndIncrementGroup(group, a, b, ld, horiz);
+      this.checkAndIncrementGroup(group, a, b, ld);
     }
   }
 
@@ -155,7 +156,6 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
     a: Group,
     b: Group,
     ld: LinkDetail,
-    horiz: boolean,
   ): void {
     let group: Group | null = groupIn;
     if (group != null && this.completedGroups.has(group)) {
@@ -164,14 +164,14 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
         ld.processToLevel(
           {
             process: (_originatingGroup, destinationGroup, ld2) => {
-              this.checkAndIncrementGroup(destinationGroup, a, b, ld2, horiz);
+              this.checkAndIncrementGroup(destinationGroup, a, b, ld2);
             },
           },
           1,
         );
       }
     } else {
-      group = this.getGroupBeingLaidOut(group!, horiz);
+      group = this.getGroupBeingLaidOut(group!);
       if (group != null && ld.from(a) && ld.from(b)) {
         const existingLinks = this.safeGet(group);
         this.networkSizes.set(group, existingLinks + 1);
@@ -182,13 +182,26 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
     }
   }
 
-  private getGroupBeingLaidOut(groupIn: Group, horiz: boolean): Group | null {
+  private getGroupBeingLaidOut(groupIn: Group): Group | null {
     let group = groupIn;
     while (!this.canLayout(group)) {
       if (this.completedGroups.has(group)) {
         return null;
       }
-      group = group.axis.getParentGroup(horiz)!;
+      const parents = group.getParents();
+      // Climbing into an already-completed parent yields null (old axis climb).
+      for (const p of parents) {
+        if (this.completedGroups.has(p)) {
+          return null;
+        }
+      }
+      // All parents still incomplete: climb lowest groupNumber for determinism.
+      let next: Group | null = null;
+      for (const p of parents) {
+        if (next == null || p.groupNumber < next.groupNumber) next = p;
+      }
+      if (next == null) return null;
+      group = next;
     }
     return group;
   }

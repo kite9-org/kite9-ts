@@ -72,4 +72,8 @@ export class DirectedCompoundGroup extends AbstractCompoundGroup {
 
     return used;
   }
+
+  override toString(): string {
+    return `[${this.groupNumber}${this.a},${this.b}:${this.axis}]`;
+  }
 }

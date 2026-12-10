@@ -112,7 +112,7 @@ In short: seed unordered H/V layers from directed leaf links, then [`DirectionLa
 | `MergeGenerator` | Proposes merges from a seed group |
 | `DirectedMergeScorer` | Filter-in merge priority (min across scorers) |
 | `MergePlane` | `X_FIRST` / `Y_FIRST` / `UNDIRECTED` compatibility |
-| `DirectedGroupAxis` | Per-group axis state during directed merging |
+| `DirectedGroupAxis` | Per-group MergePlane during directed merging |
 | `ContradictionHandler` | Direction / containment conflict resolution |
 | `DirectionLayoutStrategy` | Top-down compass placement |
 | `LayerPlacementContext` | H/V layer constraints + densify |

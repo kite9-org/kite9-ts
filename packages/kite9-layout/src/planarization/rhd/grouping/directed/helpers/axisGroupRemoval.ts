@@ -32,12 +32,15 @@ function checkRemoveGroup(
   const aType = DirectedGroupAxis.getType(a);
   const cgType = DirectedGroupAxis.getType(cg);
   const priorPlane = aType.state;
+  let absorbed = false;
   if (cgType.state === MergePlane.X_FIRST_MERGE) {
     aType.vertParentGroup = cg;
+    a.addParent(cg);
     if (aType.state === MergePlane.X_FIRST_MERGE || aType.state === MergePlane.Y_FIRST_MERGE) {
-      aType.active = false;
+      absorbed = true;
       if (aType.horizParentGroup == null) {
         aType.horizParentGroup = cg;
+        a.addParent(cg);
       }
     } else {
       aType.state = MergePlane.Y_FIRST_MERGE;
@@ -46,10 +49,12 @@ function checkRemoveGroup(
     }
   } else if (cgType.state === MergePlane.Y_FIRST_MERGE) {
     aType.horizParentGroup = cg;
+    a.addParent(cg);
     if (aType.state === MergePlane.X_FIRST_MERGE || aType.state === MergePlane.Y_FIRST_MERGE) {
-      aType.active = false;
+      absorbed = true;
       if (aType.vertParentGroup == null) {
         aType.vertParentGroup = cg;
+        a.addParent(cg);
       }
     } else {
       aType.state = MergePlane.X_FIRST_MERGE;
@@ -58,9 +63,10 @@ function checkRemoveGroup(
     }
   } else {
     // undirected / single axis merge
-    setBothParents(cg, aType);
+    setBothParents(cg, aType, a);
+    absorbed = true;
   }
-  if (!aType.active) {
+  if (absorbed) {
     ms.removeLiveGroup(a);
   } else {
     // group is being kept, so we need to make sure it's in the group
@@ -91,10 +97,14 @@ function moveGroupPlanes(
   }
 }
 
-function setBothParents(cg: CompoundGroup, aType: DirectedGroupAxis): void {
+function setBothParents(
+  cg: CompoundGroup,
+  aType: DirectedGroupAxis,
+  a: Group,
+): void {
   aType.horizParentGroup = cg;
   aType.vertParentGroup = cg;
-  aType.active = false;
+  a.addParent(cg);
 }
 
 function axisChanged(a: Group): void {

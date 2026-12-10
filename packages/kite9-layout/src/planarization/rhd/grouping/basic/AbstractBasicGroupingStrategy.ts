@@ -85,8 +85,8 @@ export abstract class AbstractBasicGroupingStrategy implements GroupingStrategy,
     const b = group.b;
     group.processAllLeavingLinks(true, group.linkManager.allMask(), {
       process: (_originatingGroup, destinationGroup, _ld) => {
-        if (destinationGroup.isActive()) {
-          destinationGroup.linkManager.notifyMerge(group, a.isActive(), b.isActive());
+        if (destinationGroup.live) {
+          destinationGroup.linkManager.notifyMerge(group, a.live, b.live);
         }
       },
     });

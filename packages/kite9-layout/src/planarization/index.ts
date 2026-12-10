@@ -11,7 +11,6 @@ export * from "./rhd/grouping/basic/group/AbstractGroup.js";
 export * from "./rhd/grouping/basic/group/AbstractLeafGroup.js";
 export * from "./rhd/grouping/basic/group/CompoundGroup.js";
 export * from "./rhd/grouping/basic/group/Group.js";
-export * from "./rhd/grouping/basic/group/GroupAxis.js";
 export * from "./rhd/grouping/basic/group/LeafGroup.js";
 export * from "./rhd/grouping/basic/merge/BasicMergeState.js";
 export * from "./rhd/grouping/basic/merge/MergeKey.js";

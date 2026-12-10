@@ -99,7 +99,7 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   }
 
   toString(): string {
-    return `[${this.groupNumber}${this.a},${this.b}:${this.axis}]`;
+    return `[${this.groupNumber}${this.a},${this.b}]`;
   }
 
   contains(lg: Group): boolean {

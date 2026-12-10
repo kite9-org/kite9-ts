@@ -21,7 +21,7 @@ export function getWorkingGroup(groupIn: Group | null): Group | null {
     if (parent != null) {
       group = parent;
     }
-    const axis = group.axis as DirectedGroupAxis;
+    const axis = DirectedGroupAxis.getType(group);
     switch (axis.state) {
       case MergePlane.X_FIRST_MERGE:
         parent = axis.vertParentGroup;
@@ -40,10 +40,11 @@ export function getWorkingGroup(groupIn: Group | null): Group | null {
 }
 
 function alreadyMerged(b: Group, plane: MergePlane): boolean {
+  const axis = DirectedGroupAxis.getType(b);
   if (plane === MergePlane.X_FIRST_MERGE) {
-    return b.axis.getParentGroup(false) != null;
+    return axis.getParentGroup(false) != null;
   } else if (plane === MergePlane.Y_FIRST_MERGE) {
-    return b.axis.getParentGroup(true) != null;
+    return axis.getParentGroup(true) != null;
   } else {
     return false;
   }
@@ -54,7 +55,7 @@ function alreadyMerged(b: Group, plane: MergePlane): boolean {
  * `other` — the partner should merge with that parent instead of the leaf.
  */
 function axisParentAlreadyNeighbours(leaf: Group, other: Group, plane: MergePlane): boolean {
-  const axis = leaf.axis as DirectedGroupAxis;
+  const axis = DirectedGroupAxis.getType(leaf);
   const parent =
     plane === MergePlane.Y_FIRST_MERGE
       ? axis.vertParentGroup
