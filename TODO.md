@@ -13,6 +13,8 @@ Code smell in apply-layout (moved to @kite9/preview; still tags kite9-container)
 compaction png is in a file called boot. 
 Remove mentions of ADL.
 Link Labels
-Rationalise test directories
 Grid display should be a decorator
 treatAsLeaf?
+Figure out how to deal with ports/directed/undecided - they need to have a fixed order if nothing else.  THis means we can't mix pixel and percentage values.
+    public horizontalMergesFirst: boolean,
+Simplify GroupAxis (or remove it)

@@ -1,6 +1,5 @@
-import type { BiDirectional, Connected, Direction, Layout } from "@kite9/model";
+import type { BiDirectional, Connected, Direction, GroupLinkNode, Layout } from "@kite9/model";
 import type { LinkProcessor } from "../../../links/LinkManager.js";
-import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import { AbstractGroup } from "./AbstractGroup.js";
 import { formatOrientations } from "./container-orientation.js";
 import type { ContainerOrientation, Group } from "./Group.js";

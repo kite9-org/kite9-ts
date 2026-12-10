@@ -28,21 +28,14 @@ import {
 import { kite9Log, type Kite9Log } from "../../logging/Kite9Log.js";
 import type { Logable } from "../../logging/Logable.js";
 import { LogicException } from "../../logging/LogicException.js";
-import type { GroupBuilder } from "./GroupBuilder.js";
 import { gridContentsFromPositions } from "./grid-contents.js";
 import { ConnectedGroupLinkNode } from "./grouping/ConnectedGroupLinkNode.js";
-import type { GroupLinkNode } from "./grouping/GroupLinkNode.js";
-import type { CompoundGroup } from "./grouping/basic/group/CompoundGroup.js";
-import type {
-  ContainerOrientation,
-  Group,
-} from "./grouping/basic/group/Group.js";
+import type { GroupingStrategy } from "./grouping/basic/GroupingStrategy.js";
 import { leafContainer, type LeafGroup } from "./grouping/basic/group/LeafGroup.js";
 import {
   replaceOrientation,
   undirectedOrientation,
 } from "./grouping/basic/group/container-orientation.js";
-import type { MergeOption } from "./grouping/basic/merge/MergeOption.js";
 import type { ContradictionHandler } from "./links/ContradictionHandler.js";
 import { OrderingTemporaryBiDirectional } from "./links/OrderingTemporaryBiDirectional.js";
 
@@ -72,12 +65,12 @@ function groupBy<T, K>(items: Iterable<T>, key: (t: T) => K): Map<K, T[]> {
 let companionLog: Kite9Log | null = null;
 
 /**
- * A GroupPhase is responsible for creating the Group data structures out of the
- * vertices, and holding various related lookup maps.
+ * Walks the diagram and builds the initial leaf-group structure by calling
+ * {@link GroupingStrategy.createLeafGroup} on the injected strategy.
  *
  * @author robmoffat
  */
-export abstract class GroupPhase implements GroupBuilder, Logable {
+export class GroupPhase implements Logable {
   static readonly LINK_WEIGHT = 1;
 
   static get log(): Kite9Log {
@@ -126,47 +119,30 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
 
   readonly log: Kite9Log = kite9Log(this);
 
-  readonly allGroups: Set<LeafGroup> = new Set();
   /** Kotlin `Map<Pair<Connection, Boolean>, LeafGroup>`, keyed by connection then `from` end. */
   private readonly linkEndMap: Map<Connection, Map<boolean, LeafGroup>> = new Map();
   private readonly done: Set<DiagramElement> = new Set();
   private readonly hasConnections: Map<DiagramElement | null, boolean> = new Map();
-
-  groupCount = 0;
-  containerCount = 0;
 
   constructor(
     readonly top: DiagramElement,
     readonly elements: number,
     readonly ch: ContradictionHandler,
     public ef: DiagramElementFactory<unknown>,
+    private readonly groups: GroupingStrategy,
   ) {}
 
-  /** Signed 32-bit hash seed for new groups. */
-  protected nextHashCode(): number {
-    return (Math.random() * 0x100000000) | 0;
-  }
-
   get prefix(): string {
-    return "GS  ";
+    return "GP  ";
   }
 
   get isLoggingEnabled(): boolean {
     return true;
   }
 
-  abstract createLeafGroup(
-    gln: GroupLinkNode,
-    orientation: ContainerOrientation,
-  ): LeafGroup;
-
-  abstract createCompoundGroup(
-    a: Group,
-    b: Group,
-    treatAsLeaf: boolean,
-    mo: MergeOption | null,
-    size?: number,
-  ): CompoundGroup;
+  private get allGroups(): Set<LeafGroup> {
+    return this.groups.allGroups;
+  }
 
   private setLinkEnd(c: Connection, from: boolean, lg: LeafGroup): void {
     let ends = this.linkEndMap.get(c);
@@ -221,7 +197,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
           const pos = next.getContainerPosition(getDimensionForDirection(d));
           const hasPlacement =
             pos.type === Measurement.PIXELS || pos.type === Measurement.PERCENTAGE;
-          const lg = this.createLeafGroup(next, {
+          const lg = this.groups.createLeafGroup(next, {
             container: ord,
             direction: next.getPortDirection(),
             order: hasPlacement ? portOrder++ : null,
@@ -302,7 +278,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
       if (nextLg == null && needsOrder) {
         const gln = new ConnectedGroupLinkNode(nextE, "-hub");
         nextE.addTemporaryContent(gln);
-        nextLg = this.createLeafGroup(gln, {
+        nextLg = this.groups.createLeafGroup(gln, {
           container: ord,
           direction: "body",
           order: bodyOrder,
@@ -390,7 +366,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
           de == null,
         );
         parent.addTemporaryContent(gln);
-        const ggGrid = this.createLeafGroup(gln, undirectedOrientation(parent));
+        const ggGrid = this.groups.createLeafGroup(gln, undirectedOrientation(parent));
         created++;
         gridGroups.set(key(x, y), ggGrid);
       }
@@ -431,7 +407,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     // leaf group for it of some sort.
     const gln = new ConnectedGroupLinkNode(ord, "-bareleaf");
     ord.addTemporaryContent(gln);
-    this.createLeafGroup(gln, undirectedOrientation(ord));
+    this.groups.createLeafGroup(gln, undirectedOrientation(ord));
     return 1;
   }
 
@@ -462,7 +438,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     for (const { link, side } of directedWithSide) {
       const gln = new ConnectedGroupLinkNode(ord, `-dl${i++}`);
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, {
+      const lg = this.groups.createLeafGroup(gln, {
         container: gln.getContainer() ?? ord,
         direction: side,
         order: null,
@@ -479,7 +455,7 @@ export abstract class GroupPhase implements GroupBuilder, Logable {
     if (undirectedConnections != null && undirectedConnections.length > 0) {
       const gln = new ConnectedGroupLinkNode(ord, "-und");
       ord.addTemporaryContent(gln);
-      const lg = this.createLeafGroup(gln, undirectedOrientation(ord));
+      const lg = this.groups.createLeafGroup(gln, undirectedOrientation(ord));
       created++;
       for (const it of undirectedConnections) {
         const from = it.getFrom() === (ord as unknown);

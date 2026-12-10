@@ -4,7 +4,7 @@ import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/Link
 import type { CompoundGroup } from "../../basic/group/CompoundGroup.js";
 import type { Group } from "../../basic/group/Group.js";
 import type { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
-import { MergePlane, mergePlaneMatches } from "../MergePlane.js";
+import { MergePlane, mergePlaneMatches } from "../merge/MergePlane.js";
 import { DirectedGroupAxis } from "./DirectedGroupAxis.js";
 
 const INT_MAX = 2147483647;
@@ -258,10 +258,10 @@ export class DirectedLinkManager implements LinkManager {
     ...d: (Direction | null)[]
   ): number {
     let outMask = 0;
-    if (mp === MergePlane.X_FIRST_MERGE || mp === MergePlane.UNKNOWN || mp == null) {
+    if (mp === MergePlane.X_FIRST_MERGE || mp === MergePlane.UNDIRECTED || mp == null) {
       outMask += DirectedLinkManager.MASK_X_FIRST;
     }
-    if (mp === MergePlane.Y_FIRST_MERGE || mp === MergePlane.UNKNOWN || mp == null) {
+    if (mp === MergePlane.Y_FIRST_MERGE || mp === MergePlane.UNDIRECTED || mp == null) {
       outMask += DirectedLinkManager.MASK_Y_FIRST;
     }
     if (nearestNeighbour) {
@@ -658,7 +658,7 @@ export class DirectedLinkManager implements LinkManager {
         this.maybeKeepLink(g.b, bLD, bRemains);
         this.upgradeLink(g, cLD, MergePlane.Y_FIRST_MERGE);
         break;
-      case MergePlane.UNKNOWN:
+      case MergePlane.UNDIRECTED:
         this.upgradeLink(g, cLD, MergePlane.Y_FIRST_MERGE);
         this.upgradeLink(g, cLD, MergePlane.X_FIRST_MERGE);
         break;

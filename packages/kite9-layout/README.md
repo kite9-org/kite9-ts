@@ -33,7 +33,7 @@ flowchart TD
 
 `layoutRhd(diagram)` in [`src/layout.ts`](src/layout.ts) (also used by `layout`):
 
-1. **Leaf construction** — `GeneratorBasedGroupingStrategyImpl.buildInitialGroups()` walks the diagram and creates `LeafGroup`s plus temporary ordering links where needed.
+1. **Leaf construction** — `GroupPhase` walks the diagram with a `GroupingStrategy`, calling `createLeafGroup` (plus temporary ordering links where needed).
 2. **Grouping** — `strategy.group()` repeatedly merges the best legal pair until one live group remains.
 3. **Invariant** — exactly one top group, else `LogicException`.
 4. **Placement** — seed H/V layers from directed leaf links, then `DirectionLayoutStrategy` + `MostNetworkedFirstLayoutQueue` place compounds top-down into those layers (see [`layout/README.md`](src/planarization/rhd/layout/README.md)).
@@ -83,7 +83,7 @@ flowchart TB
 
 Merges produce a **binary tree** of `CompoundGroup`s (`a` + `b`). The strategy generates as few candidates as possible: try generators in priority order, stop when one produces a legal option, apply merges from that generator, repeat.
 
-**Generators** (high → low priority), under [`grouping/generators/`](src/planarization/rhd/grouping/generators/):
+**Generators** (high → low priority), under [`grouping/generator/`](src/planarization/rhd/grouping/generator/):
 
 - Axis: single neighbour → aligned → multi-neighbour
 - Container undirected: linked → aligned → neighbour
@@ -110,8 +110,8 @@ In short: seed unordered H/V layers from directed leaf links, then [`DirectionLa
 | `GroupResult` / merge state | Live groups, container completeness, merge option queue |
 | `MergeOption` | Candidate pair + priority for the PQ |
 | `MergeGenerator` | Proposes merges from a seed group |
-| `MergeScorer` | Filter-in merge priority (min across scorers) |
-| `MergePlane` | `X_FIRST` / `Y_FIRST` / `UNKNOWN` compatibility |
+| `DirectedMergeScorer` | Filter-in merge priority (min across scorers) |
+| `MergePlane` | `X_FIRST` / `Y_FIRST` / `UNDIRECTED` compatibility |
 | `DirectedGroupAxis` | Per-group axis state during directed merging |
 | `ContradictionHandler` | Direction / containment conflict resolution |
 | `DirectionLayoutStrategy` | Top-down compass placement |

@@ -1,13 +1,13 @@
 import { Direction, Layout, reverseLayout } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import { LogicException } from "../../../../../logging/LogicException.js";
-import type { GroupAxis } from "../../../GroupAxis.js";
+import type { GroupAxis } from "../../basic/group/GroupAxis.js";
 import type { CompoundGroup } from "../../basic/group/CompoundGroup.js";
 import type { Group } from "../../basic/group/Group.js";
-import { MergePlane } from "../MergePlane.js";
+import { MergePlane } from "../merge/MergePlane.js";
 
 export class DirectedGroupAxis implements GroupAxis {
-  state: MergePlane = MergePlane.UNKNOWN;
+  state: MergePlane = MergePlane.UNDIRECTED;
 
   active = true;
 
@@ -48,7 +48,7 @@ export class DirectedGroupAxis implements GroupAxis {
       case MergePlane.X_FIRST_MERGE:
         switch (DirectedGroupAxis.getState(b)) {
           case MergePlane.X_FIRST_MERGE:
-          case MergePlane.UNKNOWN:
+          case MergePlane.UNDIRECTED:
             return MergePlane.X_FIRST_MERGE;
           case MergePlane.Y_FIRST_MERGE:
             return null;
@@ -57,19 +57,19 @@ export class DirectedGroupAxis implements GroupAxis {
       case MergePlane.Y_FIRST_MERGE:
         switch (DirectedGroupAxis.getState(b)) {
           case MergePlane.Y_FIRST_MERGE:
-          case MergePlane.UNKNOWN:
+          case MergePlane.UNDIRECTED:
             return MergePlane.Y_FIRST_MERGE;
           case MergePlane.X_FIRST_MERGE:
             return null;
         }
         break;
-      case MergePlane.UNKNOWN:
+      case MergePlane.UNDIRECTED:
         switch (DirectedGroupAxis.getState(b)) {
           case MergePlane.X_FIRST_MERGE:
             return MergePlane.X_FIRST_MERGE;
           case MergePlane.Y_FIRST_MERGE:
             return MergePlane.Y_FIRST_MERGE;
-          case MergePlane.UNKNOWN: {
+          case MergePlane.UNDIRECTED: {
             const ld = a.getLink(b);
             switch (ld?.direction) {
               case Direction.UP:
@@ -79,7 +79,7 @@ export class DirectedGroupAxis implements GroupAxis {
               case Direction.RIGHT:
                 return MergePlane.X_FIRST_MERGE;
               default:
-                return MergePlane.UNKNOWN;
+                return MergePlane.UNDIRECTED;
             }
           }
         }

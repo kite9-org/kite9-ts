@@ -37,7 +37,7 @@ containerOrientations: {
 | Ordered body children (directed container layout) | `{ container, direction: "body", order: contents-walk rank, count: 1 }` |
 | `-hub`, `-bareleaf`, `-und`, unordered | `{ container, direction: null, order: null, total: 1, count: 1 }` |
 
-On compound build, [`mergeOrientations`](container-orientation.ts) unions still-incomplete entries (same direction → sum `count` / min `order`; differing kinds → `"mixed"`); completed containers are dropped. Neighbour readiness and bucket completion are generator concerns — see [../../generators/README.md](../../generators/README.md) (`ContainerDirected`, `ContainerCompletion`).
+On compound build, [`mergeOrientations`](container-orientation.ts) unions still-incomplete entries (same direction → sum `count` / min `order`; differing kinds → `"mixed"`);
 
 ## `setLayout` (compounds)
 

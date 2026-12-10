@@ -6,22 +6,22 @@
   "placements": [
     {
       "id": "one",
-      "col": 1,
+      "col": 2,
       "row": 3
     },
     {
       "id": "two",
-      "col": 2,
-      "row": 1
-    },
-    {
-      "id": "meets",
       "col": 1,
       "row": 1
     },
     {
-      "id": "sees",
+      "id": "meets",
       "col": 2,
+      "row": 1
+    },
+    {
+      "id": "sees",
+      "col": 1,
       "row": 3
     },
     {
@@ -141,8 +141,8 @@
   "sizing": {
     "grid": {
       "contentColSizes": [
-        75,
-        73
+        73,
+        75
       ],
       "contentRowSizes": [
         61,
@@ -150,8 +150,8 @@
         61
       ],
       "colSizes": [
-        75,
-        73
+        73,
+        75
       ],
       "rowSizes": [
         61,
@@ -222,8 +222,8 @@
       "endId": "one__hub__up",
       "route": [
         {
-          "xi": 0,
-          "track": "v0s:meets.d"
+          "xi": 1,
+          "track": "v1s:meets.d"
         },
         {
           "yi": 1,
@@ -236,8 +236,8 @@
       "endId": "two__hub__down",
       "route": [
         {
-          "xi": 1,
-          "track": "v1s:sees.u"
+          "xi": 0,
+          "track": "v0s:sees.u"
         },
         {
           "yi": 1,

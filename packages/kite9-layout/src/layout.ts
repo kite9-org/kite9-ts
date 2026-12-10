@@ -3,7 +3,8 @@
  * Connection routes are added later by `@kite9/routes`.
  */
 
-import type { Diagram, LayoutData } from "@kite9/model";
+import type { Diagram, DiagramElement, LayoutData } from "@kite9/model";
+import { isConnectedRectangular } from "./common/elements/TypeGuards.js";
 import type { Layout } from "./contract.js";
 import { LayoutDiagramElementFactory } from "./factory/LayoutDiagramElementFactory.js";
 import { Kite9LogFactory, kite9Log, type Kite9Log } from "./logging/Kite9Log.js";
@@ -12,12 +13,12 @@ import { NullKite9Log } from "./logging/NullKite9Log.js";
 import {
   BasicContradictionHandler,
   DirectionLayoutStrategy,
-  GeneratorBasedGroupingStrategyImpl,
+  GeneratorGroupingStrategyImpl,
   MostNetworkedFirstLayoutQueue,
-  Util,
   type ContradictionHandler,
   type GroupResult,
 } from "./planarization/index.js";
+import { GroupPhase } from "./planarization/rhd/GroupPhase.js";
 import {
   LayerPlacementContext,
   type LayerPlacementResult,
@@ -47,6 +48,23 @@ function ensureLogFactory(): void {
   Kite9LogFactory.factory = () => new NullKite9Log();
 }
 
+/** Count connected rectangulars under `de` (deduped). */
+function countConnectedElements(
+  de: DiagramElement,
+  seen: Set<DiagramElement> = new Set(),
+): number {
+  if (seen.has(de)) return 0;
+  seen.add(de);
+  let out = 0;
+  if (isConnectedRectangular(de)) {
+    out++;
+    for (const c of de.getContents()) {
+      out += countConnectedElements(c, seen);
+    }
+  }
+  return out;
+}
+
 /**
  * Run RHD grouping and layer-constraint placement.
  * Prefer {@link layout} for paint {@link LayoutData}; this is for debug
@@ -56,15 +74,15 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
   ensureLogFactory();
 
   const ef = new LayoutDiagramElementFactory();
-  const elements = Util.countConnectedElements(diagram);
+  const elements = countConnectedElements(diagram);
   const ch = new BasicContradictionHandler();
-  const strategy = new GeneratorBasedGroupingStrategyImpl(
+  const strategy = new GeneratorGroupingStrategyImpl(
     diagram,
     elements,
     ch,
     ef,
   );
-  strategy.buildInitialGroups();
+  new GroupPhase(diagram, elements, ch, ef, strategy).buildInitialGroups();
   const grouping = strategy.group();
 
   const groups = [...grouping.groups()];

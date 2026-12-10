@@ -1,7 +1,6 @@
 import { Layout } from "@kite9/model";
-import type { BiDirectional, Connected, Direction, Rectangular } from "@kite9/model";
+import type { BiDirectional, Connected, Direction, GroupLinkNode, Rectangular } from "@kite9/model";
 import { LogicException } from "../../../../../logging/LogicException.js";
-import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import type { Group } from "./Group.js";
 
 export interface LeafGroup extends Group {

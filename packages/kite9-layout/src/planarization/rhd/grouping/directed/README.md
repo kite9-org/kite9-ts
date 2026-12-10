@@ -2,27 +2,35 @@
 
 Axis-aware grouping: directed edges force merges into **X-first** or **Y-first** planes before the two sides combine. Leaf/compound types, link managers, merge state, and layout set-points for compounds live here.
 
-Production entry: `GeneratorBasedGroupingStrategyImpl` extends [`AxisHandlingGroupingStrategy`](AxisHandlingGroupingStrategy.ts) → [`AbstractRuleBasedGroupingStrategy`](AbstractRuleBasedGroupingStrategy.ts). Generators/rules sit one level up; this package owns the axis machinery they score against.
+Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGroupingStrategy`](AbstractDirectedGroupingStrategy.ts) (implements [`DirectedGroupingStrategy`](DirectedGroupingStrategy.ts)). Generators/rules sit one level up; this package owns the axis machinery they score against.
 
 ## Merge planes
 
-[`MergePlane`](MergePlane.ts) on each group’s [`DirectedGroupAxis`](group/DirectedGroupAxis.ts):
+[`MergePlane`](merge/MergePlane.ts) on each group’s [`DirectedGroupAxis`](group/DirectedGroupAxis.ts):
 
 | Plane | Meaning |
 |-------|---------|
-| `UNKNOWN` | No committed axis (undirected / free) |
+| `UNDIRECTED` | No committed axis (undirected / free) |
 | `X_FIRST_MERGE` | Owns horizontal (L/R) completion |
 | `Y_FIRST_MERGE` | Owns vertical (U/D) completion |
 
-Compatible merges stay in one plane (or absorb `UNKNOWN`). X_FIRST and Y_FIRST never merge until each side finishes — no directed leavers on that plane **and**, for compounds larger than a directed pair, no unfinished compass sides that still have a live sibling on that container (`completedDirectionalMerge`); then they combine at a higher undirected level.
+Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `completedDirectionalMerge` is true on **both** twins: no unincluded directed leavers on the group itself, and every **live** directed leaf in the immediate containers of those leaves (plus nested containers) is already in the compound’s leaf set (`C ⊆ A`). That X∪Y NON-LAYOUT merge is proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (75), after perp unsure, so directed/perp options drain first.
+
+Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per plane**: finishing X promotes only X-plane groups and can make the parent live on X while Y continues.
 
 **Axis vs perpendicular:** for Y-first, axis work builds columns (U/D singles); perpendicular groups those columns (L/R). X-first swaps axes. Axis priorities favour single directed merges; perpendicular ones favour container completion.
 
 ## Strategy stack
 
-**`AbstractRuleBasedGroupingStrategy`** — decade ladder for merge priorities (`AXIS_SINGLE_NEIGHBOUR` = 0 … `CONTAINER_NEIGHBOUR` = 110), plane compatibility via `DirectedGroupAxis.getMergePlane`, and `MergeScorer` min-score evaluation. See [../rules/README.md](../rules/README.md).
+**`AbstractDirectedGroupingStrategy`** — scorers, merge orchestration, directed leaf/compound creation, and X∪Y combine. Implements [`DirectedGroupingStrategy`](DirectedGroupingStrategy.ts). Heavier pieces live in [`helpers/`](helpers/):
 
-**`AxisHandlingGroupingStrategy`** — creates directed leaf/compound groups, runs `identifyGroupDirection` on each merge (layout + `aligned`), checks internal contradictions on directed links, and combines exhausted X/Y compounds.
+| Helper | Role |
+|--------|------|
+| [`identifyGroupDirection.ts`](helpers/identifyGroupDirection.ts) | Layout set-points, shared-container / buddy axis, internal contradictions |
+| [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Per-plane complete / start / promote / `updateContainers` |
+| [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
+| [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
+| [`directedLeafCoverage.ts`](helpers/directedLeafCoverage.ts) | C⊆A directed-leaf coverage for X∪Y combine |
 
 ## Directed types
 
@@ -30,9 +38,10 @@ Compatible merges stay in one plane (or absorb `UNKNOWN`). X_FIRST and Y_FIRST n
 |-------|------|
 | [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with `DirectedGroupAxis` + `DirectedLinkManager` |
 | [`DirectedLinkManager`](group/DirectedLinkManager.ts) | Plane-filtered links; nearest-neighbour / container flags for generators |
-| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Live-container merge typing; “no directed merge needed” shape index |
-| [`ContainerMergeType`](ContainerMergeType.ts) | `WITHIN_LIVE_CONTAINER` / `JOINING_EXTRA_CONTAINERS` / `NO_LIVE_CONTAINER` priority nudge |
-| [`MergeScorer`](MergeScorer.ts) | Filter-in scorer (`score` → number \| null; `minimumPossibleScore`) |
+| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Per-plane CSI / liveness + axis-combine / C⊆A (extends `BasicMergeState`) |
+| [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `resultingMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
+| [`ContainerMergeType`](merge/ContainerMergeType.ts) | `WITHIN_LIVE_CONTAINER` / `JOINING_EXTRA_CONTAINERS` / `NO_LIVE_CONTAINER` priority nudge |
+| [`DirectedMergeScorer`](DirectedMergeScorer.ts) | Filter-in scorer (`score(mo, ms)` → number \| null; `minimumPossibleScore`) |
 
 Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.md](../basic/group/README.md); this package consumes it when setting layout.
 
@@ -62,6 +71,6 @@ Use `direction` (and any directed internal edge) to pick **`FIXED_ON_CREATION`**
 ## Related
 
 - [../README.md](../README.md) — overall merge loop
-- [../generators/README.md](../generators/README.md) — option proposers
-- [../rules/README.md](../rules/README.md) — priority rules
+- [../generator/README.md](../generator/README.md) — option proposers
+- [./rules/README.md](./rules/README.md) — priority rules
 - [../basic/group/README.md](../basic/group/README.md) — `containerOrientations` model

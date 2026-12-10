@@ -3,7 +3,7 @@ import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import { AbstractCompoundGroup } from "../../basic/group/AbstractCompoundGroup.js";
 import type { Group } from "../../basic/group/Group.js";
-import { MergePlane } from "../MergePlane.js";
+import { MergePlane } from "../merge/MergePlane.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { DirectedGroupAxis } from "./DirectedGroupAxis.js";
 import { DirectedLinkManager } from "./DirectedLinkManager.js";
@@ -41,7 +41,7 @@ export class DirectedCompoundGroup extends AbstractCompoundGroup {
   ): DirectedGroupAxis {
     const used = new DirectedGroupAxis(log, this);
     let axis = DirectedGroupAxis.getMergePlane(a, b);
-    if (axis === MergePlane.UNKNOWN) {
+    if (axis === MergePlane.UNDIRECTED) {
       if (alignedDirection != null) {
         switch (alignedDirection) {
           case Direction.UP:
@@ -72,7 +72,7 @@ export class DirectedCompoundGroup extends AbstractCompoundGroup {
         used.isVertical = true;
         break;
       default:
-        used.state = MergePlane.UNKNOWN;
+        used.state = MergePlane.UNDIRECTED;
         used.isVertical = true;
         used.isHorizontal = true;
         break;

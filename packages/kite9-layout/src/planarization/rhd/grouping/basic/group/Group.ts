@@ -1,6 +1,6 @@
 import type { Deterministic, Direction, Layout, Rectangular } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
-import type { GroupAxis } from "../../../GroupAxis.js";
+import type { GroupAxis } from "./GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
 import type { CompoundGroup } from "./CompoundGroup.js";
 import type { LeafGroup } from "./LeafGroup.js";

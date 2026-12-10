@@ -1,5 +1,5 @@
+import type { GroupLinkNode } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
-import type { GroupLinkNode } from "../../GroupLinkNode.js";
 import { AbstractLeafGroup } from "../../basic/group/AbstractLeafGroup.js";
 import type { ContainerOrientation } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";

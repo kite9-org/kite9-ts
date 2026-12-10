@@ -1,17 +1,18 @@
 {
   "grid": {
-    "contentCols": 3,
+    "contentCols": 4,
     "contentRows": 3
   },
   "placements": [
     {
       "id": "A",
       "col": 1,
-      "row": 1
+      "row": 1,
+      "colEnd": 2
     },
     {
       "id": "Av",
-      "col": 3,
+      "col": 4,
       "row": 1
     },
     {
@@ -34,17 +35,31 @@
       "type": "percentage"
     },
     {
-      "id": "A__hub__up",
+      "id": "A__hub__up__0",
       "onId": "A",
       "edge": "up",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "A__hub__down",
+      "id": "A__hub__up__1",
+      "onId": "A",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "A__hub__down__0",
       "onId": "A",
       "edge": "down",
-      "along": 50,
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "A__hub__down__1",
+      "onId": "A",
+      "edge": "down",
+      "along": 75,
       "type": "percentage"
     },
     {
@@ -108,7 +123,8 @@
   "sizing": {
     "grid": {
       "contentColSizes": [
-        56,
+        55,
+        40,
         40,
         64
       ],
@@ -118,7 +134,8 @@
         61
       ],
       "colSizes": [
-        56,
+        55,
+        40,
         40,
         64
       ],
@@ -178,8 +195,8 @@
       "endId": "Av__hub__left",
       "route": [
         {
-          "xi": 1,
-          "track": "v1"
+          "xi": 2,
+          "track": "v2"
         },
         {
           "yi": 0,
@@ -188,7 +205,7 @@
       ]
     },
     "ab": {
-      "startId": "A__hub__down",
+      "startId": "A__hub__down__0",
       "endId": "B__hub__up",
       "route": [
         {

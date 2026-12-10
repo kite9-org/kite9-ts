@@ -2,11 +2,16 @@ import { Direction, reverseDirection, type Layout, type Rectangular } from "@kit
 import { Kite9LogFactory } from "../../../../kite9-layout/src/logging/Kite9Log.js";
 import { NullKite9Log } from "../../../../kite9-layout/src/logging/NullKite9Log.js";
 import type { Group } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/group/Group.js";
-import type { BasicMergeState } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/merge/BasicMergeState.js";
-import { MergeOption } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/merge/MergeOption.js";
-import { MergePlane } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/MergePlane.js";
+import {
+  createDirectedMergeOption,
+} from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/DirectedMergeOption.js";
+import type { DirectedMergeState } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/DirectedMergeState.js";
+import {
+  ALL_MERGE_PLANES,
+  MergePlane,
+} from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/group/DirectedGroupAxis.js";
-import { GeneratorBasedGroupingStrategyImpl } from "../../../../kite9-layout/src/planarization/rhd/grouping/generators/GeneratorBasedGroupingStrategyImpl.js";
+import { GeneratorGroupingStrategyImpl } from "../../../../kite9-layout/src/planarization/rhd/grouping/generator/GeneratorGroupingStrategyImpl.js";
 import { BasicContradictionHandler } from "../../../../kite9-layout/src/planarization/rhd/links/BasicContradictionHandler.js";
 import { stubConnected, stubDiagram } from "../../../../kite9-layout/test/helpers/stubs.js";
 
@@ -18,7 +23,7 @@ function unusedFactory(): never {
  * Builds a snapshot of the working groups, then runs the real scoring and merge code.
  * The full leaf order lives in the test separately from the visible group links.
  */
-export class GroupingFixture extends GeneratorBasedGroupingStrategyImpl {
+export class GroupingFixture extends GeneratorGroupingStrategyImpl {
   readonly root: Rectangular;
   private rulesReady = false;
 
@@ -31,14 +36,18 @@ export class GroupingFixture extends GeneratorBasedGroupingStrategyImpl {
       createTemporaryConnected: unusedFactory,
     });
     this.root = root;
-    this.ms.addLiveContainer(root);
+    for (const mp of ALL_MERGE_PLANES) {
+      this.ms.addLiveContainer(root, mp);
+    }
     this.setupMergeState(this.ms);
   }
 
   container(id: string): Rectangular {
     const container = stubConnected(id);
     container._container = this.root;
-    this.ms.addLiveContainer(container);
+    for (const mp of ALL_MERGE_PLANES) {
+      this.ms.addLiveContainer(container, mp);
+    }
     return container;
   }
 
@@ -77,13 +86,14 @@ export class GroupingFixture extends GeneratorBasedGroupingStrategyImpl {
   }
 
   priority(a: Group, b: Group, hub: Group | null = null, side: Direction | null = null) {
-    return this.canGroupsMerge(a, b, this.ms, hub, side);
+    const mo = createDirectedMergeOption(a, b, 0, 0, hub, side, this.ms);
+    return this.scoreMergeOption(mo, this.ms);
   }
 
   cut(a: Group, b: Group, side: Direction | null = null) {
-    const score = this.priority(a, b, null, side);
-    const option = new MergeOption(a, b, 0, score, null, side);
-    return this.createMergedCompoundGroup(this.ms, option);
+    const mo = createDirectedMergeOption(a, b, 0, 0, null, side, this.ms);
+    mo.resetPriority(this.scoreMergeOption(mo, this.ms));
+    return this.createMergedCompoundGroup(this.ms, mo);
   }
 
   runOnlyQueuedPair(a: Group, b: Group): Group[] {
@@ -94,7 +104,7 @@ export class GroupingFixture extends GeneratorBasedGroupingStrategyImpl {
     return [...this.ms.groups()];
   }
 
-  protected override setupMergeState(ms: BasicMergeState): void {
+  protected override setupMergeState(ms: DirectedMergeState): void {
     if (this.rulesReady) return;
     super.setupMergeState(ms);
     this.rulesReady = true;
