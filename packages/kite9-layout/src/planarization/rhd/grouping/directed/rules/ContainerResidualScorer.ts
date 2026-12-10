@@ -14,7 +14,7 @@ export class ContainerResidualScorer implements DirectedMergeScorer {
     const a = mo.mk.a;
     const b = mo.mk.b;
     const alignedGroup = mo.alignedGroup;
-    const mp = mo.resultingMergePlane;
+    const mp = mo.mergePlane();
     if (alignedGroup != null) return null;
     if (a.getLink(b) != null) return null;
     if (!passesLeaversGate(a, b, mp, ms)) return null;

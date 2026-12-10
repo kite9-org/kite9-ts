@@ -14,7 +14,7 @@ export class UndirectedAlignedScorer implements DirectedMergeScorer {
     const a = mo.mk.a;
     const b = mo.mk.b;
     const alignedGroup = mo.alignedGroup;
-    const mp = mo.resultingMergePlane;
+    const mp = mo.mergePlane();
     if (alignedGroup == null) return null;
     const link = a.getLink(b);
     if (link != null && link.direction != null) return null;

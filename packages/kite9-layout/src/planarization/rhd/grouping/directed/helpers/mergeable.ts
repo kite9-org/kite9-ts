@@ -88,20 +88,15 @@ function checkContradiction(a: Group, b: Group, axis: MergePlane): boolean {
 
 /**
  * Plane / contradiction gates before scorers run.
- * Returns an early priority (AXIS_COMBINE / INVALID / ILLEGAL), or null to score.
+ * Returns an early priority (INVALID / ILLEGAL), or null to score.
  */
 export function precheckDirectedMerge(
   a: Group,
   b: Group,
-  ms: DirectedMergeState,
   basePriority: number,
 ): number | null {
   if (basePriority === AbstractBasicGroupingStrategy.INVALID_MERGE) {
     return basePriority;
-  }
-  // X∪Y NON-LAYOUT: same leaves, directed work done — getMergePlane is null for X↔Y.
-  if (ms.findAxisCombinePartner(a) === b) {
-    return AXIS_COMBINE;
   }
   const plane = DirectedGroupAxis.getMergePlane(a, b);
   if (plane == null || alreadyMerged(a, plane) || alreadyMerged(b, plane)) {
@@ -147,7 +142,12 @@ export function canGroupsMerge(
   scorers: readonly DirectedMergeScorer[],
   basePriority: number,
 ): number {
-  const early = precheckDirectedMerge(mo.mk.a, mo.mk.b, ms, basePriority);
+  // Axis-combine options already validated by AxisCombineMergeGenerator;
+  // getMergePlane is null for X↔Y so skip plane precheck.
+  if (mo.overrideMergePlane === MergePlane.UNDIRECTED) {
+    return AXIS_COMBINE;
+  }
+  const early = precheckDirectedMerge(mo.mk.a, mo.mk.b, basePriority);
   if (early != null) return early;
   return scoreDirectedMergeOption(mo, ms, scorers);
 }

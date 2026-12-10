@@ -15,10 +15,7 @@ import {
 import type { ContainerOrientation, Group } from "../../basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "../../basic/group/LeafGroup.js";
 import { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
-import {
-  directedLeavesCoveredByCompound,
-  directedLeaversMask,
-} from "../helpers/directedLeafCoverage.js";
+import { directedLeaversMask } from "../helpers/directedLeafCoverage.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import { ContainerMergeType } from "./ContainerMergeType.js";
 import { ALL_MERGE_PLANES, MergePlane } from "./MergePlane.js";
@@ -44,16 +41,8 @@ export class ContainerStateInfo {
 }
 
 /**
- * Kotlin `ShapeIndex`: equal if the same group, or if the groups contain the same leaves; hashed
- * by the group's hash code. Represented as a string key combining both.
- */
-function shapeIndex(g: Group): string {
-  return `${g.hashCode()}|${g.leafList}`;
-}
-
-/**
  * {@link BasicMergeState} plus per-{@link MergePlane} container bookkeeping and
- * axis-combine / C⊆A indexes.
+ * directed-leaf indexes for C⊆A (consumed by AxisCombineMergeGenerator).
  */
 export class DirectedMergeState extends BasicMergeState {
   protected readonly containerStates: Map<Rectangular, Map<MergePlane, ContainerStateInfo>> =
@@ -66,17 +55,14 @@ export class DirectedMergeState extends BasicMergeState {
     [MergePlane.UNDIRECTED, new Set()],
   ]);
 
-  /** live groups based on a key of which leaf groups they contain */
-  private readonly noDirectedMergeNeeded: Map<string, Group> = new Map();
-
   /** Immediate container of each leaf (by leaf group number). */
-  private readonly leafContainerByOrdinal: Map<number, Rectangular> = new Map();
+  readonly leafContainerByOrdinal: Map<number, Rectangular> = new Map();
 
   /** Leaf ordinals that start with directed edges, keyed by immediate container. */
-  private readonly directedLeafOrdinalsByContainer: Map<Rectangular, Set<number>> = new Map();
+  readonly directedLeafOrdinalsByContainer: Map<Rectangular, Set<number>> = new Map();
 
   /** Leaf lookup for live / leaver checks during C ⊆ A. */
-  private readonly leafByOrdinal: Map<number, LeafGroup> = new Map();
+  readonly leafByOrdinal: Map<number, LeafGroup> = new Map();
 
   constructor(ch: ContradictionHandler, elements: number) {
     super(ch, elements);
@@ -107,10 +93,6 @@ export class DirectedMergeState extends BasicMergeState {
     const mp = DirectedGroupAxis.getState(a);
     for (const c of containersOf(a)) {
       this.containerStates.get(c)?.get(mp)?.contents.delete(a);
-    }
-    const i = shapeIndex(a);
-    if (this.noDirectedMergeNeeded.get(i) === a) {
-      this.noDirectedMergeNeeded.delete(i);
     }
   }
 
@@ -283,60 +265,6 @@ export class DirectedMergeState extends BasicMergeState {
     const ac = this.containersFor(a);
     const bc = this.containersFor(b);
     return hasDifferentContainers(ac, bc) && hasDifferentContainers(bc, ac);
-  }
-
-  /**
-   * True when directed work for this group is exhausted enough for X∪Y NON-LAYOUT combine
-   * (AxisCombineMergeGenerator / AXIS_COMBINE = 75):
-   * - the group itself has no unincluded directed leavers, and
-   * - every directed leaf in the immediate containers of this group's leaves
-   *   (plus nested containers under those) is already in this group's leaf set.
-   */
-  completedDirectionalMerge(combined: Group): boolean {
-    if (this.hasUnincludedDirectedLinks(combined)) return false;
-    return directedLeavesCoveredByCompound(
-      combined,
-      this.leafContainerByOrdinal,
-      this.directedLeafOrdinalsByContainer,
-      this.leafByOrdinal,
-    );
-  }
-
-  private hasUnincludedDirectedLinks(g: Group): boolean {
-    return g.linkManager.subset(directedLeaversMask()).length > 0;
-  }
-
-  /**
-   * Other-plane live compound with the same leaves, when both sides have finished
-   * directed work (for X∪Y combine).
-   */
-  findAxisCombinePartner(a: Group): Group | null {
-    if (!this.completedDirectionalMerge(a)) return null;
-    const key = shapeIndex(a);
-    const aPlane = DirectedGroupAxis.getState(a);
-    for (const g of this.groups()) {
-      if (g === a) continue;
-      if (shapeIndex(g) !== key) continue;
-      if (DirectedGroupAxis.getState(g) === aPlane) continue;
-      if (!this.completedDirectionalMerge(g)) continue;
-      return g;
-    }
-    return null;
-  }
-
-  getCompoundGroupWithSameContents(g: Group): Group | null {
-    return this.findAxisCombinePartner(g) ?? this.noDirectedMergeNeeded.get(shapeIndex(g)) ?? null;
-  }
-
-  override addLiveGroup(group: Group): void {
-    super.addLiveGroup(group);
-    if (this.completedDirectionalMerge(group)) {
-      const i = shapeIndex(group);
-      const existing = this.noDirectedMergeNeeded.get(i);
-      if (existing == null) {
-        this.noDirectedMergeNeeded.set(i, group);
-      }
-    }
   }
 }
 

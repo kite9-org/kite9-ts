@@ -2,15 +2,14 @@ import { Direction, reverseDirection, type Layout, type Rectangular } from "@kit
 import { Kite9LogFactory } from "../../../../kite9-layout/src/logging/Kite9Log.js";
 import { NullKite9Log } from "../../../../kite9-layout/src/logging/NullKite9Log.js";
 import type { Group } from "../../../../kite9-layout/src/planarization/rhd/grouping/basic/group/Group.js";
-import {
-  createDirectedMergeOption,
-} from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/DirectedMergeOption.js";
+import { DirectedMergeOption } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/DirectedMergeState.js";
 import {
   ALL_MERGE_PLANES,
   MergePlane,
 } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/group/DirectedGroupAxis.js";
+import { identifyCombinedGroupLayout } from "../../../../kite9-layout/src/planarization/rhd/grouping/directed/helpers/identifyCombinedGroupLayout.js";
 import { GeneratorGroupingStrategyImpl } from "../../../../kite9-layout/src/planarization/rhd/grouping/generator/GeneratorGroupingStrategyImpl.js";
 import { BasicContradictionHandler } from "../../../../kite9-layout/src/planarization/rhd/links/BasicContradictionHandler.js";
 import { stubConnected, stubDiagram } from "../../../../kite9-layout/test/helpers/stubs.js";
@@ -70,7 +69,7 @@ export class GroupingFixture extends GeneratorGroupingStrategyImpl {
 
   compound(a: Group, b: Group) {
     const compound = this.createCompoundGroup(a, b, false, null);
-    this.identifyGroupDirection(compound, this.ms);
+    identifyCombinedGroupLayout(compound, this.ms);
     for (const o of compound.containerOrientations) {
       this.ms.addGroupToContainer(compound, o.container, o);
     }
@@ -86,12 +85,12 @@ export class GroupingFixture extends GeneratorGroupingStrategyImpl {
   }
 
   priority(a: Group, b: Group, hub: Group | null = null, side: Direction | null = null) {
-    const mo = createDirectedMergeOption(a, b, 0, 0, hub, side, this.ms);
+    const mo = new DirectedMergeOption(a, b, 0, 0, hub, side);
     return this.scoreMergeOption(mo, this.ms);
   }
 
   cut(a: Group, b: Group, side: Direction | null = null) {
-    const mo = createDirectedMergeOption(a, b, 0, 0, null, side, this.ms);
+    const mo = new DirectedMergeOption(a, b, 0, 0, null, side);
     mo.resetPriority(this.scoreMergeOption(mo, this.ms));
     return this.createMergedCompoundGroup(this.ms, mo);
   }

@@ -2,10 +2,7 @@ import type { Direction, Rectangular } from "@kite9/model";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { Group } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
-import {
-  createDirectedMergeOption,
-  type DirectedMergeOption,
-} from "../../directed/merge/DirectedMergeOption.js";
+import { DirectedMergeOption } from "../../directed/merge/DirectedMergeOption.js";
 import { MergePlane } from "../../directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
@@ -83,14 +80,13 @@ export abstract class AbstractWaitingContainerMergeGenerator extends AbstractMer
           byPlane.set(mp, waitList);
         }
         const p = this.getMyBestPriority();
-        const mo = createDirectedMergeOption(
+        const mo = new DirectedMergeOption(
           g1,
           g2,
           this.ms.nextMergeOptionNumber(),
           p,
           alignedGroup,
           alignedSide,
-          this.ms,
         );
         waitList.push(mo);
       }

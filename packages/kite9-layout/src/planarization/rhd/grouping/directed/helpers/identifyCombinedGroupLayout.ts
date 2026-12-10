@@ -294,11 +294,21 @@ function getCommonContainer(out: CompoundGroup, ms: DirectedMergeState): Rectang
  * 1. Shared incomplete container → complete vs building bucket
  * 2. Else directed internal edge / buddy TBD
  */
-export function identifyGroupDirection(
+export function identifyCombinedGroupLayout(
   out: CompoundGroup,
   ms: DirectedMergeState,
   mo?: DirectedMergeOption,
 ): void {
+
+  if (mo != null && mo.overrideMergePlane === MergePlane.UNDIRECTED) {
+    const outPlane = DirectedGroupAxis.getState(out);
+    out.containerOrientations = mergeOrientations(out.a, out.b, (cont) =>
+      ms.isContainerIncomplete(cont, outPlane),
+    );
+    out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
+    return;
+  }
+
   const c = getCommonContainer(out, ms);
   const containerAxis = getAxisLayoutForContainer(c);
   checkForInternalContradictions(out, out.internalLinkA, out.internalLinkB, ms);

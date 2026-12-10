@@ -23,7 +23,7 @@ import { DirectedSingleScorer } from "./rules/DirectedSingleScorer.js";
 import { SameOrientationScorer } from "./rules/SameOrientationScorer.js";
 import { UndirectedAlignedScorer } from "./rules/UndirectedAlignedScorer.js";
 import { UndirectedLinkedScorer } from "./rules/UndirectedLinkedScorer.js";
-import { ALL_MERGE_PLANES, type MergePlane } from "./merge/MergePlane.js";
+import { ALL_MERGE_PLANES, MergePlane } from "./merge/MergePlane.js";
 import { DirectedCompoundGroup } from "./group/DirectedCompoundGroup.js";
 import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLeafGroup } from "./group/DirectedLeafGroup.js";
@@ -40,7 +40,7 @@ import {
   updateContainers,
   type ContainerLifecycleHost,
 } from "./helpers/containerLifecycle.js";
-import { identifyGroupDirection as identifyGroupDirectionHelper } from "./helpers/identifyGroupDirection.js";
+import { identifyCombinedGroupLayout } from "./helpers/identifyCombinedGroupLayout.js";
 import {
   canGroupsMerge as canGroupsMergeHelper,
   getWorkingGroup as getWorkingGroupHelper,
@@ -63,24 +63,25 @@ export abstract class AbstractDirectedGroupingStrategy
   static LAST_MERGE_DEBUG: string | null = null;
 
   /**
-   * Ascending {@link DirectedMergeScorer.minimumPossibleScore} — short-circuit when floor >= best.
+   * Sorted ascending by {@link DirectedMergeScorer.minimumPossibleScore} in the
+   * constructor so short-circuit when floor >= best stays correct.
    */
   protected readonly scorers: DirectedMergeScorer[] = [
-    new SameOrientationScorer(true), // 0
-    new ContainerCompletionScorer(true), // 0
-    new DirectedSingleScorer(true), // 0
-    new BuddyPerfectScorer(true), // 10
-    new DirectedMultiScorer(true), // 20
-    new SameOrientationScorer(false), // 30
-    new ContainerCompletionScorer(false), // 30
-    new DirectedSingleScorer(false), // 30
-    new BuddyPerfectScorer(false), // 40
-    new DirectedMultiScorer(false), // 50
-    new BuddyHalfScorer(true), // 60
-    new BuddyHalfScorer(false), // 70
-    new UndirectedLinkedScorer(), // 80
-    new UndirectedAlignedScorer(), // 90
-    new ContainerResidualScorer(), // 110
+    new SameOrientationScorer(true),
+    new ContainerCompletionScorer(true),
+    new DirectedSingleScorer(true),
+    new BuddyPerfectScorer(true),
+    new DirectedMultiScorer(true),
+    new SameOrientationScorer(false),
+    new ContainerCompletionScorer(false),
+    new DirectedSingleScorer(false),
+    new BuddyPerfectScorer(false),
+    new DirectedMultiScorer(false),
+    new BuddyHalfScorer(true),
+    new BuddyHalfScorer(false),
+    new UndirectedLinkedScorer(),
+    new UndirectedAlignedScorer(),
+    new ContainerResidualScorer(),
   ];
 
   constructor(
@@ -91,6 +92,9 @@ export abstract class AbstractDirectedGroupingStrategy
     readonly ms: DirectedMergeState,
   ) {
     super(top, elements, ch, ef);
+    this.scorers.sort(
+      (a, b) => a.minimumPossibleScore() - b.minimumPossibleScore(),
+    );
     if (!this.log.go()) {
       AbstractDirectedGroupingStrategy.LAST_MERGE_DEBUG = "";
     } else {
@@ -201,8 +205,16 @@ export abstract class AbstractDirectedGroupingStrategy
     ms: DirectedMergeState,
     mo: DirectedMergeOption,
   ): CompoundGroup {
-    const out = this.createCompoundGroup(mo.mk.a, mo.mk.b, false, mo);
-    this.identifyGroupDirection(out, ms, mo);
+    // X∪Y: overrideMergePlane is UNDIRECTED; same leaves → treatAsLeaf + size of one side.
+    const axisCombine = mo.overrideMergePlane === MergePlane.UNDIRECTED;
+    const out = this.createCompoundGroup(
+      mo.mk.a,
+      mo.mk.b,
+      axisCombine,
+      mo,
+      axisCombine ? mo.mk.a.size : undefined,
+    );
+    identifyCombinedGroupLayout(out, ms, mo);
 
     this.log.send(
       this.log.go()
@@ -213,18 +225,6 @@ export abstract class AbstractDirectedGroupingStrategy
 
     this.writeGroup(out, mo);
     return out;
-  }
-
-  /**
-   * Decides layout set-point (numbered hierarchy in basic/group README).
-   * Implementation: {@link identifyGroupDirectionHelper}.
-   */
-  identifyGroupDirection(
-    out: CompoundGroup,
-    ms: DirectedMergeState,
-    mo?: DirectedMergeOption,
-  ): void {
-    identifyGroupDirectionHelper(out, ms, mo);
   }
 
   protected writeGroup(g: CompoundGroup, mo: DirectedMergeOption): void {
@@ -279,6 +279,7 @@ export abstract class AbstractDirectedGroupingStrategy
       this.log,
       directed?.alignedDirection ?? null,
       mo?.priority ?? null,
+      directed?.overrideMergePlane ?? null,
     );
     this.groupCount++;
     return out;

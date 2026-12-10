@@ -14,7 +14,7 @@ Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGrou
 | `X_FIRST_MERGE` | Owns horizontal (L/R) completion |
 | `Y_FIRST_MERGE` | Owns vertical (U/D) completion |
 
-Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `completedDirectionalMerge` is true on **both** twins: no unincluded directed leavers on the group itself, and every **live** directed leaf in the immediate containers of those leaves (plus nested containers) is already in the compound’s leaf set (`C ⊆ A`). That X∪Y NON-LAYOUT merge is proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (75), after perp unsure, so directed/perp options drain first.
+Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `completedDirectionalMerge` (on `AxisCombineMergeGenerator`) is true on **both** twins: no unincluded directed leavers on the group itself, and every **live** directed leaf in the immediate containers of those leaves (plus nested containers) is already in the compound’s leaf set (`C ⊆ A`). That X∪Y NON-LAYOUT merge is proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (80), after perp unsure, so directed/perp options drain first.
 
 Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per plane**: finishing X promotes only X-plane groups and can make the parent live on X while Y continues.
 
@@ -26,7 +26,7 @@ Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per pl
 
 | Helper | Role |
 |--------|------|
-| [`identifyGroupDirection.ts`](helpers/identifyGroupDirection.ts) | Layout set-points, shared-container / buddy axis, internal contradictions |
+| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Layout set-points, shared-container / buddy axis, internal contradictions |
 | [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Per-plane complete / start / promote / `updateContainers` |
 | [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
 | [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
@@ -38,8 +38,8 @@ Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per pl
 |-------|------|
 | [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with MergePlane `DirectedGroupAxis` + `DirectedLinkManager`; parents via `Group.getParents()` |
 | [`DirectedLinkManager`](group/DirectedLinkManager.ts) | Plane-filtered links; nearest-neighbour / container flags for generators |
-| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Per-plane CSI / liveness + axis-combine / C⊆A (extends `BasicMergeState`) |
-| [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `resultingMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
+| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Per-plane CSI / liveness + directed-leaf indexes for C⊆A (extends `BasicMergeState`) |
+| [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `overrideMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
 | [`ContainerMergeType`](merge/ContainerMergeType.ts) | `WITHIN_LIVE_CONTAINER` / `JOINING_EXTRA_CONTAINERS` / `NO_LIVE_CONTAINER` priority nudge |
 | [`DirectedMergeScorer`](DirectedMergeScorer.ts) | Filter-in scorer (`score(mo, ms)` → number \| null; `minimumPossibleScore`) |
 
@@ -47,7 +47,7 @@ Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.
 
 ## Compound layout set-points
 
-When merging `a` and `b`, `identifyGroupDirection` decides:
+When merging `a` and `b`, `identifyCombinedGroupLayout` decides:
 
 **1. Groups share an incomplete container?**
 

@@ -3,7 +3,6 @@ import type { Group } from "../../basic/group/Group.js";
 import { MergeOption } from "../../basic/merge/MergeOption.js";
 import type { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
-import type { DirectedMergeState } from "./DirectedMergeState.js";
 import { MergePlane } from "./MergePlane.js";
 
 const INT_MAX = 2147483647;
@@ -13,7 +12,7 @@ function cmp(a: number, b: number): number {
 }
 
 /**
- * Directed merge candidate: buddy alignment, resulting plane, and queue tie-break metrics.
+ * Directed merge candidate: buddy alignment, optional plane override, and queue metrics.
  */
 export class DirectedMergeOption extends MergeOption {
   private alignmentGroupSize: number;
@@ -25,19 +24,38 @@ export class DirectedMergeOption extends MergeOption {
   /** size of the groups, in terms of contained items subsumed */
   private size: number;
 
+  /** May be rewritten when working groups are resolved. */
+  alignedGroup: Group | null;
+  readonly alignedDirection: Direction | null;
+  /**
+   * Plane force from the proposer. Only {@link MergePlane.UNDIRECTED} (axis-combine)
+   * or `null` (derive via {@link mergePlane}).
+   */
+  readonly overrideMergePlane: MergePlane | null;
+
   constructor(
     a: Group,
     b: Group,
     number: number,
     priority: number,
-    public alignedGroup: Group | null,
-    public alignedDirection: Direction | null,
-    public resultingMergePlane: MergePlane,
-    public horizontalMergesFirst: boolean,
+    alignedGroup: Group | null,
+    alignedDirection: Direction | null,
+    overrideMergePlane: MergePlane | null = null,
   ) {
     super(a, b, number, priority);
+    this.alignedGroup = alignedGroup;
+    this.alignedDirection = alignedDirection;
+    this.overrideMergePlane = overrideMergePlane;
     this.alignmentGroupSize = alignedGroup?.size ?? INT_MAX;
     this.size = this.mk.a.size + this.mk.b.size;
+  }
+
+  mergePlane(): MergePlane {
+    return (
+      this.overrideMergePlane ??
+      DirectedGroupAxis.getMergePlane(this.mk.a, this.mk.b) ??
+      MergePlane.UNDIRECTED
+    );
   }
 
   override compareTo(other: MergeOption): number {
@@ -84,8 +102,7 @@ export class DirectedMergeOption extends MergeOption {
       this.mk.b.groupNumber +
       "(" +
       this.mk.b.size +
-      "): plane=" +
-      this.resultingMergePlane +
+      "): mp=" + this.mergePlane() +
       " i=" +
       this.linksIncluded +
       " a=" +
@@ -139,66 +156,4 @@ export class DirectedMergeOption extends MergeOption {
       }
     }
   }
-}
-
-function resolveResultingMergePlane(
-  a: Group,
-  b: Group,
-  ms: DirectedMergeState,
-): MergePlane {
-  if (ms.findAxisCombinePartner(a) === b) {
-    return MergePlane.UNDIRECTED;
-  }
-  return DirectedGroupAxis.getMergePlane(a, b) ?? MergePlane.UNDIRECTED;
-}
-
-function resolveHorizontalMergesFirst(
-  a: Group,
-  b: Group,
-  resultingMergePlane: MergePlane,
-): boolean {
-  return !(
-    DirectedGroupAxis.getType(a).state === MergePlane.Y_FIRST_MERGE ||
-    DirectedGroupAxis.getType(b).state === MergePlane.Y_FIRST_MERGE ||
-    resultingMergePlane === MergePlane.Y_FIRST_MERGE
-  );
-}
-
-/** Refresh plane / horiz-first after working-group resolution mutates `mk`. */
-export function refreshResultingMergePlane(
-  mo: DirectedMergeOption,
-  ms: DirectedMergeState,
-): void {
-  mo.resultingMergePlane = resolveResultingMergePlane(mo.mk.a, mo.mk.b, ms);
-  mo.horizontalMergesFirst = resolveHorizontalMergesFirst(
-    mo.mk.a,
-    mo.mk.b,
-    mo.resultingMergePlane,
-  );
-}
-
-/**
- * Build a directed option with plane / horiz-first derived from axis state
- * (axis-combine → UNDIRECTED when partners match).
- */
-export function createDirectedMergeOption(
-  a: Group,
-  b: Group,
-  number: number,
-  priority: number,
-  alignedGroup: Group | null,
-  alignedSide: Direction | null,
-  ms: DirectedMergeState,
-): DirectedMergeOption {
-  const resultingMergePlane = resolveResultingMergePlane(a, b, ms);
-  return new DirectedMergeOption(
-    a,
-    b,
-    number,
-    priority,
-    alignedGroup,
-    alignedSide,
-    resultingMergePlane,
-    resolveHorizontalMergesFirst(a, b, resultingMergePlane),
-  );
 }

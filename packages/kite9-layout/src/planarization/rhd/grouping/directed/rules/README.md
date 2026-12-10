@@ -36,38 +36,18 @@ Bases from [`priorities.ts`](../merge/priorities.ts) sit on decades. The merge q
 
 | Merge being done | Along-axis | Cross-axis | Undirected |
 |------------------|------------|------------|------------|
-| Single neighbour | `AXIS_SINGLE_NEIGHBOUR` (0) | `PERP_SINGLE_NEIGHBOUR` (30) | `UNDIRECTED_SINGLE_NEIGHBOUR` (80) |
-| Perfect buddies / shared hub | `AXIS_ALIGNED` (10) | `PERP_ALIGNED` (40) | `UNDIRECTED_ALIGNED` (90) |
-| Compatible multi-neighbour | `AXIS_MULTI_NEIGHBOUR` (20) | `PERP_MULTI_NEIGHBOUR` (50) | `UNDIRECTED_MULTI_NEIGHBOUR` (100) |
+| Single neighbour | `AXIS_SINGLE_NEIGHBOUR` (0) | `PERP_SINGLE_NEIGHBOUR` (30) | `UNDIRECTED_SINGLE_NEIGHBOUR` (90) |
+| Perfect buddies / shared hub | `AXIS_ALIGNED` (10) | `PERP_ALIGNED` (40) | `UNDIRECTED_ALIGNED` (100) |
+| Compatible multi-neighbour | `AXIS_MULTI_NEIGHBOUR` (20) | `PERP_MULTI_NEIGHBOUR` (50) | `UNDIRECTED_MULTI_NEIGHBOUR` (110) |
 | Half buddies | `AXIS_ALIGNED_UNSURE` (60) | `PERP_ALIGNED_UNSURE` (70) | — |
-| X∪Y axis combine (NON-LAYOUT) | `AXIS_COMBINE` (75) | same | — |
-| Residual unlinked in-container | — | — | `CONTAINER_NEIGHBOUR` (110) |
+| X∪Y axis combine (NON-LAYOUT) | `AXIS_COMBINE` (80) | same | — |
+| Residual unlinked in-container | — | — | `CONTAINER_NEIGHBOUR` (120) |
 
 **Container modifiers (in-class).** Added to every base except `AXIS_SINGLE_NEIGHBOUR`, which stays at **0**:
 
 - **+0 `WITHIN_LIVE_CONTAINER`**
 - **+1 `JOINING_EXTRA_CONTAINERS`**
 - **+2 `NO_LIVE_CONTAINER`**
-
-## Registration order (ascending floor)
-
-Owned by `AbstractDirectedGroupingStrategy.scorers`:
-
-1. `SameOrientationScorer(true)` — 0
-2. `ContainerCompletionScorer(true)` — 0
-3. `DirectedSingleScorer(true)` — 0
-4. `BuddyPerfectScorer(true)` — 10
-5. `DirectedMultiScorer(true)` — 20
-6. `SameOrientationScorer(false)` — 30
-7. `ContainerCompletionScorer(false)` — 30
-8. `DirectedSingleScorer(false)` — 30
-9. `BuddyPerfectScorer(false)` — 40
-10. `DirectedMultiScorer(false)` — 50
-11. `BuddyHalfScorer(true)` — 60
-12. `BuddyHalfScorer(false)` — 70
-13. `UndirectedLinkedScorer` — 80
-14. `UndirectedAlignedScorer` — 90
-15. `ContainerResidualScorer` — 110
 
 If no scorer matches: `ILLEGAL_PRIORITY` (`1000`).
 
@@ -81,9 +61,9 @@ If no scorer matches: `ILLEGAL_PRIORITY` (`1000`).
 | `BuddyPerfectScorer(axis/perp)` | 10 / 40 | Hub NN equality + PERFECT quality |
 | `DirectedMultiScorer(axis/perp)` | 20 / 50 | Mutual directed NN + compatible subgroup |
 | `BuddyHalfScorer(axis/perp)` | 60 / 70 | Hub NN equality + HALF quality |
-| `UndirectedLinkedScorer` | 80 | Undirected A↔B + leavers gate |
-| `UndirectedAlignedScorer` | 90 | `alignedGroup` set, no A↔B link, leavers gate |
-| `ContainerResidualScorer` | 110 | No link, no aligned hub, leavers gate |
+| `UndirectedLinkedScorer` | 90 | Undirected A↔B + leavers gate |
+| `UndirectedAlignedScorer` | 100 | `alignedGroup` set, no A↔B link, leavers gate |
+| `ContainerResidualScorer` | 120 | No link, no aligned hub, leavers gate |
 
 ---
 

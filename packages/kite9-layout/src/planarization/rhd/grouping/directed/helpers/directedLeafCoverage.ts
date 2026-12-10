@@ -36,6 +36,8 @@ export function expandNestedContainers(roots: Iterable<Rectangular>): Set<Rectan
 }
 
 /**
+ * Whether two different-axis groups can combine: no live directed work remains outside `combined`.
+ *
  * A = leaf ordinals of `combined`.
  * B = immediate containers of those leaves.
  * B2 = B plus nested connected-rectangular containers.

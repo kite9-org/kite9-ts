@@ -36,7 +36,7 @@ export interface Group extends Deterministic {
   readonly kind: "leaf" | "compound";
 
   /**
-   * Incomplete-container roles (empty = none left). See identifyGroupDirection hierarchy
+   * Incomplete-container roles (empty = none left). See identifyCombinedGroupLayout hierarchy
    * and {@link ./container-orientation.ts}.
    */
   containerOrientations: ContainerOrientation[];

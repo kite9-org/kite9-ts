@@ -21,7 +21,7 @@ Do not introduce reverse or skip-layer imports (e.g. `basic` → `directed`, `di
 ## How a merge works
 
 1. **Init** — leaves are mapped into containers; bottom-level mergeable containers become *live* and their contents enter the live-group set.
-2. **Propose** — for each live group, each registered **generator** offers `DirectedMergeOption`s (pairwise A+B, optionally with an `alignedGroup` hub; `resultingMergePlane` set at create).
+2. **Propose** — for each live group, each registered **generator** offers `DirectedMergeOption`s (pairwise A+B, optionally with an `alignedGroup` hub.
 3. **Score** — plane precheck then **scorers** (`score(mo, ms)`, filter-in only) in ascending floor order; the **minimum** finite priority wins (lower is better), with short-circuit when later floors cannot beat the best. Illegal / incompatible options are dropped.
 4. **Apply** — best option becomes a `CompoundGroup`; A and B leave the live set; links and container mappings update.
 5. **Containers** — when a live container’s contents are fully merged it is *completed*, groups promote to the parent, and the parent may become live.
@@ -61,7 +61,7 @@ So a container is live only while children are done and its own contents are sti
 
 ## Compound layout
 
-When a compound is created, `identifyGroupDirection` (in [`directed/`](directed/README.md)) sets layout / `aligned` from **`containerOrientations[]`** — see that README’s set-points section. Orientation model: [`basic/group/README.md`](basic/group/README.md).
+When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from **`containerOrientations[]`** — see that README’s set-points section. Orientation model: [`basic/group/README.md`](basic/group/README.md).
 
 ## Related
 

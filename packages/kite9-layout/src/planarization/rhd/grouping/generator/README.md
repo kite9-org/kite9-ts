@@ -22,14 +22,14 @@ Buddy merges are perpendicular to the hub side: L/R `alignedSide` → compound l
 | `AxisSingleMergeGenerator` | `AxisSingle` | 0 | Mutual single directed partner in one direction (can span containers) | L, R, U, D | L, R | U, D |
 | `AxisAlignedMergeGenerator` | `InAxisBuddy` | 10 | Buddy pair sharing a common neighbour *along* the axis | L, R, U, D | U, D | L, R |
 | `AxisNeighbourMergeGenerator` | `AxisNeighbour` | 0 | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
-| `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | 80 | Undirected in-container links | L, R, U, D | n/a¹ | n/a¹ |
-| `ContainerUndirectedAlignedMergeGenerator` | `ContainerUndirectedAligned` | 90 | In-container buddy pair sharing an undirected common neighbour | L, R, U, D | n/a¹ | n/a¹ |
+| `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | 90 | Undirected in-container links | L, R, U, D | n/a¹ | n/a¹ |
+| `ContainerUndirectedAlignedMergeGenerator` | `ContainerUndirectedAligned` | 100 | In-container buddy pair sharing an undirected common neighbour | L, R, U, D | n/a¹ | n/a¹ |
 | `ContainerDirectedMergeGenerator` | `ContainerDirected` | 0 | Same-kind ordered body / same-side ports in a live container (ordered or unordered) | L, R, U, D | L, R | U, D |
-| `ContainerCompletionGenerator` | `ContainerCompletion` | 0 | Both `total===count`: cross-kind side↔body↔null, opposite compass (L↔R, U↔D), **or** adjacent L-shape sides | via `identifyGroupDirection` | same | same |
-| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 110 | Ordinal-adjacent live groups (plane-matching; no link required) | L, R, U, D | L, R | U, D |
+| `ContainerCompletionGenerator` | `ContainerCompletion` | 0 | Both `total===count`: cross-kind side↔body↔null, opposite compass (L↔R, U↔D), **or** adjacent L-shape sides | via `identifyCombinedGroupLayout` | same | same |
+| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | 120 | Ordinal-adjacent live groups (plane-matching; no link required) | L, R, U, D | L, R | U, D |
 | `PerpendicularAlignedMergeGenerator` | `ContainerPerpAligned` | 40 | Buddy pair sharing a neighbour *perpendicular* to the axis | n/a | L, R | U, D |
 | `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | 30 | Directed nearest-neighbours perpendicular to the axis | U, D & L, R | U, D | L, R |
-| `AxisCombineMergeGenerator` | `AxisCombine` | 75 | Same-leaf X∪Y NON-LAYOUT when both twins finished directed work (`configureAxisCombineGroup` on apply) | n/a | twin | twin |
+| `AxisCombineMergeGenerator` | `AxisCombine` | 80 | Same-leaf X∪Y NON-LAYOUT when both twins finished directed work (`overrideMergePlane` UNDIRECTED → normal merge) | n/a | twin | twin |
 
 ¹ Generator still iterates; merges into an already-directed plane are usually rejected by `canGroupsMerge` / `getMergePlane` unless the partner is compatible. Resulting plane for two `UNDIRECTED` groups with no directed A↔B link is `UNDIRECTED` (any layout).
 
@@ -180,7 +180,7 @@ Uses each group’s `containerOrientations[]` entry for the live container (`ori
 
 Buckets by side/body. Ordered peers: sort by `order`, propose adjacent pairs (`SameOrientationScorer` enforces `|Δorder| === 1`). Unordered same-side peers (`order == null`, e.g. `-dlN`): propose every pair; scorer returns `AXIS_SINGLE_NEIGHBOUR`. L/R → Y-first compound layout; U/D → X-first. After merge, `mergeOrientations` sets `order = min(...)` and sums `count`. Bucket-complete opposite/cross-kind pairs are `ContainerCompletionGenerator`. Floor `AXIS_SINGLE_NEIGHBOUR`. For `UNDIRECTED`, runs both plane passes.
 
-**A↔B layout** (via `identifyGroupDirection` / building-bucket): horizontal body or U/D sides → L/R axis; vertical body or L/R sides → U/D axis.
+**A↔B layout** (via `identifyCombinedGroupLayout` / building-bucket): horizontal body or U/D sides → L/R axis; vertical body or L/R sides → U/D axis.
 
 ```mermaid
 flowchart LR
@@ -203,9 +203,9 @@ flowchart LR
 When both groups have `total === count` on a live container (null undirected is always `1/1`), offers:
 
 1. **Cross-kind** — side ↔ body ↔ null (compound facing becomes `"mixed"`).
-2. **Opposite compass** — LEFT↔RIGHT or UP↔DOWN (`FIXED_ON_CREATION` polarity via `identifyGroupDirection`).
+2. **Opposite compass** — LEFT↔RIGHT or UP↔DOWN (`FIXED_ON_CREATION` polarity via `identifyCombinedGroupLayout`).
 
-Does not itself set A↔B layout — that is `identifyGroupDirection` after the merge. Floor `AXIS_SINGLE_NEIGHBOUR`; scored by `ContainerCompletionScorer` (axis 0 / perp 30). For `UNDIRECTED`, runs both plane passes.
+Does not itself set A↔B layout — that is `identifyCombinedGroupLayout` after the merge. Floor `AXIS_SINGLE_NEIGHBOUR`; scored by `ContainerCompletionScorer` (axis 0 / perp 30). For `UNDIRECTED`, runs both plane passes.
 
 ---
 

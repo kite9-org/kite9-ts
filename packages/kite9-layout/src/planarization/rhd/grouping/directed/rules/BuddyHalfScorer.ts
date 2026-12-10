@@ -28,7 +28,7 @@ export class BuddyHalfScorer implements DirectedMergeScorer {
     const b = mo.mk.b;
     const alignedGroup = mo.alignedGroup;
     const alignedSide = mo.alignedDirection;
-    const mp = mo.resultingMergePlane;
+    const mp = mo.mergePlane();
     if (alignedGroup == null || alignedSide == null) return null;
     const bt = this.buddyType(a, b, ms, alignedGroup, alignedSide, mp);
     if (bt !== BuddyType.HALF_BUDDY) return null;

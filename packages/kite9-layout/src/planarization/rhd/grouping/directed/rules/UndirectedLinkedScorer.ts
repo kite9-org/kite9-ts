@@ -13,7 +13,7 @@ export class UndirectedLinkedScorer implements DirectedMergeScorer {
   score(mo: DirectedMergeOption, ms: DirectedMergeState): number | null {
     const a = mo.mk.a;
     const b = mo.mk.b;
-    const mp = mo.resultingMergePlane;
+    const mp = mo.mergePlane();
     const link = a.getLink(b);
     if (link == null || link.direction != null) return null;
     if (!passesLeaversGate(a, b, mp, ms)) return null;

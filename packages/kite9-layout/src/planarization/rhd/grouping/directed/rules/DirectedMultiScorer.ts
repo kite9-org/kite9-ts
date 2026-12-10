@@ -28,7 +28,7 @@ export class DirectedMultiScorer implements DirectedMergeScorer {
     const a = mo.mk.a;
     const b = mo.mk.b;
     const alignedGroup = mo.alignedGroup;
-    const mp = mo.resultingMergePlane;
+    const mp = mo.mergePlane();
     if (alignedGroup != null) return null;
     const hit = mutualDirectedNearest(a, b, mp);
     if (hit == null) return null;

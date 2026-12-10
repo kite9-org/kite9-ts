@@ -9,16 +9,12 @@ import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js
 import { MergeKey } from "../basic/merge/MergeKey.js";
 import { AbstractDirectedGroupingStrategy } from "../directed/AbstractDirectedGroupingStrategy.js";
 import type { MergePlane } from "../directed/merge/MergePlane.js";
-import {
-  createDirectedMergeOption,
-  DirectedMergeOption,
-  refreshResultingMergePlane,
-} from "../directed/merge/DirectedMergeOption.js";
+import { DirectedMergeOption } from "../directed/merge/DirectedMergeOption.js";
 import { DirectedGroupAxis } from "../directed/group/DirectedGroupAxis.js";
 import { AxisAlignedMergeGenerator } from "./generators/AxisAlignedMergeGenerator.js";
 import {
   AxisCombineMergeGenerator,
-  configureAxisCombineGroup,
+  findAxisCombinePartner,
 } from "./generators/AxisCombineMergeGenerator.js";
 import { AxisNeighbourMergeGenerator } from "./generators/AxisNeighbourMergeGenerator.js";
 import { AxisSingleMergeGenerator } from "./generators/AxisSingleMergeGenerator.js";
@@ -93,14 +89,13 @@ export class GeneratorGroupingStrategyImpl
     }
     const alignedGroup =
       alignedGroupIn != null ? this.getWorkingGroup(alignedGroupIn) : null;
-    const mo = createDirectedMergeOption(
+    const mo = new DirectedMergeOption(
       g1,
       g2,
       ms.nextMergeOptionNumber(),
       AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY,
       alignedGroup,
       alignedSide,
-      ms,
     );
     const p = this.scoreMergeOption(mo, ms);
     if (p !== AbstractBasicGroupingStrategy.INVALID_MERGE) {
@@ -203,7 +198,7 @@ export class GeneratorGroupingStrategyImpl
    * This is called when a merge option changes because groups within it have already
    * been merged.
    */
-  private updateMergeOption(mo: DirectedMergeOption, ms: DirectedMergeState): Change {
+  private updateMergeOption(mo: DirectedMergeOption, _ms: DirectedMergeState): Change {
     const a = this.getWorkingGroup(mo.mk.a);
     const b = this.getWorkingGroup(mo.mk.b);
     const alignedGroup = this.getWorkingGroup(mo.alignedGroup);
@@ -211,7 +206,6 @@ export class GeneratorGroupingStrategyImpl
       if (a !== mo.mk.a || b !== mo.mk.b || alignedGroup !== mo.alignedGroup) {
         mo.mk = new MergeKey(a!, b!);
         mo.alignedGroup = alignedGroup;
-        refreshResultingMergePlane(mo, ms);
         return Change.CHANGED;
       } else {
         return Change.NO_CHANGE;
@@ -224,22 +218,6 @@ export class GeneratorGroupingStrategyImpl
   protected override introduceCombinedGroup(ms: DirectedMergeState, combined: CompoundGroup): void {
     combined.log(this.log);
     ms.addLiveGroup(combined);
-  }
-
-  /**
-   * X∪Y NON-LAYOUT path for {@link AxisCombineMergeGenerator}; otherwise directed create.
-   */
-  protected override createMergedCompoundGroup(
-    ms: DirectedMergeState,
-    mo: DirectedMergeOption,
-  ): CompoundGroup {
-    if (ms.findAxisCombinePartner(mo.mk.a) === mo.mk.b) {
-      const out = this.createCompoundGroup(mo.mk.a, mo.mk.b, true, null, mo.mk.a.size);
-      configureAxisCombineGroup(out, this.log);
-      this.writeGroup(out, mo);
-      return out;
-    }
-    return super.createMergedCompoundGroup(ms, mo);
   }
 
   protected override doCompoundGroupInsertion(
@@ -255,7 +233,7 @@ export class GeneratorGroupingStrategyImpl
   /** Re-poll live groups that now have an axis-combine partner so AxisCombine can propose. */
   private requeueAxisCombineCandidates(ms: DirectedMergeState): void {
     for (const g of [...ms.groups()]) {
-      if (ms.findAxisCombinePartner(g) != null) {
+      if (findAxisCombinePartner(ms, g) != null) {
         ms.addLiveGroup(g);
       }
     }
@@ -284,7 +262,7 @@ export class GeneratorGroupingStrategyImpl
     ms.generators.push(new PerpendicularAlignedMergeGenerator(ms, this));
     ms.generators.push(new PerpendicularDirectedMergeGenerator(ms, this));
 
-    // X∪Y NON-LAYOUT after directed/perp (priority 75)
+    // X∪Y NON-LAYOUT after directed/perp (priority AXIS_COMBINE)
     ms.generators.push(new AxisCombineMergeGenerator(ms, this));
   }
 
