@@ -2,11 +2,11 @@
  * Indented compound-group tree (same lines as the `NGA ` log).
  */
 
-import { formatOrientations } from "../grouping/basic/group/container-orientation.js";
+import { formatOrientations } from "../../grouping/basic/group/container-orientation.js";
 import {
   isCompoundGroup,
   type Group,
-} from "../grouping/basic/group/Group.js";
+} from "../../grouping/basic/group/Group.js";
 
 export function formatGroupTree(
   top: Group | undefined,
@@ -27,7 +27,7 @@ function appendGroupTree(
   const indent = " ".repeat(spc);
   if (isCompoundGroup(g)) {
     const aligned = g.aligned ? "aligned" : "       ";
-    const lr = g.axis.isLayoutRequired ? "LR " : " ";
+    const lr = g.layout != null ? "LR " : " ";
     const setPoint = g.getLayoutSetPoint() ?? "null";
     const pri = g.mergePriority != null ? `pri=${g.mergePriority}` : "pri=-";
     const orients = formatOrientations(g.containerOrientations);

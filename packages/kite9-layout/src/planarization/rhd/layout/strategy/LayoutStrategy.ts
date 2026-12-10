@@ -1,5 +1,5 @@
-import type { GroupResult } from "../grouping/GroupResult.js";
-import type { LayoutQueue } from "./LayoutQueue.js";
+import type { GroupResult } from "../../grouping/GroupResult.js";
+import type { LayoutQueue } from "../queue/LayoutQueue.js";
 
 /**
  * Traverses a hierarchy of groups constructed in the Grouping phase, and works out the best

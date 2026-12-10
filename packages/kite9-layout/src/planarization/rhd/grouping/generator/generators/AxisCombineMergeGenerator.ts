@@ -45,10 +45,7 @@ export class AxisCombineMergeGenerator extends AbstractMergeGenerator {
 export function configureAxisCombineGroup(out: CompoundGroup, log: Kite9Log): void {
   const axis = out.axis as DirectedGroupAxis;
   const lm = out.linkManager as DirectedLinkManager;
-  axis.isHorizontal = false;
-  axis.isVertical = false;
   axis.state = MergePlane.UNDIRECTED;
-  axis.isLayoutRequired = false;
   // H+V axis combine: no polarity — leave layout null at FIXED_ON_CREATION.
   out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
 

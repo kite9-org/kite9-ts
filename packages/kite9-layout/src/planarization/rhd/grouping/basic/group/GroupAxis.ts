@@ -8,22 +8,6 @@ import type { Group } from "./Group.js";
  */
 export interface GroupAxis {
   /**
-   * Determines whether this group is setting horizontal position
-   */
-  readonly isHorizontal: boolean;
-
-  /**
-   * Determines whether this group is setting vertical position
-   */
-  readonly isVertical: boolean;
-
-  /**
-   * Whether layout (side placement) is required for this group.
-   * False when there is no common live container and no established layout.
-   */
-  isLayoutRequired: boolean;
-
-  /**
    * Returns false if the group no longer needs combining into CompoundGroups
    */
   active: boolean;

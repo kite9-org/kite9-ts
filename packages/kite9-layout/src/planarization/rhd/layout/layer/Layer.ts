@@ -5,7 +5,7 @@
  * `common/algorithms/so/SingleDirection` (not a Slideable subclass).
  */
 
-import { LogicException } from "../../../logging/LogicException.js";
+import { LogicException } from "../../../../logging/LogicException.js";
 
 /** Cycle probe for `canAddBefore` (copied from SO QuitOnChange). */
 class QuitOnChange {

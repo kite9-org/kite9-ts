@@ -11,12 +11,12 @@ import {
   isCompoundGroup,
   isLeafGroup,
   type Group,
-} from "../grouping/basic/group/Group.js";
-import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
+} from "../../grouping/basic/group/Group.js";
+import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
 import { Layer } from "./Layer.js";
 import {
   evaluateLayout,

@@ -22,14 +22,14 @@ import { GroupPhase } from "./planarization/rhd/GroupPhase.js";
 import {
   LayerPlacementContext,
   type LayerPlacementResult,
-} from "./planarization/rhd/layout/LayerPlacementContext.js";
+} from "./planarization/rhd/layout/layer/LayerPlacementContext.js";
 import {
   applyDecidedConstraints,
   createLayers,
   type CreateLayersResult,
-} from "./planarization/rhd/layout/collect-link-layers.js";
-import { formatGroupTree } from "./planarization/rhd/layout/format-group-tree.js";
-import { rhdToLayoutData } from "./planarization/rhd/layout/rhd-to-layout-data.js";
+} from "./planarization/rhd/layout/helpers/collect-link-layers.js";
+import { formatGroupTree } from "./planarization/rhd/layout/helpers/format-group-tree.js";
+import { rhdToLayoutData } from "./planarization/rhd/layout/helpers/rhd-to-layout-data.js";
 
 export type LayoutResult = {
   grouping: GroupResult;

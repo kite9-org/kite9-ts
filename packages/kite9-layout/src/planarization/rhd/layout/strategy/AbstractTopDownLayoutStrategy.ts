@@ -5,24 +5,24 @@ import {
   rotateLayoutClockwise,
   type PlacementLayerOption,
 } from "@kite9/model";
-import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
-import type { Logable } from "../../../logging/Logable.js";
-import { LogicException } from "../../../logging/LogicException.js";
-import type { GroupResult } from "../grouping/GroupResult.js";
+import { kite9Log, type Kite9Log } from "../../../../logging/Kite9Log.js";
+import type { Logable } from "../../../../logging/Logable.js";
+import { LogicException } from "../../../../logging/LogicException.js";
+import type { GroupResult } from "../../grouping/GroupResult.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
-import { isCompoundGroup, type Group } from "../grouping/basic/group/Group.js";
-import type { LayoutQueue } from "./LayoutQueue.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
+import { isCompoundGroup, type Group } from "../../grouping/basic/group/Group.js";
+import type { LayoutQueue } from "../queue/LayoutQueue.js";
 import type { LayoutStrategy } from "./LayoutStrategy.js";
-import type { PlacementApproach } from "./PlacementApproach.js";
-import { DirectionPlacementApproach } from "./DirectionPlacementApproach.js";
+import type { PlacementApproach } from "../approach/PlacementApproach.js";
+import { DirectionPlacementApproach } from "../approach/DirectionPlacementApproach.js";
 import {
   isDirectedLayout,
   isHorizontalLayout,
   type LayerPlacementContext,
-} from "./LayerPlacementContext.js";
+} from "../layer/LayerPlacementContext.js";
 
 const TOLERANCE = 0.0000001;
 

@@ -1,9 +1,9 @@
 import { Layout } from "@kite9/model";
-import type { Kite9Log } from "../../../logging/Kite9Log.js";
+import type { Kite9Log } from "../../../../logging/Kite9Log.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
 import type { PlacementApproach } from "./PlacementApproach.js";
 
 export abstract class AbstractPlacementApproach implements PlacementApproach {

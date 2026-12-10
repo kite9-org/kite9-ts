@@ -99,7 +99,7 @@ Illegal merges get priority ≥ 1000; they may still be taken under desperation 
 
 See [`src/planarization/rhd/layout/README.md`](src/planarization/rhd/layout/README.md).
 
-In short: seed unordered H/V layers from directed leaf links, then [`DirectionLayoutStrategy`](src/planarization/rhd/layout/DirectionLayoutStrategy.ts) walks the compound tree top-down via [`MostNetworkedFirstLayoutQueue`](src/planarization/rhd/layout/MostNetworkedFirstLayoutQueue.ts), scoring polarities with LayoutEvaluator, constraining layers, and converting via `rhdToLayoutData`.
+In short: seed unordered H/V layers from directed leaf links, then [`DirectionLayoutStrategy`](src/planarization/rhd/layout/strategy/DirectionLayoutStrategy.ts) walks the compound tree top-down via [`MostNetworkedFirstLayoutQueue`](src/planarization/rhd/layout/queue/MostNetworkedFirstLayoutQueue.ts), scoring polarities with LayoutEvaluator, constraining layers, and converting via `rhdToLayoutData`.
 
 ## Main abstractions
 

@@ -1,15 +1,15 @@
 import type { Layout } from "@kite9/model";
-import type { Kite9Log } from "../../../logging/Kite9Log.js";
+import type { Kite9Log } from "../../../../logging/Kite9Log.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
 import {
   aFirstForLayout,
   isHorizontalLayout,
   type LayerPlacementContext,
-} from "./LayerPlacementContext.js";
+} from "../layer/LayerPlacementContext.js";
 
 /**
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).

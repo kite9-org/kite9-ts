@@ -1,5 +1,5 @@
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
-import type { Group } from "../grouping/basic/group/Group.js";
+import type { CompoundGroup } from "../../grouping/basic/group/CompoundGroup.js";
+import type { Group } from "../../grouping/basic/group/Group.js";
 
 export interface LayoutQueue {
   /**

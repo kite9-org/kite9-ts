@@ -8,13 +8,13 @@ import type {
   PlacementMatrixSide,
   PlacementScoreMatrix,
 } from "@kite9/model";
-import type { CompoundGroup } from "../grouping/basic/group/CompoundGroup.js";
+import type { CompoundGroup } from "../../grouping/basic/group/CompoundGroup.js";
 import {
   isLeafGroup,
   type Group,
-} from "../grouping/basic/group/Group.js";
-import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
-import { DirectedLinkManager } from "../grouping/directed/group/DirectedLinkManager.js";
+} from "../../grouping/basic/group/Group.js";
+import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
+import { DirectedLinkManager } from "../../grouping/directed/group/DirectedLinkManager.js";
 import { collectLeaves } from "./LayerPlacementContext.js";
 
 const ALL_LINKS = DirectedLinkManager.all();

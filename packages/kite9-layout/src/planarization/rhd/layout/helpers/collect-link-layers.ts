@@ -11,17 +11,17 @@ import { Layout } from "@kite9/model";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
 import {
   isCompoundGroup,
   isLeafGroup,
   type Group,
-} from "../grouping/basic/group/Group.js";
-import type { LeafGroup } from "../grouping/basic/group/LeafGroup.js";
+} from "../../grouping/basic/group/Group.js";
+import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
 import {
   isHorizontalLayout,
   type LayerPlacementContext,
-} from "./LayerPlacementContext.js";
+} from "../layer/LayerPlacementContext.js";
 
 /** Result of {@link createLayers}: unordered H/V partitions + consumed compounds. */
 export type CreateLayersResult = {

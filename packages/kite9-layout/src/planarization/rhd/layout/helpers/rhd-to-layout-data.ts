@@ -11,17 +11,17 @@ import {
   type PlacementLayer,
   type PlacementLeaf,
 } from "@kite9/model";
-import { isConnectedRectangular } from "../../../common/elements/TypeGuards.js";
-import type { LayoutResult } from "../../../layout.js";
-import { LogicException } from "../../../logging/LogicException.js";
+import { isConnectedRectangular } from "../../../../common/elements/TypeGuards.js";
+import type { LayoutResult } from "../../../../layout.js";
+import { LogicException } from "../../../../logging/LogicException.js";
 import {
   isCompoundGroup,
   isLeafGroup,
   type Group,
-} from "../grouping/basic/group/Group.js";
-import { leafContainer, type LeafGroup } from "../grouping/basic/group/LeafGroup.js";
-import { ConnectedGroupLinkNode } from "../grouping/ConnectedGroupLinkNode.js";
-import { bucketsToLeafLayers } from "./LayerPlacementContext.js";
+} from "../../grouping/basic/group/Group.js";
+import { leafContainer, type LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
+import { ConnectedGroupLinkNode } from "../../grouping/ConnectedGroupLinkNode.js";
+import { bucketsToLeafLayers } from "../layer/LayerPlacementContext.js";
 
 type LeafBox = {
   id: string;
@@ -112,7 +112,8 @@ function collectDirectionLayouts(
           groupNumber: g.groupNumber,
           layout: g.layout,
           layoutSetPoint: g.getLayoutSetPoint(),
-          layoutRequired: g.axis.isLayoutRequired,
+          // Included compounds already have a layout; former axis flag was always true here.
+          layoutRequired: true,
           position: "",
           a: g.a.groupNumber,
           b: g.b.groupNumber,

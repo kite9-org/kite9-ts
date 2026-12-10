@@ -371,10 +371,7 @@ export function identifyGroupDirection(
     }
   }
 
-  const layoutNeeded = c != null;
-  if (!layoutNeeded && out.layout == null) {
-    DirectedGroupAxis.getType(out).isLayoutRequired = false;
-  } else if (out.layout == null && containerAxis != null) {
+  if (out.layout == null && c != null && containerAxis != null) {
     out.setLayout(
       containerAxis,
       LayoutSetPoint.AXIS_FORCED,

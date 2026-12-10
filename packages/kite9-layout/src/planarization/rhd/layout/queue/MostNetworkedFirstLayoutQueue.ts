@@ -1,12 +1,13 @@
-import { PriorityQueue } from "../../../common/algorithms/ssp/PriorityQueue.js";
-import { kite9Log, type Kite9Log } from "../../../logging/Kite9Log.js";
-import type { Logable } from "../../../logging/Logable.js";
+import { PriorityQueue } from "../../../../common/algorithms/ssp/PriorityQueue.js";
+import { kite9Log, type Kite9Log } from "../../../../logging/Kite9Log.js";
+import type { Logable } from "../../../../logging/Logable.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
-} from "../grouping/basic/group/CompoundGroup.js";
-import { isCompoundGroup, type Group } from "../grouping/basic/group/Group.js";
-import type { LinkDetail } from "../links/LinkManager.js";
+} from "../../grouping/basic/group/CompoundGroup.js";
+import { isCompoundGroup, type Group } from "../../grouping/basic/group/Group.js";
+import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
+import type { LinkDetail } from "../../links/LinkManager.js";
 import type { LayoutQueue } from "./LayoutQueue.js";
 
 function cmp(a: number, b: number): number {
@@ -141,7 +142,7 @@ export class MostNetworkedFirstLayoutQueue implements LayoutQueue, Logable {
     this.completedGroups.add(item);
     const a = item.a;
     const b = item.b;
-    const horiz = item.axis.isHorizontal;
+    const horiz = DirectedGroupAxis.ownsHorizontal(item);
     const links = item.linkManager.subset(item.linkManager.allMask());
     for (const ld of links) {
       const group = ld.group;

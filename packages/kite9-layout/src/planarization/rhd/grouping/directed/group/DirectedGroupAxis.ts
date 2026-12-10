@@ -11,11 +11,6 @@ export class DirectedGroupAxis implements GroupAxis {
 
   active = true;
 
-  isLayoutRequired = true;
-
-  isHorizontal = false;
-  isVertical = false;
-
   horizParentGroup: CompoundGroup | null = null;
   vertParentGroup: CompoundGroup | null = null;
 
@@ -107,18 +102,31 @@ export class DirectedGroupAxis implements GroupAxis {
     return (group.axis as DirectedGroupAxis).state;
   }
 
+  /** True when this group's merge plane owns left/right placement. */
+  static ownsHorizontal(group: Group): boolean {
+    return DirectedGroupAxis.getState(group) !== MergePlane.Y_FIRST_MERGE;
+  }
+
+  /** True when this group's merge plane owns up/down placement. */
+  static ownsVertical(group: Group): boolean {
+    return DirectedGroupAxis.getState(group) !== MergePlane.X_FIRST_MERGE;
+  }
+
   static getLayoutFor(inGroup: Group, g: Group | null): Layout | null {
-    const ax = DirectedGroupAxis.getType(inGroup);
     if (inGroup.layout == null) {
       return null;
     }
     switch (inGroup.layout) {
       case Layout.LEFT:
       case Layout.RIGHT:
-        return ax.isHorizontal ? DirectedGroupAxis.layoutSide(inGroup, g) : null;
+        return DirectedGroupAxis.ownsHorizontal(inGroup)
+          ? DirectedGroupAxis.layoutSide(inGroup, g)
+          : null;
       case Layout.UP:
       case Layout.DOWN:
-        return ax.isVertical ? DirectedGroupAxis.layoutSide(inGroup, g) : null;
+        return DirectedGroupAxis.ownsVertical(inGroup)
+          ? DirectedGroupAxis.layoutSide(inGroup, g)
+          : null;
       default:
         // HORIZONTAL, VERTICAL:
         return inGroup.layout;
