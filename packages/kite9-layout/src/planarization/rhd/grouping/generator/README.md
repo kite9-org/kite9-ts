@@ -44,12 +44,12 @@ For **X-first**, swap axes.
 
 **Live containers**
 
-Container merging is bottom-up and **per merge plane** (`X_FIRST`, `Y_FIRST`, `UNDIRECTED`). A container plane is *mergeable* only when it has no incomplete child containers on that plane (`incompleteSubcontainers` empty). Then `startContainerMerge(c, mp)` makes it *live* on that plane and that plane’s CSI contents enter the merge queue.
+Each container is in **`UNDIRECTED` mode** (one CSI) or **`XY` mode** (X + Y CSIs) — never both. Init live-starts undirected only; the first directed registration calls `switchContainerMode(c, XY)`, dual-listing undirected peers onto X and Y. Collapse back with `switchContainerMode(c, UNDIRECTED)` when directed work finishes.
 
-Once that plane’s contents are fully merged, `completeContainer(c, mp)` takes it out of the live set for `mp`, promotes **that plane’s** groups into the parent’s CSI for `mp`, and may start the parent on `mp`. Planes are independent: finishing X does not wait on Y.
+A plane is *mergeable* when its CSI has no incomplete child containers. `startContainerMerge(c, mp)` makes that plane live. When a plane completes, `completeContainer` promotes that plane’s groups to the parent (parent switches mode if needed). X and Y finish independently while mode stays XY.
 
 - Generators with `liveOnly` (notably `ContainerUndirectedAligned`, via `AbstractWaitingContainerMergeGenerator`) do not enqueue options until the shared container is live; early discoveries go on a wait-list and flush on `containerIsLive`.
-- `ContainerUndirectedNeighbour` only walks contents of live containers.
+- Container directed/neighbour/completion walk the **active** plane CSI only (no undirected∪ into X/Y).
 - Axis / perpendicular generators can span containers and are not gated the same way — they propose directed merges as soon as the groups are live.
 
 ---

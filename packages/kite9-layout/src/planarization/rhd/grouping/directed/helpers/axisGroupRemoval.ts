@@ -43,9 +43,10 @@ function checkRemoveGroup(
         a.addParent(cg);
       }
     } else {
+      // UNDIRECTED → keep for Y; in XY mode already dual-listed on X+Y
       aType.state = MergePlane.Y_FIRST_MERGE;
       axisChanged(a);
-      moveGroupPlanes(ms, a, priorPlane, aType.state);
+      commitKeptLeafPlanes(ms, a, priorPlane, aType.state, MergePlane.X_FIRST_MERGE);
     }
   } else if (cgType.state === MergePlane.Y_FIRST_MERGE) {
     aType.horizParentGroup = cg;
@@ -59,7 +60,7 @@ function checkRemoveGroup(
     } else {
       aType.state = MergePlane.X_FIRST_MERGE;
       axisChanged(a);
-      moveGroupPlanes(ms, a, priorPlane, aType.state);
+      commitKeptLeafPlanes(ms, a, priorPlane, aType.state, MergePlane.Y_FIRST_MERGE);
     }
   } else {
     // undirected / single axis merge
@@ -69,31 +70,50 @@ function checkRemoveGroup(
   if (absorbed) {
     ms.removeLiveGroup(a);
   } else {
-    // group is being kept, so we need to make sure it's in the group
-    // lists
     ms.addLiveGroup(a);
-    // kept group may have changed plane — re-check completeness on both planes
+    // Kept group changed plane — re-check completeness on active planes only
     if (priorPlane !== aType.state) {
       for (const c of ms.containersFor(a)) {
-        if (isContainerComplete(host, c, ms, priorPlane)) {
-          completeContainer(host, ms, c, priorPlane);
+        // Do not complete UNDIRECTED after XY switch (that was the B--dl2 promotion bug).
+        if (priorPlane === MergePlane.UNDIRECTED && ms.getContainerMode(c) === "XY") {
+          // skip prior undirected
+        } else if (ms.getStateFor(c, priorPlane) != null) {
+          if (isContainerComplete(host, c, ms, priorPlane)) {
+            completeContainer(host, ms, c, priorPlane);
+          }
         }
-        if (isContainerComplete(host, c, ms, aType.state)) {
-          completeContainer(host, ms, c, aType.state);
+        if (ms.getStateFor(c, aType.state) != null) {
+          if (isContainerComplete(host, c, ms, aType.state)) {
+            completeContainer(host, ms, c, aType.state);
+          }
         }
       }
     }
   }
 }
 
-function moveGroupPlanes(
+/**
+ * After joining a directed compound, keep the leaf on the other axis.
+ * `dropPlane` is the compound's plane (remove membership there in XY dual-list).
+ */
+function commitKeptLeafPlanes(
   ms: DirectedMergeState,
   a: Group,
-  from: MergePlane,
-  to: MergePlane,
+  priorPlane: MergePlane,
+  keepPlane: MergePlane,
+  dropPlane: MergePlane,
 ): void {
   for (const c of ms.containersFor(a)) {
-    ms.moveGroupPlane(a, c, from, to);
+    if (ms.getContainerMode(c) === "XY") {
+      ms.removeGroupFromContainerPlane(a, c, dropPlane);
+      const csi = ms.getStateFor(c, keepPlane);
+      if (csi != null) {
+        if (csi.done) ms.reopenContainerPlane(c, keepPlane);
+        csi.contents.add(a);
+      }
+    } else {
+      ms.moveGroupPlane(a, c, priorPlane, keepPlane);
+    }
   }
 }
 

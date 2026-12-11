@@ -8,45 +8,38 @@ import type { ContradictionHandler } from "../../../links/ContradictionHandler.j
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import {
   containersOf,
+  isCompassDirection,
   orientationFor,
   replaceOrientation,
   stripContainer,
 } from "../../basic/group/container-orientation.js";
 import type { ContainerOrientation, Group } from "../../basic/group/Group.js";
-import { leafContainer, type LeafGroup } from "../../basic/group/LeafGroup.js";
+import type { LeafGroup } from "../../basic/group/LeafGroup.js";
 import { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
-import { directedLeaversMask } from "../helpers/directedLeafCoverage.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import { ContainerMergeType } from "./ContainerMergeType.js";
-import { ALL_MERGE_PLANES, MergePlane } from "./MergePlane.js";
+import { MergePlane } from "./MergePlane.js";
 
-/** Per-plane contents / completeness for one container. */
+/** Per-plane contents / completeness for one container (owned by {@link ContainerPlanes}). */
 export class ContainerStateInfo {
   readonly contents: Set<Group> = new Set();
   readonly incompleteSubcontainers: Set<Rectangular> = new Set<Rectangular>();
   done = false;
-
-  constructor(
-    c: Rectangular,
-    mp: MergePlane,
-    containerStates: Map<Rectangular, Map<MergePlane, ContainerStateInfo>>,
-  ) {
-    let byPlane = containerStates.get(c);
-    if (byPlane == null) {
-      byPlane = new Map();
-      containerStates.set(c, byPlane);
-    }
-    byPlane.set(mp, this);
-  }
 }
 
+/** Container is either undirected-only or X+Y — never mixed. */
+export type ContainerMode = "UNDIRECTED" | "XY";
+
+export type ContainerPlanes =
+  | { mode: "UNDIRECTED"; undirected: ContainerStateInfo }
+  | { mode: "XY"; x: ContainerStateInfo; y: ContainerStateInfo };
+
 /**
- * {@link BasicMergeState} plus per-{@link MergePlane} container bookkeeping and
- * directed-leaf indexes for C⊆A (consumed by AxisCombineMergeGenerator).
+ * {@link BasicMergeState} plus mode-discriminated container bookkeeping and
+ * side-peer indexes for {@link isAxisCombineReady}.
  */
 export class DirectedMergeState extends BasicMergeState {
-  protected readonly containerStates: Map<Rectangular, Map<MergePlane, ContainerStateInfo>> =
-    new Map();
+  protected readonly containerStates: Map<Rectangular, ContainerPlanes> = new Map();
 
   /** Live containers per merge plane. */
   private readonly liveContainers: Map<MergePlane, Set<Rectangular>> = new Map([
@@ -55,44 +48,125 @@ export class DirectedMergeState extends BasicMergeState {
     [MergePlane.UNDIRECTED, new Set()],
   ]);
 
-  /** Immediate container of each leaf (by leaf group number). */
-  readonly leafContainerByOrdinal: Map<number, Rectangular> = new Map();
+  /** Leaf ordinals with a compass-side orientation on each container. */
+  readonly sideLeafOrdinalsByContainer: Map<Rectangular, Set<number>> = new Map();
 
-  /** Leaf ordinals that start with directed edges, keyed by immediate container. */
-  readonly directedLeafOrdinalsByContainer: Map<Rectangular, Set<number>> = new Map();
-
-  /** Leaf lookup for live / leaver checks during C ⊆ A. */
-  readonly leafByOrdinal: Map<number, LeafGroup> = new Map();
+  /** Side containers touched by each leaf ordinal (reverse of above). */
+  readonly sideContainersByOrdinal: Map<number, Set<Rectangular>> = new Map();
 
   constructor(ch: ContradictionHandler, elements: number) {
     super(ch, elements);
   }
 
+  getContainerMode(c: Rectangular): ContainerMode {
+    return this.ensureContainer(c).mode;
+  }
+
+  getContainerPlanes(c: Rectangular): ContainerPlanes {
+    return this.ensureContainer(c);
+  }
+
+  /**
+   * Active CSI for `mp` in the container's current mode.
+   * Returns null if `mp` is inactive for that mode (do not auto-create the wrong plane).
+   */
   getStateFor(c: Rectangular, mp: MergePlane): ContainerStateInfo | null {
-    let csi = this.containerStates.get(c)?.get(mp) ?? null;
-    if (csi == null) {
-      csi = new ContainerStateInfo(c, mp, this.containerStates);
-      for (const child of c.getContents()) {
-        if (isRectangular(child) && isConnected(child)) {
-          const csi2 = this.getStateFor(child, mp);
-          if (csi2 != null && !csi2.done) {
-            csi.incompleteSubcontainers.add(child);
-          }
-        }
-      }
+    const planes = this.ensureContainer(c);
+    if (planes.mode === "UNDIRECTED") {
+      return mp === MergePlane.UNDIRECTED ? planes.undirected : null;
     }
-    return csi;
+    if (mp === MergePlane.X_FIRST_MERGE) return planes.x;
+    if (mp === MergePlane.Y_FIRST_MERGE) return planes.y;
+    return null;
+  }
+
+  /** Create container in UNDIRECTED mode if missing. */
+  ensureContainer(c: Rectangular): ContainerPlanes {
+    let planes = this.containerStates.get(c);
+    if (planes == null) {
+      const undirected = new ContainerStateInfo();
+      this.seedIncompleteSubcontainers(c, MergePlane.UNDIRECTED, undirected);
+      planes = { mode: "UNDIRECTED", undirected };
+      this.containerStates.set(c, planes);
+    }
+    return planes;
+  }
+
+  /** Init: ensure container exists in UNDIRECTED mode only. */
+  ensureAllPlanes(c: Rectangular): void {
+    this.ensureContainer(c);
   }
 
   getContainers(): Rectangular[] {
     return [...this.containerStates.keys()];
   }
 
+  /**
+   * Rebuild the mode discriminant. Returns planes that should get
+   * {@link startContainerMerge} from the lifecycle host.
+   */
+  switchContainerModeData(c: Rectangular, target: ContainerMode): MergePlane[] {
+    const planes = this.ensureContainer(c);
+    if (planes.mode === target) return [];
+
+    if (target === "XY") {
+      if (planes.mode !== "UNDIRECTED") {
+        throw new LogicException("switchContainerMode: expected UNDIRECTED");
+      }
+      const groups = [...planes.undirected.contents];
+      const x = new ContainerStateInfo();
+      const y = new ContainerStateInfo();
+      this.seedIncompleteSubcontainers(c, MergePlane.X_FIRST_MERGE, x);
+      this.seedIncompleteSubcontainers(c, MergePlane.Y_FIRST_MERGE, y);
+      for (const g of groups) {
+        x.contents.add(g);
+        y.contents.add(g);
+      }
+      this.containerStates.set(c, { mode: "XY", x, y });
+      this.removeLiveContainer(c, MergePlane.UNDIRECTED);
+      this.log.send(
+        this.log.go() ? null : `switchContainerMode ${c} UNDIRECTED→XY groups=${groups.length}`,
+      );
+      return [MergePlane.X_FIRST_MERGE, MergePlane.Y_FIRST_MERGE];
+    }
+
+    // XY → UNDIRECTED
+    if (planes.mode !== "XY") {
+      throw new LogicException("switchContainerMode: expected XY");
+    }
+    const unique = new Set<Group>([...planes.x.contents, ...planes.y.contents]);
+    const undirected = new ContainerStateInfo();
+    this.seedIncompleteSubcontainers(c, MergePlane.UNDIRECTED, undirected);
+    for (const g of unique) {
+      undirected.contents.add(g);
+    }
+    this.containerStates.set(c, { mode: "UNDIRECTED", undirected });
+    this.removeLiveContainer(c, MergePlane.X_FIRST_MERGE);
+    this.removeLiveContainer(c, MergePlane.Y_FIRST_MERGE);
+    this.log.send(
+      this.log.go() ? null : `switchContainerMode ${c} XY→UNDIRECTED groups=${unique.size}`,
+    );
+    return [MergePlane.UNDIRECTED];
+  }
+
   override removeLiveGroup(a: Group): void {
     super.removeLiveGroup(a);
-    const mp = DirectedGroupAxis.getState(a);
+    const state = DirectedGroupAxis.getState(a);
     for (const c of containersOf(a)) {
-      this.containerStates.get(c)?.get(mp)?.contents.delete(a);
+      const planes = this.containerStates.get(c);
+      if (planes == null) continue;
+      if (planes.mode === "XY") {
+        if (state === MergePlane.UNDIRECTED) {
+          planes.x.contents.delete(a);
+          planes.y.contents.delete(a);
+        } else if (state === MergePlane.X_FIRST_MERGE) {
+          planes.x.contents.delete(a);
+        } else {
+          planes.y.contents.delete(a);
+        }
+      } else {
+        planes.undirected.contents.delete(a);
+      }
     }
   }
 
@@ -101,8 +175,9 @@ export class DirectedMergeState extends BasicMergeState {
   }
 
   /**
-   * Register group in container reverse index for its current merge plane;
+   * Register group in container CSI for its current merge plane;
    * ensure an orientation entry exists.
+   * Caller must {@link switchContainerModeData} first if mode does not match `mp`.
    */
   addGroupToContainer(toAdd: Group, c2: Rectangular, orientation?: ContainerOrientation): void {
     const mp = DirectedGroupAxis.getState(toAdd);
@@ -120,20 +195,67 @@ export class DirectedMergeState extends BasicMergeState {
         count: 1,
       });
     }
-    const csi = this.getStateFor(c2, mp)!;
-    if (csi.done) {
-      this.reopenContainerPlane(c2, mp);
+    this.addGroupToContainerPlane(toAdd, c2, mp);
+  }
+
+  /**
+   * Explicit-plane CSI membership. In XY mode, undirected-state groups may be
+   * listed on X and/or Y (dual-list after switch / axis-commit).
+   */
+  addGroupToContainerPlane(g: Group, c: Rectangular, mp: MergePlane): void {
+    const mode = this.getContainerMode(c);
+    if (mode === "UNDIRECTED" && mp !== MergePlane.UNDIRECTED) {
+      throw new LogicException(
+        `Cannot add to ${mp} while container is UNDIRECTED — switchContainerMode first`,
+      );
     }
-    csi.contents.add(toAdd);
+    if (mode === "XY" && mp === MergePlane.UNDIRECTED) {
+      throw new LogicException(
+        "Cannot add to UNDIRECTED while container is XY — switchContainerMode first",
+      );
+    }
+    const csi = this.getStateFor(c, mp);
+    if (csi == null) {
+      throw new LogicException(`No CSI for container plane ${mp} (mode=${mode})`);
+    }
+    if (csi.done) {
+      this.reopenContainerPlane(c, mp);
+    }
+    csi.contents.add(g);
+  }
+
+  removeGroupFromContainerPlane(g: Group, c: Rectangular, mp: MergePlane): void {
+    this.getStateFor(c, mp)?.contents.delete(g);
   }
 
   /**
    * Move a group from one plane CSI to another on the same container (axis commit).
+   * In XY mode, `from === UNDIRECTED` means dual-listed: remove from the opposite of `to`
+   * is handled by callers; this deletes `from` if active and adds to `to`.
    */
   moveGroupPlane(g: Group, c: Rectangular, from: MergePlane, to: MergePlane): void {
     if (from === to) return;
+    const mode = this.getContainerMode(c);
+    if (mode === "XY" && from === MergePlane.UNDIRECTED) {
+      // Dual-listed: drop from the compound's plane (opposite of kept `to`)
+      if (to === MergePlane.Y_FIRST_MERGE) {
+        this.removeGroupFromContainerPlane(g, c, MergePlane.X_FIRST_MERGE);
+      } else if (to === MergePlane.X_FIRST_MERGE) {
+        this.removeGroupFromContainerPlane(g, c, MergePlane.Y_FIRST_MERGE);
+      }
+      const csi = this.getStateFor(c, to);
+      if (csi == null) {
+        throw new LogicException(`moveGroupPlane: no CSI for ${to}`);
+      }
+      if (csi.done) this.reopenContainerPlane(c, to);
+      csi.contents.add(g);
+      return;
+    }
     this.getStateFor(c, from)?.contents.delete(g);
-    const csi = this.getStateFor(c, to)!;
+    const csi = this.getStateFor(c, to);
+    if (csi == null) {
+      throw new LogicException(`moveGroupPlane: no CSI for ${to} (mode=${mode})`);
+    }
     if (csi.done) {
       this.reopenContainerPlane(c, to);
     }
@@ -148,10 +270,22 @@ export class DirectedMergeState extends BasicMergeState {
     this.removeLiveContainer(c, mp);
     const parent = c.getContainer();
     if (parent != null) {
-      const pcs = this.getStateFor(parent, mp)!;
-      pcs.incompleteSubcontainers.add(c);
-      if (pcs.done) {
-        this.reopenContainerPlane(parent, mp);
+      // Parent must be on a mode that has this plane
+      if (this.getContainerMode(parent) === "UNDIRECTED" && mp !== MergePlane.UNDIRECTED) {
+        // Parent still undirected — mark incomplete on undirected until parent switches
+        const pcs = this.getStateFor(parent, MergePlane.UNDIRECTED);
+        pcs?.incompleteSubcontainers.add(c);
+        if (pcs?.done) {
+          this.reopenContainerPlane(parent, MergePlane.UNDIRECTED);
+        }
+      } else {
+        const pcs = this.getStateFor(parent, mp);
+        if (pcs != null) {
+          pcs.incompleteSubcontainers.add(c);
+          if (pcs.done) {
+            this.reopenContainerPlane(parent, mp);
+          }
+        }
       }
     }
   }
@@ -162,14 +296,20 @@ export class DirectedMergeState extends BasicMergeState {
       throw new LogicException("Group not present in an existing container" + g);
     }
     stripContainer(g, c);
-    const mp = DirectedGroupAxis.getState(g);
-    this.containerStates.get(c)?.get(mp)?.contents.delete(g);
-  }
-
-  /** Ensure CSI exists for every plane on `c` (used at init). */
-  ensureAllPlanes(c: Rectangular): void {
-    for (const mp of ALL_MERGE_PLANES) {
-      this.getStateFor(c, mp);
+    const state = DirectedGroupAxis.getState(g);
+    const planes = this.containerStates.get(c);
+    if (planes == null) return;
+    if (planes.mode === "XY") {
+      if (state === MergePlane.UNDIRECTED) {
+        planes.x.contents.delete(g);
+        planes.y.contents.delete(g);
+      } else if (state === MergePlane.X_FIRST_MERGE) {
+        planes.x.contents.delete(g);
+      } else {
+        planes.y.contents.delete(g);
+      }
+    } else {
+      planes.undirected.contents.delete(g);
     }
   }
 
@@ -184,30 +324,41 @@ export class DirectedMergeState extends BasicMergeState {
 
   /** True while the container plane is still incomplete (not done). */
   isContainerIncomplete(container: Rectangular, mp: MergePlane): boolean {
-    const csi = this.containerStates.get(container)?.get(mp);
+    const planes = this.containerStates.get(container);
+    if (planes == null) return true;
+    if (planes.mode === "UNDIRECTED") {
+      if (mp !== MergePlane.UNDIRECTED) return true; // not open yet → treat incomplete for directed filters
+      return !planes.undirected.done;
+    }
+    // XY mode
+    if (mp === MergePlane.UNDIRECTED) return false; // undirected plane inactive / done
+    const csi = this.getStateFor(container, mp);
     return csi == null || !csi.done;
   }
 
   /**
-   * Build indexes for X∪Y closure checks. Call once after all leaves and
-   * directed links are wired.
+   * Build side-peer indexes for {@link isAxisCombineReady}.
+   * Call once after all leaves and orientations are wired.
    */
-  indexDirectedLeaves(leaves: Iterable<LeafGroup>): void {
-    this.leafContainerByOrdinal.clear();
-    this.directedLeafOrdinalsByContainer.clear();
-    this.leafByOrdinal.clear();
-    const mask = directedLeaversMask();
+  indexSidePeers(leaves: Iterable<LeafGroup>): void {
+    this.sideLeafOrdinalsByContainer.clear();
+    this.sideContainersByOrdinal.clear();
     for (const leaf of leaves) {
-      const c = leafContainer(leaf);
-      this.leafContainerByOrdinal.set(leaf.groupNumber, c);
-      this.leafByOrdinal.set(leaf.groupNumber, leaf);
-      if (leaf.linkManager.subset(mask).length > 0) {
-        let set = this.directedLeafOrdinalsByContainer.get(c);
-        if (set == null) {
-          set = new Set();
-          this.directedLeafOrdinalsByContainer.set(c, set);
+      const ordinal = leaf.groupNumber;
+      for (const o of leaf.containerOrientations) {
+        if (!isCompassDirection(o.direction)) continue;
+        let peers = this.sideLeafOrdinalsByContainer.get(o.container);
+        if (peers == null) {
+          peers = new Set();
+          this.sideLeafOrdinalsByContainer.set(o.container, peers);
         }
-        set.add(leaf.groupNumber);
+        peers.add(ordinal);
+        let containers = this.sideContainersByOrdinal.get(ordinal);
+        if (containers == null) {
+          containers = new Set();
+          this.sideContainersByOrdinal.set(ordinal, containers);
+        }
+        containers.add(o.container);
       }
     }
   }
@@ -238,6 +389,38 @@ export class DirectedMergeState extends BasicMergeState {
     }
   }
 
+  private seedIncompleteSubcontainers(
+    c: Rectangular,
+    mp: MergePlane,
+    csi: ContainerStateInfo,
+  ): void {
+    for (const child of c.getContents()) {
+      if (isRectangular(child) && isConnected(child)) {
+        const childPlanes = this.containerStates.get(child);
+        if (childPlanes == null) {
+          csi.incompleteSubcontainers.add(child);
+          continue;
+        }
+        if (mp === MergePlane.UNDIRECTED) {
+          if (childPlanes.mode === "UNDIRECTED" && !childPlanes.undirected.done) {
+            csi.incompleteSubcontainers.add(child);
+          } else if (childPlanes.mode === "XY") {
+            // Child still has directed work — parent undirected waits
+            if (!childPlanes.x.done || !childPlanes.y.done) {
+              csi.incompleteSubcontainers.add(child);
+            }
+          }
+        } else if (childPlanes.mode === "XY") {
+          const childCsi =
+            mp === MergePlane.X_FIRST_MERGE ? childPlanes.x : childPlanes.y;
+          if (!childCsi.done) csi.incompleteSubcontainers.add(child);
+        } else if (!childPlanes.undirected.done) {
+          csi.incompleteSubcontainers.add(child);
+        }
+      }
+    }
+  }
+
   private hasCommonLiveContainer(
     a: Group,
     b: Group,
@@ -245,12 +428,7 @@ export class DirectedMergeState extends BasicMergeState {
   ): boolean {
     const bcSet = new Set(this.containersFor(b));
     for (const container of this.containersFor(a)) {
-      if (
-        bcSet.has(container) &&
-        (this.isContainerLive(container, mp) ||
-          (mp !== MergePlane.UNDIRECTED &&
-            this.isContainerLive(container, MergePlane.UNDIRECTED)))
-      ) {
+      if (bcSet.has(container) && this.isContainerLive(container, mp)) {
         return true;
       }
     }

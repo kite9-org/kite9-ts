@@ -10,7 +10,7 @@ import {
 import type { Group } from "../../basic/group/Group.js";
 import type { LeafGroup } from "../../basic/group/LeafGroup.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
-import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
+import type { ContainerMode, DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { MergePlane } from "../merge/MergePlane.js";
 
 /** Hooks the strategy (and Generator overrides) provide to container lifecycle helpers. */
@@ -22,13 +22,60 @@ export interface ContainerLifecycleHost {
   isContainerCompleteInner(c: Rectangular, ms: DirectedMergeState, mp: MergePlane): boolean;
 }
 
+/**
+ * Convert container between UNDIRECTED and XY modes. Starts merges on newly
+ * active planes when mergeable.
+ */
+export function switchContainerMode(
+  host: ContainerLifecycleHost,
+  ms: DirectedMergeState,
+  c: Rectangular,
+  target: ContainerMode,
+): void {
+  const needStart = ms.switchContainerModeData(c, target);
+  for (const mp of needStart) {
+    if (isContainerMergeable(c, ms, mp) && !ms.isContainerLive(c, mp)) {
+      host.startContainerMerge(ms, c, mp);
+    }
+  }
+}
+
+/** Ensure container mode matches the plane we are about to register on. */
+export function ensureContainerModeForPlane(
+  host: ContainerLifecycleHost,
+  ms: DirectedMergeState,
+  c: Rectangular,
+  mp: MergePlane,
+): void {
+  const mode = ms.getContainerMode(c);
+  if (mp === MergePlane.UNDIRECTED) {
+    if (mode === "XY") {
+      switchContainerMode(host, ms, c, "UNDIRECTED");
+    }
+  } else if (mode === "UNDIRECTED") {
+    switchContainerMode(host, ms, c, "XY");
+  }
+}
+
 /** Merge orientation arrays onto the compound and register in csi.contents. */
-export function updateContainers(group: CompoundGroup, ms: DirectedMergeState): void {
+export function updateContainers(
+  group: CompoundGroup,
+  ms: DirectedMergeState,
+  host: ContainerLifecycleHost,
+): void {
   const mp = DirectedGroupAxis.getState(group);
+  const candidates = new Set([
+    ...ms.containersFor(group.a),
+    ...ms.containersFor(group.b),
+  ]);
+  for (const c of candidates) {
+    ensureContainerModeForPlane(host, ms, c, mp);
+  }
   group.containerOrientations = mergeOrientations(group.a, group.b, (c) =>
     ms.isContainerIncomplete(c, mp),
   );
   for (const o of group.containerOrientations) {
+    ensureContainerModeForPlane(host, ms, o.container, mp);
     ms.addGroupToContainer(group, o.container, o);
   }
 }
@@ -45,6 +92,7 @@ export function checkGroupsContainersAreComplete(
   const mp = DirectedGroupAxis.getState(group);
   const containers2 = [...ms.containersFor(group)];
   for (const container of containers2) {
+    if (ms.getStateFor(container, mp) == null) continue;
     if (isContainerComplete(host, container, ms, mp)) {
       completeContainer(host, ms, container, mp);
     }
@@ -57,7 +105,8 @@ export function isContainerComplete(
   ms: DirectedMergeState,
   mp: MergePlane,
 ): boolean {
-  const csi = ms.getStateFor(c, mp)!;
+  const csi = ms.getStateFor(c, mp);
+  if (csi == null) return true; // inactive plane for current mode
   if (csi.done) return true;
   if (csi.incompleteSubcontainers.size > 0) {
     return false;
@@ -71,7 +120,8 @@ export function isContainerMergeable(
   ms: DirectedMergeState,
   mp: MergePlane,
 ): boolean {
-  const csi = ms.getStateFor(c, mp)!;
+  const csi = ms.getStateFor(c, mp);
+  if (csi == null) return false;
   return csi.incompleteSubcontainers.size === 0;
 }
 
@@ -81,13 +131,18 @@ export function completeContainer(
   c: Rectangular,
   mp: MergePlane,
 ): void {
+  const csiChild = ms.getStateFor(c, mp);
+  if (csiChild == null) return;
   host.log.send(host.log.go() ? null : `Completed container: ${c} plane: ${mp}`);
-  const csiChild = ms.getStateFor(c, mp)!;
   csiChild.done = true;
   ms.removeLiveContainer(c, mp);
   const cc = c.getContainer();
   if (cc != null) {
-    const csiParent = ms.getStateFor(cc, mp)!;
+    ensureContainerModeForPlane(host, ms, cc, mp);
+    const csiParent = ms.getStateFor(cc, mp);
+    if (csiParent == null) {
+      throw new Error(`Parent ${cc} has no CSI for ${mp} after mode ensure`);
+    }
     csiParent.incompleteSubcontainers.delete(c);
     const toIterate = [...csiChild.contents];
     let promotionOK = true;
@@ -112,9 +167,14 @@ export function startContainerMergeBody(
   c: Rectangular,
   mp: MergePlane,
 ): void {
+  const csi = ms.getStateFor(c, mp);
+  if (csi == null) return;
   ms.addLiveContainer(c, mp);
-  const csi = ms.getStateFor(c, mp)!;
+  // Deduplicate: undirected-state groups appear on both X and Y
+  const seen = new Set<Group>();
   for (const g of csi.contents) {
+    if (seen.has(g)) continue;
+    seen.add(g);
     ms.addLiveGroup(g);
     host.groupChangedContainer(ms, g);
   }
@@ -129,11 +189,13 @@ function checkGroupChangeContainer(
 ): boolean {
   host.log.send("Moving group: " + g.groupOrdinal + " from " + c + " to " + cc);
   const prior = orientationFor(g, c);
+  const state = DirectedGroupAxis.getState(g);
   ms.removeGroupFromContainer(g, c);
+  // Child side/body rank is not meaningful on the parent — promoted leftovers are body.
   const promoted = {
     container: cc,
-    direction: prior?.direction ?? null,
-    order: prior?.order ?? null,
+    direction: "body" as const,
+    order: null,
     total: prior?.total ?? 1,
     count: prior?.count ?? 1,
   };
@@ -148,9 +210,15 @@ function checkGroupChangeContainer(
         order: null,
       }),
     );
-    ms.addGroupToContainer(g, cc);
   } else {
-    ms.addGroupToContainer(g, cc, promoted);
+    replaceOrientation(g, promoted);
+  }
+  ensureContainerModeForPlane(host, ms, cc, state === MergePlane.UNDIRECTED ? MergePlane.UNDIRECTED : state);
+  if (ms.getContainerMode(cc) === "XY" && state === MergePlane.UNDIRECTED) {
+    ms.addGroupToContainerPlane(g, cc, MergePlane.X_FIRST_MERGE);
+    ms.addGroupToContainerPlane(g, cc, MergePlane.Y_FIRST_MERGE);
+  } else {
+    ms.addGroupToContainer(g, cc);
   }
   return true;
 }
@@ -171,18 +239,14 @@ export function isContainerCompleteInner(
   ms: DirectedMergeState,
   mp: MergePlane,
 ): boolean {
-  const csi = ms.getStateFor(c, mp)!;
+  const csi = ms.getStateFor(c, mp);
+  if (csi == null) {
+    return true;
+  }
   if (csi.contents.size >= 2) {
     return false;
   }
-  // Directed planes stay open while undirected still has groups that may
-  // axis-commit onto them; undirected itself completes at size < 2.
-  if (mp !== MergePlane.UNDIRECTED) {
-    const undirected = ms.getStateFor(c, MergePlane.UNDIRECTED);
-    if (undirected != null && !undirected.done && undirected.contents.size > 0) {
-      return false;
-    }
-  }
+  // Phases are exclusive — no undirected-hold for directed planes.
   csi.done = true;
   return true;
 }

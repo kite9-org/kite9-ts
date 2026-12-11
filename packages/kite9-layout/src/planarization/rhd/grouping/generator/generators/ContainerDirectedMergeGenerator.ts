@@ -14,7 +14,7 @@ import { AXIS_SINGLE_NEIGHBOUR } from "../../directed/merge/priorities.js";
  * Floor AXIS_SINGLE_NEIGHBOUR.
  */
 export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
-  dontDo: Map<Rectangular, Map<MergePlane, Set<Group>>> = new Map();
+  alreadyDone: Map<Rectangular, Map<MergePlane, Set<Group>>> = new Map();
 
   constructor(ms: DirectedMergeState, grouper: GeneratorGroupingStrategy) {
     super(ms, grouper);
@@ -22,19 +22,19 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
 
   override containerIsLive(c: Rectangular, mp: MergePlane): void {
     super.containerIsLive(c, mp);
-    let byPlane = this.dontDo.get(c);
+    let byPlane = this.alreadyDone.get(c);
     if (byPlane == null) {
       byPlane = new Map();
-      this.dontDo.set(c, byPlane);
+      this.alreadyDone.set(c, byPlane);
     }
     byPlane.set(mp, new Set());
   }
 
-  private dontDoSet(c: Rectangular, mp: MergePlane): Set<Group> {
-    let byPlane = this.dontDo.get(c);
+  private alreadyDoneSet(c: Rectangular, mp: MergePlane): Set<Group> {
+    let byPlane = this.alreadyDone.get(c);
     if (byPlane == null) {
       byPlane = new Map();
-      this.dontDo.set(c, byPlane);
+      this.alreadyDone.set(c, byPlane);
     }
     let set = byPlane.get(mp);
     if (set == null) {
@@ -44,16 +44,9 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
     return set;
   }
 
-  /** Contents on `mp`, plus UNDIRECTED peers still waiting for axis commit. */
+  /** Contents on the active plane CSI (undirected XOR XY — no cross-mode union). */
   private planeContents(c: Rectangular, mp: MergePlane): Iterable<Group> {
-    const primary = this.ms.getStateFor(c, mp)?.contents ?? new Set<Group>();
-    if (mp === MergePlane.UNDIRECTED) return primary;
-    const undirected =
-      this.ms.getStateFor(c, MergePlane.UNDIRECTED)?.contents ?? new Set<Group>();
-    if (undirected.size === 0) return primary;
-    const out = new Set(primary);
-    for (const g of undirected) out.add(g);
-    return out;
+    return this.ms.getStateFor(c, mp)?.contents ?? new Set<Group>();
   }
 
   private generateForContainer(c: Rectangular, mp: MergePlane): void {
@@ -62,7 +55,7 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
         ? null
         : "Generating " + this.getCode() + " options for " + c + " in axis " + mp,
     );
-    const myDontDo = this.dontDoSet(c, mp);
+    const myAlreadyDone = this.alreadyDoneSet(c, mp);
     const buckets = new Map<string, Group[]>();
 
     const layout = c.getLayout();
@@ -74,7 +67,7 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
 
     for (const group of this.planeContents(c, mp)) {
       if (!mergePlaneMatches(mp, DirectedGroupAxis.getState(group))) continue;
-      myDontDo.add(group);
+      myAlreadyDone.add(group);
       const o = orientationFor(group, c);
       if (o == null) continue;
       if (o.direction === "body") {
@@ -91,9 +84,11 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
       if (o.direction == null || o.direction === "mixed") continue;
       const side = o.direction as Direction;
       const sideOnPlane =
-        mp === MergePlane.Y_FIRST_MERGE
-          ? side === Direction.LEFT || side === Direction.RIGHT
-          : side === Direction.UP || side === Direction.DOWN;
+        mp === MergePlane.UNDIRECTED
+          ? true // all compass sides in undirected mode
+          : mp === MergePlane.Y_FIRST_MERGE
+            ? side === Direction.LEFT || side === Direction.RIGHT
+            : side === Direction.UP || side === Direction.DOWN;
       if (!sideOnPlane) continue;
       const key = String(side);
       let bucket = buckets.get(key);
@@ -133,10 +128,7 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {
-    return (
-      this.ms.isContainerLive(c, mp) ||
-      (mp !== MergePlane.UNDIRECTED && this.ms.isContainerLive(c, MergePlane.UNDIRECTED))
-    );
+    return this.ms.isContainerLive(c, mp);
   }
 
   generate(poll: Group): void {
@@ -144,25 +136,29 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
       const state = DirectedGroupAxis.getState(poll);
       switch (state) {
         case MergePlane.UNDIRECTED: {
+          if (this.isLiveForPlane(c, MergePlane.UNDIRECTED)) {
+            if (this.alreadyDone.get(c)?.get(MergePlane.UNDIRECTED)?.has(poll)) return;
+            this.generateForContainer(c, MergePlane.UNDIRECTED);
+          }
           if (this.isLiveForPlane(c, MergePlane.X_FIRST_MERGE)) {
-            if (this.dontDo.get(c)?.get(MergePlane.X_FIRST_MERGE)?.has(poll)) return;
+            if (this.alreadyDone.get(c)?.get(MergePlane.X_FIRST_MERGE)?.has(poll)) return;
             this.generateForContainer(c, MergePlane.X_FIRST_MERGE);
           }
           if (this.isLiveForPlane(c, MergePlane.Y_FIRST_MERGE)) {
-            if (this.dontDo.get(c)?.get(MergePlane.Y_FIRST_MERGE)?.has(poll)) return;
+            if (this.alreadyDone.get(c)?.get(MergePlane.Y_FIRST_MERGE)?.has(poll)) return;
             this.generateForContainer(c, MergePlane.Y_FIRST_MERGE);
           }
           break;
         }
         case MergePlane.X_FIRST_MERGE:
           if (this.ms.isContainerLive(c, MergePlane.X_FIRST_MERGE)) {
-            if (this.dontDo.get(c)?.get(MergePlane.X_FIRST_MERGE)?.has(poll)) return;
+            if (this.alreadyDone.get(c)?.get(MergePlane.X_FIRST_MERGE)?.has(poll)) return;
             this.generateForContainer(c, MergePlane.X_FIRST_MERGE);
           }
           break;
         case MergePlane.Y_FIRST_MERGE:
           if (this.ms.isContainerLive(c, MergePlane.Y_FIRST_MERGE)) {
-            if (this.dontDo.get(c)?.get(MergePlane.Y_FIRST_MERGE)?.has(poll)) return;
+            if (this.alreadyDone.get(c)?.get(MergePlane.Y_FIRST_MERGE)?.has(poll)) return;
             this.generateForContainer(c, MergePlane.Y_FIRST_MERGE);
           }
           break;

@@ -2,26 +2,32 @@ import {
   Direction,
   Layout,
   reverseDirection,
-  type DiagramElement,
+  type BiDirectional,
+  type Connected,
   type Rectangular,
 } from "@kite9/model";
-import { isConnectedRectangular } from "../../../../../common/elements/TypeGuards.js";
+import { LogicException } from "../../../../../logging/LogicException.js";
 import { GroupPhase } from "../../../GroupPhase.js";
-import type { LinkDetail, LinkProcessor } from "../../../links/LinkManager.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
 } from "../../basic/group/CompoundGroup.js";
 import {
-  isBucketComplete,
+  canAdjacentSides,
   isCompassDirection,
   mergeOrientations,
   orientationFor,
-  sharedIncompleteContainer,
   withOrientation,
 } from "../../basic/group/container-orientation.js";
-import { isCompoundGroup, type ContainerOrientation, type Group } from "../../basic/group/Group.js";
+import {
+  isCompoundGroup,
+  isLeafGroup,
+  type ContainerOrientation,
+  type Group,
+} from "../../basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "../../basic/group/LeafGroup.js";
+import type { LinkDetail } from "../../../links/LinkManager.js";
+import { DIRECTED_LEAVERS_MASK } from "./axisCombineReady.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
@@ -91,81 +97,46 @@ export function axisLayoutFromAlignedSide(side: Direction): Layout | null {
   }
 }
 
-function isLinkAgainstAxis(out: CompoundGroup, ld: LinkDetail): boolean {
+type CandidateLayout = {
+  dueToA: LeafGroup;
+  dueToB: LeafGroup;
+  type: "link" | "container";
+  aligned: boolean;
+  layout: Layout;
+  setPoint: LayoutSetPoint;
+  connections?: Iterable<BiDirectional<Connected>>;
+  container?: Rectangular;
+  /** Clear side facing on `container` when this candidate wins. */
+  clearFacingOnWin?: boolean;
+};
+
+function collectLeaves(g: Group, out: LeafGroup[] = []): LeafGroup[] {
+  if (isLeafGroup(g)) {
+    out.push(g);
+    return out;
+  }
+  if (isCompoundGroup(g)) {
+    collectLeaves(g.a, out);
+    collectLeaves(g.b, out);
+  }
+  return out;
+}
+
+function isCompassLayout(l: Layout): boolean {
   return (
-    (DirectedGroupAxis.getState(out) === MergePlane.X_FIRST_MERGE &&
-      GroupPhase.isVerticalDirection(ld.direction)) ||
-    (DirectedGroupAxis.getState(out) === MergePlane.Y_FIRST_MERGE &&
-      GroupPhase.isHorizontalDirection(ld.direction))
+    l === Layout.LEFT ||
+    l === Layout.RIGHT ||
+    l === Layout.UP ||
+    l === Layout.DOWN
   );
 }
 
-function checkForInternalContradictions(
-  out: CompoundGroup,
-  ld1: LinkDetail | null,
-  ld2: LinkDetail | null,
-  ms: DirectedMergeState,
-): void {
-  if (ld1 == null && ld2 == null) {
-    return;
-  }
+function isVerticalLayout(l: Layout): boolean {
+  return l === Layout.UP || l === Layout.DOWN || l === Layout.VERTICAL;
+}
 
-  // added for contradictions - break the least important one first.
-  const ld = ld1!.linkRank > ld2!.linkRank ? ld2! : ld1!;
-
-  // check that internals don't contradict the axis of the group
-  if (isLinkAgainstAxis(out, ld)) {
-    const bSet = new Set(ms.containersFor(out.b));
-    const expandingContainers: Set<Rectangular> = new Set<Rectangular>();
-    for (const k of ms.containersFor(out.a)) {
-      if (bSet.has(k)) expandingContainers.add(k);
-    }
-
-    const isParentOrSelf = (x: DiagramElement | null, parent: DiagramElement): boolean => {
-      if (x === parent) {
-        return true;
-      } else if (x == null) {
-        return false;
-      } else {
-        return isParentOrSelf(x.getContainer(), parent);
-      }
-    };
-
-    const getFirstExpandingContainer = (from: Rectangular | null): Rectangular | null => {
-      if (from != null && expandingContainers.has(from)) {
-        return from;
-      } else if (isConnectedRectangular(from)) {
-        return getFirstExpandingContainer(from.getContainer());
-      } else {
-        return null;
-      }
-    };
-
-    /**
-     * The aim of this test is to make sure we don't allow a container to be non-square
-     */
-    const axisChecker: LinkProcessor = {
-      process: (originatingGroup, destinationGroup, ld3) => {
-        if (isLinkAgainstAxis(out, ld3)) {
-          const from = leafContainer(originatingGroup as LeafGroup);
-          const to = leafContainer(destinationGroup as LeafGroup);
-          const fromExpanded = getFirstExpandingContainer(from);
-          const toExpanded = getFirstExpandingContainer(to);
-          if (fromExpanded != null && !isParentOrSelf(to, fromExpanded)) {
-            // from has been expanded, from outside itself
-            ms.contradictionHandler.setContradicting(ld3.connections, false);
-            return;
-          }
-          if (toExpanded != null && !isParentOrSelf(from, toExpanded)) {
-            // from has been expanded, from outside itself
-            ms.contradictionHandler.setContradicting(ld3.connections, false);
-            return;
-          }
-        }
-      },
-    };
-    ld1!.processLowestLevel(axisChecker);
-  }
+function isHorizontalLayout(l: Layout): boolean {
+  return l === Layout.LEFT || l === Layout.RIGHT || l === Layout.HORIZONTAL;
 }
 
 function clearFacing(out: CompoundGroup, container: Rectangular): void {
@@ -174,96 +145,371 @@ function clearFacing(out: CompoundGroup, container: Rectangular): void {
   );
 }
 
-function applyCompleteSharedContainer(
-  out: CompoundGroup,
-  oa: ContainerOrientation,
-  ob: ContainerOrientation,
-): void {
-  const sa = oa.direction;
-  const sb = ob.direction;
-  const container = oa.container;
-
-  if (isCompassDirection(sa) && isCompassDirection(sb)) {
-    if (sa === sb) {
-      const axis = axisLayoutFromAlignedSide(sa);
-      if (axis != null) {
-        out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, canSetAligned(out.a, out.b, oa, ob));
-      }
-      return;
-    }
-    if (reverseDirection(sa) === sb) {
-      const polarity = GroupPhase.getLayoutForDirection(sb);
-      if (polarity != null) {
-        out.setLayout(
-          polarity,
-          LayoutSetPoint.FIXED_ON_CREATION,
-          canSetAligned(out.a, out.b, oa, ob),
-        );
-      }
-      clearFacing(out, container);
-      return;
-    }
-    out.setLayout(null, LayoutSetPoint.FIXED_ON_CREATION, false);
-    clearFacing(out, container);
-    return;
+function firstLeafInContainer(
+  leaves: readonly LeafGroup[],
+  c: Rectangular,
+): LeafGroup | null {
+  for (const leaf of leaves) {
+    if (leafContainer(leaf) === c) return leaf;
   }
-
-  if (isCompassDirection(sb) && sa == null) {
-    const polarity = GroupPhase.getLayoutForDirection(sb);
-    if (polarity != null) {
-      out.setLayout(
-        polarity,
-        LayoutSetPoint.FIXED_ON_CREATION,
-        canSetAligned(out.a, out.b, undefined, ob),
-      );
-    }
-    clearFacing(out, container);
-    return;
-  }
-  if (isCompassDirection(sa) && sb == null) {
-    const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
-    if (polarity != null) {
-      out.setLayout(
-        polarity,
-        LayoutSetPoint.FIXED_ON_CREATION,
-        canSetAligned(out.a, out.b, oa, undefined),
-      );
-    }
-    clearFacing(out, container);
-    return;
-  }
+  return null;
 }
 
-function applyBuildingBucket(
+function sharedLeafContainers(
+  aLeaves: readonly LeafGroup[],
+  bLeaves: readonly LeafGroup[],
+): Set<Rectangular> {
+  const aContainers = new Set<Rectangular>();
+  for (const leaf of aLeaves) {
+    const c = leafContainer(leaf);
+    if (c != null) aContainers.add(c);
+  }
+  const shared = new Set<Rectangular>();
+  for (const leaf of bLeaves) {
+    const c = leafContainer(leaf);
+    if (c != null && aContainers.has(c)) shared.add(c);
+  }
+  return shared;
+}
+
+/** Opposite compass on the same axis, or compass incompatible with H/V. */
+function layoutsDisagree(a: Layout, b: Layout): boolean {
+  if (a === b) return false;
+  if (isCompassLayout(a) && isCompassLayout(b)) {
+    const da = GroupPhase.getDirectionForLayout(a);
+    const db = GroupPhase.getDirectionForLayout(b);
+    return reverseDirection(da) === db;
+  }
+  if (isCompassLayout(a) && (b === Layout.HORIZONTAL || b === Layout.VERTICAL)) {
+    return toAxisLayout(a) !== b;
+  }
+  if (isCompassLayout(b) && (a === Layout.HORIZONTAL || a === Layout.VERTICAL)) {
+    return toAxisLayout(b) !== a;
+  }
+  if (
+    (a === Layout.HORIZONTAL && b === Layout.VERTICAL) ||
+    (a === Layout.VERTICAL && b === Layout.HORIZONTAL)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function collectLinkCandidates(
   out: CompoundGroup,
+  aLeafSet: ReadonlySet<LeafGroup>,
+  bLeafSet: ReadonlySet<LeafGroup>,
+): CandidateLayout[] {
+  const candidates: CandidateLayout[] = [];
+  const seen = new Set<string>();
+
+  const consider = (ld: LinkDetail | null): void => {
+    if (ld == null || ld.direction == null) return;
+    ld.processLowestLevel({
+      process: (origin, dest, ld3) => {
+        if (!isLeafGroup(origin) || !isLeafGroup(dest)) return;
+        if (ld3.direction == null) return;
+
+        let dueToA = origin;
+        let dueToB = dest;
+        let dir = ld3.direction;
+        if (bLeafSet.has(origin) && aLeafSet.has(dest)) {
+          dueToA = dest;
+          dueToB = origin;
+          const rev = reverseDirection(dir);
+          if (rev == null) return;
+          dir = rev;
+        } else if (!(aLeafSet.has(origin) && bLeafSet.has(dest))) {
+          return;
+        }
+
+        const layout = GroupPhase.getLayoutForDirection(dir);
+        if (layout == null) return;
+
+        const key = `${dueToA.groupNumber}|${dueToB.groupNumber}|${layout}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        candidates.push({
+          dueToA,
+          dueToB,
+          type: "link",
+          aligned: canSetAligned(out.a, out.b),
+          layout,
+          setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+          connections: ld3.connections,
+        });
+      },
+    });
+  };
+
+  consider(out.internalLinkA);
+  consider(out.internalLinkB);
+
+  // Leaf managers may still hold directed cut edges before full roll-up.
+  for (const leaf of aLeafSet) {
+    for (const ld of leaf.linkManager.subset(DIRECTED_LEAVERS_MASK)) {
+      consider(ld);
+    }
+  }
+
+  return candidates;
+}
+
+function containerCandidateFromOrientations(
+  out: CompoundGroup,
+  plane: MergePlane,
+  container: Rectangular,
   oa: ContainerOrientation,
   ob: ContainerOrientation,
-  container: Rectangular,
-): void {
+  dueToA: LeafGroup,
+  dueToB: LeafGroup,
+): CandidateLayout | null {
+  const sa = oa.direction;
+  const sb = ob.direction;
   const aligned = canSetAligned(out.a, out.b, oa, ob);
-  if (oa.direction === "body" && ob.direction === "body") {
+
+  if (sa === "body" && sb === "body") {
     const layout = container.getLayout();
     if (layout === Layout.HORIZONTAL || layout === Layout.VERTICAL) {
-      out.setLayout(layout, LayoutSetPoint.AXIS_FORCED, aligned);
-    } else if (
+      return {
+        dueToA,
+        dueToB,
+        type: "container",
+        aligned,
+        layout,
+        setPoint: LayoutSetPoint.AXIS_FORCED,
+        container,
+      };
+    }
+    if (
       layout === Layout.LEFT ||
       layout === Layout.RIGHT ||
       layout === Layout.UP ||
       layout === Layout.DOWN
     ) {
-      out.setLayout(layout, LayoutSetPoint.FIXED_ON_CREATION, aligned);
+      return {
+        dueToA,
+        dueToB,
+        type: "container",
+        aligned,
+        layout,
+        setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+        container,
+        clearFacingOnWin: true,
+      };
     }
-    return;
+    return null;
   }
 
-  if (
-    isCompassDirection(oa.direction) &&
-    isCompassDirection(ob.direction) &&
-    oa.direction === ob.direction
-  ) {
-    const axis = axisLayoutFromAlignedSide(oa.direction);
-    if (axis != null) out.setLayout(axis, LayoutSetPoint.AXIS_FORCED, aligned);
+  if (isCompassDirection(sa) && isCompassDirection(sb)) {
+    if (sa === sb) {
+      const axis = axisLayoutFromAlignedSide(sa);
+      if (axis == null) return null;
+      return {
+        dueToA,
+        dueToB,
+        type: "container",
+        aligned,
+        layout: axis,
+        setPoint: LayoutSetPoint.AXIS_FORCED,
+        container,
+      };
+    }
+    if (reverseDirection(sa) === sb) {
+      const polarity = GroupPhase.getLayoutForDirection(sb);
+      if (polarity == null) return null;
+      return {
+        dueToA,
+        dueToB,
+        type: "container",
+        aligned,
+        layout: polarity,
+        setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+        container,
+        clearFacingOnWin: true,
+      };
+    }
+    if (canAdjacentSides(sa, sb)) {
+      // L-shape: plane-relevant side; reverse if that side is on a.
+      let relevant: Direction | null = null;
+      let onB = false;
+      if (plane === MergePlane.Y_FIRST_MERGE) {
+        if (sa === Direction.UP || sa === Direction.DOWN) relevant = sa;
+        else if (sb === Direction.UP || sb === Direction.DOWN) {
+          relevant = sb;
+          onB = true;
+        }
+      } else if (plane === MergePlane.X_FIRST_MERGE) {
+        if (sa === Direction.LEFT || sa === Direction.RIGHT) relevant = sa;
+        else if (sb === Direction.LEFT || sb === Direction.RIGHT) {
+          relevant = sb;
+          onB = true;
+        }
+      }
+      if (relevant == null) return null;
+      const polarityDir = onB ? relevant : reverseDirection(relevant);
+      const polarity = GroupPhase.getLayoutForDirection(polarityDir);
+      if (polarity == null) return null;
+      return {
+        dueToA,
+        dueToB,
+        type: "container",
+        aligned: false,
+        layout: polarity,
+        setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+        container,
+        clearFacingOnWin: true,
+      };
+    }
+    return null;
   }
+
+  if (isCompassDirection(sb) && sa == null) {
+    const polarity = GroupPhase.getLayoutForDirection(sb);
+    if (polarity == null) return null;
+    return {
+      dueToA,
+      dueToB,
+      type: "container",
+      aligned: canSetAligned(out.a, out.b, undefined, ob),
+      layout: polarity,
+      setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+      container,
+      clearFacingOnWin: true,
+    };
+  }
+  if (isCompassDirection(sa) && sb == null) {
+    const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
+    if (polarity == null) return null;
+    return {
+      dueToA,
+      dueToB,
+      type: "container",
+      aligned: canSetAligned(out.a, out.b, oa, undefined),
+      layout: polarity,
+      setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+      container,
+      clearFacingOnWin: true,
+    };
+  }
+
+  return null;
+}
+
+function collectContainerCandidates(
+  out: CompoundGroup,
+  plane: MergePlane,
+  aLeaves: readonly LeafGroup[],
+  bLeaves: readonly LeafGroup[],
+): CandidateLayout[] {
+  const candidates: CandidateLayout[] = [];
+  for (const c of sharedLeafContainers(aLeaves, bLeaves)) {
+    const oa = orientationFor(out.a, c);
+    const ob = orientationFor(out.b, c);
+    if (oa == null || ob == null) continue;
+    const dueToA = firstLeafInContainer(aLeaves, c);
+    const dueToB = firstLeafInContainer(bLeaves, c);
+    if (dueToA == null || dueToB == null) continue;
+    const cand = containerCandidateFromOrientations(
+      out,
+      plane,
+      c,
+      oa,
+      ob,
+      dueToA,
+      dueToB,
+    );
+    if (cand != null) candidates.push(cand);
+  }
+  return candidates;
+}
+
+/**
+ * CL trumps DL → axis preference → CL clash check.
+ * Returns survivors to apply (may be empty).
+ */
+function resolveCandidates(
+  candidates: CandidateLayout[],
+  plane: MergePlane,
+  ms: DirectedMergeState,
+): CandidateLayout[] {
+  const containerCands = candidates.filter((c) => c.type === "container");
+  const linkCands = candidates.filter((c) => c.type === "link");
+
+  const survivingLinks: CandidateLayout[] = [];
+  for (const link of linkCands) {
+    const contradicted = containerCands.some((cl) =>
+      layoutsDisagree(link.layout, cl.layout),
+    );
+    if (contradicted) {
+      if (link.connections != null) {
+        ms.contradictionHandler.setContradicting(link.connections, false);
+      }
+      continue;
+    }
+    survivingLinks.push(link);
+  }
+
+  let survivors = [...containerCands, ...survivingLinks];
+
+  // Axis preference: drop cross-axis compass/H-V when plane is committed.
+  if (plane === MergePlane.Y_FIRST_MERGE) {
+    const vertical = survivors.filter((c) => isVerticalLayout(c.layout));
+    if (vertical.length > 0) survivors = vertical;
+  } else if (plane === MergePlane.X_FIRST_MERGE) {
+    const horizontal = survivors.filter((c) => isHorizontalLayout(c.layout));
+    if (horizontal.length > 0) survivors = horizontal;
+  }
+
+  // Hard CL clash: opposite container polarities on the same axis.
+  const clSurvivors = survivors.filter((c) => c.type === "container");
+  for (let i = 0; i < clSurvivors.length; i++) {
+    for (let j = i + 1; j < clSurvivors.length; j++) {
+      if (layoutsDisagree(clSurvivors[i]!.layout, clSurvivors[j]!.layout)) {
+        throw new LogicException(
+          `Container layout contradiction: ${clSurvivors[i]!.layout} vs ${clSurvivors[j]!.layout}`,
+        );
+      }
+    }
+  }
+
+  return survivors;
+}
+
+function applySurvivors(out: CompoundGroup, survivors: CandidateLayout[]): boolean {
+  if (survivors.length === 0) return false;
+
+  // Prefer FIXED compass polarity over AXIS_FORCED when both remain.
+  const fixed = survivors.filter(
+    (c) => c.setPoint === LayoutSetPoint.FIXED_ON_CREATION && isCompassLayout(c.layout),
+  );
+  const pool = fixed.length > 0 ? fixed : survivors;
+
+  const layout = pool[0]!.layout;
+  for (const c of pool) {
+    if (c.layout !== layout && layoutsDisagree(c.layout, layout)) {
+      throw new LogicException(
+        `Unresolved layout candidates: ${c.layout} vs ${layout}`,
+      );
+    }
+  }
+  // Compatible H/V + compass: prefer compass.
+  const compassInPool = pool.find((c) => isCompassLayout(c.layout));
+  const chosenLayout = compassInPool?.layout ?? layout;
+  const chosenSetPoint =
+    pool.find((c) => c.layout === chosenLayout)?.setPoint ??
+    LayoutSetPoint.FIXED_ON_CREATION;
+  const aligned = pool.every((c) => c.aligned);
+
+  out.setLayout(chosenLayout, chosenSetPoint, aligned);
+
+  for (const c of pool) {
+    if (c.clearFacingOnWin && c.container != null) {
+      clearFacing(out, c.container);
+    }
+  }
+  return true;
 }
 
 function getAxisLayoutForContainer(c: Rectangular | null): Layout | null {
@@ -290,16 +536,15 @@ function getCommonContainer(out: CompoundGroup, ms: DirectedMergeState): Rectang
 }
 
 /**
- * Decides layout set-point (numbered hierarchy in basic/group README):
- * 1. Shared incomplete container → complete vs building bucket
- * 2. Else directed internal edge / buddy TBD
+ * Decides layout via CandidateLayout pipeline:
+ * leaf-cut directed links (DL) + shared-container orientations (CL),
+ * CL trumps DL, merge-plane axis preference, then apply.
  */
 export function identifyCombinedGroupLayout(
   out: CompoundGroup,
   ms: DirectedMergeState,
   mo?: DirectedMergeOption,
 ): void {
-
   if (mo != null && mo.overrideMergePlane === MergePlane.UNDIRECTED) {
     const outPlane = DirectedGroupAxis.getState(out);
     out.containerOrientations = mergeOrientations(out.a, out.b, (cont) =>
@@ -309,68 +554,23 @@ export function identifyCombinedGroupLayout(
     return;
   }
 
-  const c = getCommonContainer(out, ms);
-  const containerAxis = getAxisLayoutForContainer(c);
-  checkForInternalContradictions(out, out.internalLinkA, out.internalLinkB, ms);
-
-  const lda = out.internalLinkA;
-  const ldb = out.internalLinkB;
-
-  let fromLink: Layout | null = null;
-  if (lda != null && ldb != null) {
-    fromLink = GroupPhase.getLayoutForDirection(
-      ms.contradictionHandler.checkContradiction(
-        lda.direction,
-        lda.isOrderingLink,
-        lda.linkRank,
-        lda.connections,
-        reverseDirection(ldb.direction),
-        ldb.isOrderingLink,
-        ldb.linkRank,
-        ldb.connections,
-        containerAxis,
-      ),
-    );
-  } else if (lda != null) {
-    fromLink = GroupPhase.getLayoutForDirection(lda.direction);
-  } else if (ldb != null) {
-    fromLink = GroupPhase.getLayoutForDirection(ldb.direction);
-  }
-
   const outPlane = DirectedGroupAxis.getState(out);
   out.containerOrientations = mergeOrientations(out.a, out.b, (cont) =>
     ms.isContainerIncomplete(cont, outPlane),
   );
 
-  const shared = sharedIncompleteContainer(out.a, out.b);
-  if (shared != null) {
-    const oa = orientationFor(out.a, shared.container)!;
-    const ob = orientationFor(out.b, shared.container)!;
-    const bothComplete = isBucketComplete(oa) && isBucketComplete(ob);
+  const aLeaves = collectLeaves(out.a);
+  const bLeaves = collectLeaves(out.b);
+  const aLeafSet = new Set(aLeaves);
+  const bLeafSet = new Set(bLeaves);
 
-    if (fromLink != null) {
-      out.setLayout(
-        fromLink,
-        LayoutSetPoint.FIXED_ON_CREATION,
-        canSetAligned(out.a, out.b, oa, ob),
-      );
-      clearFacing(out, shared.container);
-      return;
-    }
+  const candidates: CandidateLayout[] = [
+    ...collectLinkCandidates(out, aLeafSet, bLeafSet),
+    ...collectContainerCandidates(out, outPlane, aLeaves, bLeaves),
+  ];
 
-    if (bothComplete) {
-      applyCompleteSharedContainer(out, oa, ob);
-      return;
-    }
-
-    applyBuildingBucket(out, oa, ob, shared.container);
-    if (out.layout != null) return;
-  } else if (fromLink != null) {
-    out.setLayout(
-      fromLink,
-      LayoutSetPoint.FIXED_ON_CREATION,
-      canSetAligned(out.a, out.b),
-    );
+  const survivors = resolveCandidates(candidates, outPlane, ms);
+  if (applySurvivors(out, survivors)) {
     return;
   }
 
@@ -381,11 +581,15 @@ export function identifyCombinedGroupLayout(
     }
   }
 
-  if (out.layout == null && c != null && containerAxis != null) {
-    out.setLayout(
-      containerAxis,
-      LayoutSetPoint.AXIS_FORCED,
-      canSetAligned(out.a, out.b),
-    );
+  if (out.layout == null) {
+    const c = getCommonContainer(out, ms);
+    const containerAxis = getAxisLayoutForContainer(c);
+    if (c != null && containerAxis != null) {
+      out.setLayout(
+        containerAxis,
+        LayoutSetPoint.AXIS_FORCED,
+        canSetAligned(out.a, out.b),
+      );
+    }
   }
 }

@@ -23,7 +23,7 @@ import { DirectedSingleScorer } from "./rules/DirectedSingleScorer.js";
 import { SameOrientationScorer } from "./rules/SameOrientationScorer.js";
 import { UndirectedAlignedScorer } from "./rules/UndirectedAlignedScorer.js";
 import { UndirectedLinkedScorer } from "./rules/UndirectedLinkedScorer.js";
-import { ALL_MERGE_PLANES, MergePlane } from "./merge/MergePlane.js";
+import { MergePlane } from "./merge/MergePlane.js";
 import { DirectedCompoundGroup } from "./group/DirectedCompoundGroup.js";
 import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
 import { DirectedLeafGroup } from "./group/DirectedLeafGroup.js";
@@ -135,7 +135,7 @@ export abstract class AbstractDirectedGroupingStrategy
     combined: CompoundGroup,
     skipContainerCompletionCheck: boolean,
   ): void {
-    updateContainers(combined, ms);
+    updateContainers(combined, ms, this);
     this.removeOldGroups(ms, combined);
     this.handleReferences(combined);
     this.introduceCombinedGroup(ms, combined);
@@ -168,7 +168,7 @@ export abstract class AbstractDirectedGroupingStrategy
   }
 
   protected preMergeInitialisation(ms: DirectedMergeState): void {
-    ms.indexDirectedLeaves(this.allGroups);
+    ms.indexSidePeers(this.allGroups);
     for (const g of this.allGroups) {
       initContained(ms, [], g);
     }
@@ -176,15 +176,15 @@ export abstract class AbstractDirectedGroupingStrategy
     for (const c of bottomLevelContainers) {
       ms.ensureAllPlanes(c);
     }
+    // Containers start in UNDIRECTED mode only; X/Y go live via switchContainerMode.
     if (bottomLevelContainers.length > 0) {
       for (const c of bottomLevelContainers) {
-        for (const mp of ALL_MERGE_PLANES) {
-          if (this.isContainerMergeable(c, ms, mp)) {
-            this.startContainerMerge(ms, c, mp);
-          }
-          if (this.isContainerComplete(c, ms, mp)) {
-            this.completeContainer(ms, c, mp);
-          }
+        const mp = MergePlane.UNDIRECTED;
+        if (this.isContainerMergeable(c, ms, mp)) {
+          this.startContainerMerge(ms, c, mp);
+        }
+        if (this.isContainerComplete(c, ms, mp)) {
+          this.completeContainer(ms, c, mp);
         }
       }
     } else if (this.allGroups.size === 1) {

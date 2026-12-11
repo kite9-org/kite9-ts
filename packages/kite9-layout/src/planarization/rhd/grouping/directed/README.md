@@ -14,9 +14,9 @@ Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGrou
 | `X_FIRST_MERGE` | Owns horizontal (L/R) completion |
 | `Y_FIRST_MERGE` | Owns vertical (U/D) completion |
 
-Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `completedDirectionalMerge` (on `AxisCombineMergeGenerator`) is true on **both** twins: no unincluded directed leavers on the group itself, and every **live** directed leaf in the immediate containers of those leaves (plus nested containers) is already in the compound’s leaf set (`C ⊆ A`). That X∪Y NON-LAYOUT merge is proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (80), after perp unsure, so directed/perp options drain first.
+Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `isAxisCombineReady` is true on **both** twins: (1) no directed leavers leaving the compound, and (2) every other **compass-side** peer on any side container touched by its leaves is already in the compound. Body contents of those containers are not required. Proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (80), after perp unsure.
 
-Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per plane**: finishing X promotes only X-plane groups and can make the parent live on X while Y continues.
+Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](merge/DirectedMergeState.ts): each container is either **`UNDIRECTED`** (one CSI) or **`XY`** (`x` + `y` CSIs) — never mixed. Transitions only via `switchContainerMode` in [`containerLifecycle.ts`](helpers/containerLifecycle.ts). Entering XY dual-lists remaining undirected groups onto both X and Y (state stays `UNDIRECTED` until first axis merge). Finishing X still promotes only X-plane groups; Y continues independently while mode stays XY.
 
 **Axis vs perpendicular:** for Y-first, axis work builds columns (U/D singles); perpendicular groups those columns (L/R). X-first swaps axes. Axis priorities favour single directed merges; perpendicular ones favour container completion.
 
@@ -26,11 +26,11 @@ Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per pl
 
 | Helper | Role |
 |--------|------|
-| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Layout set-points, shared-container / buddy axis, internal contradictions |
-| [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Per-plane complete / start / promote / `updateContainers` |
+| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | CandidateLayout pipeline (DL/CL, CL-trumps-DL, axis preference) |
+| [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Mode switch / per-plane complete / start / promote / `updateContainers` |
 | [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
 | [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
-| [`directedLeafCoverage.ts`](helpers/directedLeafCoverage.ts) | C⊆A directed-leaf coverage for X∪Y combine |
+| [`axisCombineReady.ts`](helpers/axisCombineReady.ts) | `isAxisCombineReady` — leavers + side-peer closure for X∪Y |
 
 ## Directed types
 
@@ -38,7 +38,7 @@ Container bookkeeping (`ContainerStateInfo`, liveness, promote) is also **per pl
 |-------|------|
 | [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with MergePlane `DirectedGroupAxis` + `DirectedLinkManager`; parents via `Group.getParents()` |
 | [`DirectedLinkManager`](group/DirectedLinkManager.ts) | Plane-filtered links; nearest-neighbour / container flags for generators |
-| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Per-plane CSI / liveness + directed-leaf indexes for C⊆A (extends `BasicMergeState`) |
+| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Mode-discriminated CSI (`UNDIRECTED` \| `XY`) / liveness + side-peer indexes for `isAxisCombineReady` |
 | [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `overrideMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
 | [`ContainerMergeType`](merge/ContainerMergeType.ts) | `WITHIN_LIVE_CONTAINER` / `JOINING_EXTRA_CONTAINERS` / `NO_LIVE_CONTAINER` priority nudge |
 | [`DirectedMergeScorer`](DirectedMergeScorer.ts) | Filter-in scorer (`score(mo, ms)` → number \| null; `minimumPossibleScore`) |
@@ -47,24 +47,22 @@ Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.
 
 ## Compound layout set-points
 
-When merging `a` and `b`, `identifyCombinedGroupLayout` decides:
+When merging `a` and `b` (except axis-combine → `null` FIXED), `identifyCombinedGroupLayout` builds **CandidateLayout**s then resolves:
 
-**1. Groups share an incomplete container?**
+1. **Leaves** of `a` and of `b`.
+2. **DL** — directed leaf↔leaf links across the cut → link candidates (`FIXED_ON_CREATION`, `aligned` via layer-capable children).
+3. **CL** — containers shared by both leaf sets; orientations on `a`/`b` for each → container candidates:
+   - same compass side → `AXIS_FORCED` H/V
+   - opposite compass → `FIXED_ON_CREATION` polarity (toward b)
+   - adjacent L-shape → plane-relevant side (Y→U/D, X→L/R; reverse if on a), `FIXED`, **not** aligned
+   - body×body → container `getLayout()`
+   - one-sided compass × null → existing one-sided polarity
+4. **CL trumps DL** — if a container candidate disagrees with a link candidate, `setContradicting` on that link and drop it.
+5. **Axis preference** — Y-first keeps U/D (and VERTICAL); X-first keeps L/R (and HORIZONTAL).
+6. **CL clash** — opposite container polarities on the same axis → `LogicException`.
+7. **Apply** survivors (`aligned` only if all agree); `clearFacing` when a winning CL consumed sides.
 
-**1.1. Yes — and `total === count` on both partners** (bucket-complete; null undirected is always `1/1`)
-
-Use `direction` (and any directed internal edge) to pick **`FIXED_ON_CREATION`** where sides/link imply polarity (opposite sides, one-sided compass, directed edge, perpendicular → null FIXED). Cross-kind completion lands here → `"mixed"` facing as needed. Set **`aligned`** only when both children are layer-capable (leaves or already aligned) and any driving orientations are single-leaf buckets (`count === total === 1`); otherwise keep layout but unaligned.
-
-**1.2. Yes — but `total !== count`** (still building a bucket)
-
-- **1.2.1. Body cells** (`"body"` × `"body"` adjacent) → read container **`getLayout()`**. If **`HORIZONTAL` or `VERTICAL`**, set **`AXIS_FORCED`**. Directed layouts (`LEFT`/`RIGHT`/`UP`/`DOWN`) order the body and set **`FIXED_ON_CREATION`** to that direction.
-- **1.2.2. Side cells** (same compass side, ordered ports) → **`AXIS_FORCED`** H/V from the side.
-- Cross-kind is **not** allowed in 1.2.
-
-**2. Groups not in the same container**
-
-- **2.1. Directed internal edge?** → layout from link dir → **`FIXED_ON_CREATION`** (`aligned` via layer-capable children).
-- **2.2. Otherwise** → **layout TBD** (buddy `alignedDirection` → `AXIS_FORCED` unaligned, else container axis if any with layer-capable gate, else unset).
+If no candidate wins: buddy `alignedDirection` → `AXIS_FORCED` unaligned, else live shared-container axis.
 
 `FIXED_ON_CREATION` is immutable (`setLayout` no-ops). `AXIS_FORCED` compounds stay open for compass polarity in placement. `aligned` means the compound can fuse into one diagram layer later.
 
