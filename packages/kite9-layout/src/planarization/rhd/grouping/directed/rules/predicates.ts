@@ -309,6 +309,28 @@ export function passesLeaversGate(a: Group, b: Group, mp: MergePlane, ms: Direct
   );
 }
 
+const ANY_DIRECTED_LEAVERS_MASK = DirectedLinkManager.createMask(
+  MergePlane.UNDIRECTED,
+  false,
+  false,
+  Direction.UP,
+  Direction.DOWN,
+  Direction.LEFT,
+  Direction.RIGHT,
+);
+
+/**
+ * True when `g` still has a directed link to some group other than `partner`.
+ * Used to defer unordered same-side glue (e.g. H left∪left) until cross-axis
+ * chain work like A→X / Y→B is absorbed — otherwise A∪B vs chain yields opposite DLs.
+ */
+export function hasDirectedLeaverOutsidePartner(g: Group, partner: Group): boolean {
+  for (const other of g.linkManager.subsetGroup(ANY_DIRECTED_LEAVERS_MASK)) {
+    if (other !== partner) return true;
+  }
+  return false;
+}
+
 export function buddyHubNearestOk(
   alignedGroup: Group,
   alignedSide: Direction,

@@ -44,7 +44,8 @@ export function isAxisCombineReady(
   sideContainersByOrdinal: ReadonlyMap<number, ReadonlySet<Rectangular>>,
   sideLeafOrdinalsByContainer: ReadonlyMap<Rectangular, ReadonlySet<number>>,
 ): boolean {
-  if (combined.linkManager.subset(DIRECTED_LEAVERS_MASK).length > 0) {
+  const leavers = combined.linkManager.subset(DIRECTED_LEAVERS_MASK).length;
+  if (leavers > 0) {
     return false;
   }
 
@@ -57,7 +58,9 @@ export function isAxisCombineReady(
     if (containers == null) continue;
     for (const c of containers) sideContainers.add(c);
   }
-  if (sideContainers.size === 0) return true;
+  if (sideContainers.size === 0) {
+    return true;
+  }
 
   for (const c of sideContainers) {
     const peers = sideLeafOrdinalsByContainer.get(c);

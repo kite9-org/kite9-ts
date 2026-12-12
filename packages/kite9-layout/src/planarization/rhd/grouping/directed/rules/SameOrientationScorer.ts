@@ -1,7 +1,12 @@
+import { orientationFor } from "../../basic/group/container-orientation.js";
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { isSameOrientationPair, orderedPlaneAlong } from "./predicates.js";
+import {
+  hasDirectedLeaverOutsidePartner,
+  isSameOrientationPair,
+  orderedPlaneAlong,
+} from "./predicates.js";
 import { AXIS_SINGLE_NEIGHBOUR, PERP_SINGLE_NEIGHBOUR } from "../merge/priorities.js";
 
 /**
@@ -26,6 +31,20 @@ export class SameOrientationScorer implements DirectedMergeScorer {
     if (alignedGroup != null) return null;
     const hit = isSameOrientationPair(a, b, ms);
     if (hit == null) return null;
+    // Unordered side stubs: wait while either side still has directed work outside
+    // the pair (P0060: H left∪left before A→X / Y→B yields opposite cut DLs).
+    if (hit.direction !== "body") {
+      const oa = orientationFor(a, hit.container);
+      const ob = orientationFor(b, hit.container);
+      if (
+        oa?.order == null &&
+        ob?.order == null &&
+        (hasDirectedLeaverOutsidePartner(a, b) ||
+          hasDirectedLeaverOutsidePartner(b, a))
+      ) {
+        return null;
+      }
+    }
     const along = orderedPlaneAlong(hit.direction, hit.container.getLayout(), mp);
     if (along == null || along !== this.axis) return null;
     if (this.axis) {
