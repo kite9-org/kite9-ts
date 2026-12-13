@@ -1,5 +1,6 @@
 /** Ids accepted by `e2e/boot.ts` via `?behaviours=`. */
 export const E2E_BEHAVIOUR_IDS = [
+  "inspectable",
   "selectable",
   "actionable",
   "styleable",

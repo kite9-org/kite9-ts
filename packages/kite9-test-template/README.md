@@ -1,47 +1,13 @@
 # `@kite9/test-template`
 
-A simple test template and fixture data for Kite9 diagram display.  Designed to allow for testing of ui behaviours using Playwright.
+A simple `testTemplatePack` for Kite9 diagrams. `src/pack.ts` registers
+the diagram tags and their model types and painters. `src/templates/`
+defines each tag's shadow-DOM chrome and styles. Layout paint (`applyLayout`)
+lives in `@kite9/templating`.
 
-```bash
-pnpm --filter @kite9/preview start
-```
-
-## What’s in the package
-
-| Path | Role |
-| --- | --- |
-| `fixtures/grid/` | Placeholder layout (tracks, placements, routes) |
-| `fixtures/json/` | Expected `serializeDiagram` snapshots for unit tests |
-| `fixtures/e2e/` | Playwright helpers + shared Vite e2e config factory |
-| `src/fixtures/card-diagram.tsx` | Canonical card light-DOM markup (`mountCardDiagram`) |
-| `src/fixtures/simple-diagram.tsx` | Two glyphs + arrow (`mountSimpleDiagram`, Test02) |
-| `src/fixtures/empty-diagram.tsx` | Canonical empty light-DOM markup (`mountEmptyDiagram`) |
-| `src/templates/` | Per-tag chrome (`index.tsx` + `styles.css`) |
-| `src/pack.ts` | `testTemplatePack` — tag → type + HTML / SVG / defs painters |
-| `test/model-from-html.test.ts` | HTML light DOM → model JSON |
-| `test/shadow-layout.test.ts` | HTML + grid → shadow chrome + layout |
-
-Layout paint (`applyLayout`) and card e2e boot (`bootCardEditScene`) live in `@kite9/preview`.
-
-Tag coverage (`card`): `kite9-diagram`, `kite9-glyph`, `kite9-container`, `kite9-arrow`, `kite9-key`, `kite9-link`, `kite9-from-label` / `kite9-to-label`, `kite9-socket`. Host `label` attributes are chrome-only, not model `Label`s.
-
-### Behaviour Playwright e2e
-
-Shared harness (no HTML files in behaviour packages):
-
-1. `@kite9/preview` — `bootCardEditScene` + `markCardEditReady`
-2. `@kite9/test-template/e2e` — `openCardEdit` (optional `query`, e.g. `behaviours=…`)
-3. `@kite9/test-template/e2e/vite` — `createBehaviourE2eViteConfig` serves virtual `/e2e`
-
-## Library use / tests
-
-```ts
-import { createDiagram, serializeDiagram } from "@kite9/templating";
-import { createCardDiagram, testTemplatePack } from "@kite9/test-template";
-
-const diagram = createDiagram(createCardDiagram(), testTemplatePack);
-expect(serializeDiagram(diagram)).toEqual(/* fixtures/json/card.json */);
-```
+The unit tests stay here: they check model serialization, layout sizing, and
+shadow painting using the shared scenes and data in [`@kite9/preview`](../kite9-preview).
+Preview also owns the Playwright harnesses and functional suites.
 
 ```bash
 pnpm --filter @kite9/test-template test

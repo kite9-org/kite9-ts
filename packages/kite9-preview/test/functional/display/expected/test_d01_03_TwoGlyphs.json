@@ -1,0 +1,124 @@
+{
+  "grid": {
+    "contentCols": 2,
+    "contentRows": 1
+  },
+  "placements": [
+    {
+      "id": "g1",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "id": "g2",
+      "col": 2,
+      "row": 1
+    },
+    {
+      "id": "g1__hub__left",
+      "onId": "g1",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g1__hub__right",
+      "onId": "g1",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g1__hub__up",
+      "onId": "g1",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g1__hub__down",
+      "onId": "g1",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g2__hub__left",
+      "onId": "g2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g2__hub__right",
+      "onId": "g2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g2__hub__up",
+      "onId": "g2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "g2__hub__down",
+      "onId": "g2",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        72,
+        73
+      ],
+      "contentRowSizes": [
+        61
+      ],
+      "colSizes": [
+        72,
+        73
+      ],
+      "rowSizes": [
+        61
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "g1",
+        "size": {
+          "w": 52,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "g2",
+        "size": {
+          "w": 53,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {}
+}

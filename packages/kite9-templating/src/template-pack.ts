@@ -13,11 +13,11 @@ import type {
 export type RenderHtmlFn = (host: Element, shadow: ShadowRoot) => void;
 
 /**
- * Paint into the SVG scene under a link `<g>`
- * (connection path, hit-boxes, etc.).
+ * Paint a connection into the links-layer `<g>`
+ * (path, hit-boxes, etc.) from pixel {@link ConnectionRenderLayout}.
  * `host` is the light-DOM link — source of end/decoration markup.
  */
-export type RenderSvgFn = (
+export type RenderConnectionFn = (
   parent: SVGGElement,
   layout: ConnectionRenderLayout,
   host: Element,
@@ -33,11 +33,11 @@ export type RenderDefsFn = (
 ) => void;
 
 /**
- * Paint a connection label into the SVG scene
+ * Paint a connection label into the links-layer
  * (`foreignObject` under the link `<g>`).
  * `host` is the light-DOM label — source of text / chrome content.
  */
-export type RenderSvgLabelFn = (
+export type RenderLabelFn = (
   parent: SVGGElement,
   layout: LabelRenderLayout,
   host: Element,
@@ -45,7 +45,7 @@ export type RenderSvgLabelFn = (
 
 /**
  * Per-tag template: model type + optional painters for the HTML scene,
- * SVG scene, and/or SVG defs. Different tags can supply different templates.
+ * connection scene, and/or SVG defs. Different tags can supply different templates.
  */
 export type TemplateEntry = {
   /**
@@ -55,12 +55,12 @@ export type TemplateEntry = {
   elementType: DiagramElementType;
   /** HTML scene — shadow-DOM host chrome. */
   renderHtml?: RenderHtmlFn;
-  /** SVG scene — connection path / hit-boxes into the link `<g>`. */
-  renderSvg?: RenderSvgFn;
+  /** Connection path / hit-boxes into the link `<g>` (pixel layout). */
+  renderConnection?: RenderConnectionFn;
   /** SVG defs — terminator markers (and similar shared defs). */
   renderDefs?: RenderDefsFn;
-  /** SVG scene — label `foreignObject` into the link `<g>`. */
-  renderLabel?: RenderSvgLabelFn;
+  /** Label `foreignObject` into the link `<g>`. */
+  renderLabel?: RenderLabelFn;
 };
 
 /** Maps light-DOM tag names (lowercase local names) to templates. */

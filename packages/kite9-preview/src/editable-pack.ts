@@ -1,5 +1,6 @@
 import {
   createActionableBehaviour,
+  createInspectableBehaviour,
   createResizableBehaviour,
   createSelectableBehaviour,
   createStyleableBehaviour,
@@ -10,6 +11,7 @@ import type { BehaviourPack } from "@kite9/ui";
 export const editablePack: BehaviourPack = {
   id: "editable",
   behaviours: [
+    createInspectableBehaviour(),
     createSelectableBehaviour(),
     createActionableBehaviour(),
     createStyleableBehaviour(),

@@ -1,6 +1,6 @@
 # `@kite9/preview`
 
-Scene demos + functional test results in one Vite app. Also owns `applyLayout` (paint `LayoutData` onto a diagram) and `bootCardEditScene` for behaviour e2e.
+Scene demos, shared test fixtures, and functional test results in one Vite app. Diagram chrome comes from `@kite9/test-template`; `applyLayout` lives in `@kite9/templating`.
 
 ```bash
 pnpm --filter @kite9/preview start
@@ -19,6 +19,31 @@ Opens **http://127.0.0.1:5174/preview/index.html**.
 
 When `<kite9-diagram mode="edit">`, `bootScene` applies the local `editablePack` (selectable, actionable, styleable, resizable). Click a selected element for the context menu; **Styles → Margins** opens overlay sizing.
 
-### Functional test results
+The demo pages use the scene markup in `src/fixtures/` and saved layouts in
+`fixtures/grid/`. Template unit tests reuse the card and empty scenes,
+the `*-sized.json` layouts, and the model snapshots in `fixtures/json/`.
+The original `empty.html` demo continues to use `fixtures/grid/empty.json`.
 
-Same server — open **http://127.0.0.1:5174/results/** (or `pnpm --filter @kite9/preview test:results` to open that path). Accept baselines from the Display / Grid / Routes tabs when actual differs from expected.
+### Behaviour end-to-end tests
+
+The behaviour specs stay in `@kite9/ui-behaviours`. They use Preview's shared
+`e2e/` harness and `bootCardEditScene`, with the same card markup and layout
+as the card demo.
+
+### Functional tests
+
+The specs in `test/functional/` use the Playwright harness in `src/functional/`
+and the `@kite9/layout` + `@kite9/routes` paint pipeline:
+
+```bash
+pnpm --filter @kite9/preview test:functional      # CI test selection
+pnpm --filter @kite9/preview test:functional:all  # every project
+pnpm --filter @kite9/preview test:contradictions
+pnpm --filter @kite9/preview test:prioritisation
+pnpm --filter @kite9/preview test:grid         # former @kite9/grid suite
+pnpm --filter @kite9/preview test:routes       # former @kite9/routes suite
+pnpm --filter @kite9/preview test:thorough     # local
+pnpm --filter @kite9/preview test:results      # /results/ UI + Accept
+```
+
+Artifacts: `outputs/{kind}/{suite}/{name}/`. For cases that compare against a baseline, accept from Results when the actual layout is correct.

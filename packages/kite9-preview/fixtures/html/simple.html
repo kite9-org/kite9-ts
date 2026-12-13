@@ -30,9 +30,9 @@
     </div>
 
     <script type="module">
-      import { mountSimpleDiagram } from "@kite9/test-template";
+      import { mountSimpleDiagram } from "../../src/fixtures/simple-diagram.tsx";
       import { bootScene } from "../../src/boot-scene.ts";
-      import layout from "@kite9/test-template/fixtures/grid/simple.json";
+      import layout from "../grid/simple.json";
 
       mountSimpleDiagram(document.getElementById("mount"), { mode: "edit" });
       bootScene(layout);

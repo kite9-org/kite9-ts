@@ -5,7 +5,8 @@
     "outDir": "dist",
     "composite": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "../kite9-test-template/src/jsx-kite9.d.ts"],
+  "exclude": ["src/functional"],
   "references": [
     { "path": "../kite9-ui" },
     { "path": "../kite9-command" },

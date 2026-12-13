@@ -5,6 +5,7 @@ Builds `@kite9/model` instances from light DOM (`kite9-*` HTML hosts) and applie
 ```ts
 import {
   applyHostCapabilities,
+  applyLayout,
   createDiagram,
   serializeDiagram,
 } from "@kite9/templating";
@@ -12,6 +13,7 @@ import { DiagramElementType } from "@kite9/css";
 import { testTemplatePack } from "@kite9/test-template";
 
 const diagram = createDiagram(rootElement, testTemplatePack);
+applyLayout(rootElement, layoutData, testTemplatePack);
 const json = serializeDiagram(diagram);
 ```
 
@@ -23,6 +25,7 @@ const json = serializeDiagram(diagram);
 - `RenderDefsFn` — SVG `<defs>` (terminator markers, etc.)
 - `RenderSvgLabelFn` — label `foreignObject` into the SVG scene
 - `createDiagram` — paints chrome, reads `--kite9-type` via `@kite9/css`, builds adapters
+- `applyLayout` — place `LayoutData` onto the painted shadow (CSS grid + SVG routes)
 - `serializeDiagram` — stable JSON tree for tests
 - `paintHost` / `resolveHostElementType` — shadow paint + cascade type resolution
 - `applyHostCapabilities` / `hostTitle` / `hostText` — host metadata helpers for templates

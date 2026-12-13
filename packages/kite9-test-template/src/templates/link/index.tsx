@@ -3,8 +3,8 @@ import { End } from "@kite9/model";
 import type { ConnectionRenderLayout } from "@kite9/model";
 import {
   applyHostCapabilities,
+  type RenderConnectionFn,
   type RenderHtmlFn,
-  type RenderSvgFn,
 } from "@kite9/templating";
 import { render } from "preact";
 import { METROPOLIS_FACE } from "../../fonts/metropolis.js";
@@ -107,7 +107,7 @@ export function ConnectionSvg({
  * on the owning SVG. Uses a dedicated mount child so Preact does not replace
  * label siblings.
  */
-export const renderSvg: RenderSvgFn = (parent, layout, host) => {
+export const renderConnection: RenderConnectionFn = (parent, layout, host) => {
   const fromStyle =
     decorationStyleFromHost(host, End.FROM) || layout.fromStyle || "NONE";
   const toStyle =

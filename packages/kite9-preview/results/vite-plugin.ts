@@ -1,8 +1,9 @@
 /**
  * Vite middleware: functional test results index, Accept API, and
- * `/outputs` / `/grid-outputs` / `/routes-outputs` artifact serving.
+ * `/outputs` artifact serving.
  */
 
+import { spawn, type ChildProcess } from "node:child_process";
 import {
   readdirSync,
   readFileSync,
@@ -14,11 +15,18 @@ import {
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { PlacementDebug } from "@kite9/model";
 import type { Plugin, ViteDevServer } from "vite";
+import {
+  isFunctionalKind,
+  type FunctionalKind,
+} from "../src/functional/functional-kind.js";
+import type { TestResultMeta } from "../src/functional/test-result.js";
 import { classifyTestError } from "./fail-reason.js";
 import {
   renderExpectedView,
   renderResultsIndex,
+  renderPositionsView,
   renderSourceText,
   renderSourceView,
 } from "./pages.js";
@@ -28,34 +36,93 @@ const previewRoot = path.resolve(
   "..",
 );
 const packages = path.resolve(previewRoot, "..");
-const layoutPkg = path.resolve(packages, "kite9-layout");
-const layoutOutputsRoot = path.join(layoutPkg, "outputs");
-const layoutExpectedRoot = path.join(layoutPkg, "test/functional/expected");
-const gridPkg = path.resolve(packages, "kite9-grid");
-const gridOutputsRoot = path.join(gridPkg, "outputs");
-const gridExpectedRoot = path.join(gridPkg, "test/functional/expected");
-const routesPkg = path.resolve(packages, "kite9-routes");
-const routesOutputsRoot = path.join(routesPkg, "outputs");
-const routesExpectedRoot = path.join(routesPkg, "test/functional/expected");
+/** All functional suites (display/layout/grid/routes/…) are hosted by preview. */
+const layoutOutputsRoot = path.join(previewRoot, "outputs");
+const functionalRoot = path.join(previewRoot, "test/functional");
 
-const KINDS = [
-  "display",
-  "layout",
-  "thorough",
-  "performance",
-  "grid",
-  "routes",
-] as const;
-type FunctionalKind = (typeof KINDS)[number];
+type RerunStatus = {
+  kind: FunctionalKind;
+  /** When set, Playwright `-g` filter for a single test title. */
+  name?: string;
+  status: "running" | "passed" | "failed";
+  startedAt: string;
+  finishedAt?: string;
+  exitCode?: number | null;
+  /** Last ~4KB of combined stdout/stderr for the UI. */
+  logTail: string;
+};
 
-function isKind(s: string): s is FunctionalKind {
-  return (KINDS as readonly string[]).includes(s);
+let rerunChild: ChildProcess | null = null;
+let rerunState: RerunStatus | null = null;
+
+function appendRerunLog(chunk: string): void {
+  if (!rerunState) return;
+  const next = `${rerunState.logTail}${chunk}`;
+  rerunState.logTail =
+    next.length > 4096 ? next.slice(next.length - 4096) : next;
+}
+
+function startSuiteRerun(
+  kind: FunctionalKind,
+  name?: string,
+): { ok: true; rerun: RerunStatus } | { error: string } {
+  if (rerunChild && rerunState?.status === "running") {
+    const running =
+      rerunState.name != null
+        ? `${rerunState.kind}/${rerunState.name}`
+        : rerunState.kind;
+    return {
+      error: `Already running ${running} (started ${rerunState.startedAt})`,
+    };
+  }
+
+  const startedAt = new Date().toISOString();
+  rerunState = {
+    kind,
+    ...(name != null ? { name } : {}),
+    status: "running",
+    startedAt,
+    logTail: "",
+  };
+
+  const args = ["exec", "playwright", "test", `--project=${kind}`];
+  if (name != null) {
+    args.push("-g", name);
+  }
+  const child = spawn("pnpm", args, {
+    cwd: previewRoot,
+    env: { ...process.env, FORCE_COLOR: "0" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  rerunChild = child;
+
+  child.stdout?.setEncoding("utf8");
+  child.stderr?.setEncoding("utf8");
+  child.stdout?.on("data", (c: string) => appendRerunLog(c));
+  child.stderr?.on("data", (c: string) => appendRerunLog(c));
+  child.on("error", (err) => {
+    appendRerunLog(`\n${err.message}\n`);
+    if (rerunState?.startedAt === startedAt) {
+      rerunState.status = "failed";
+      rerunState.finishedAt = new Date().toISOString();
+      rerunState.exitCode = 1;
+    }
+    if (rerunChild === child) rerunChild = null;
+  });
+  child.on("close", (code) => {
+    if (rerunState?.startedAt === startedAt) {
+      rerunState.status = code === 0 ? "passed" : "failed";
+      rerunState.finishedAt = new Date().toISOString();
+      rerunState.exitCode = code;
+    }
+    if (rerunChild === child) rerunChild = null;
+  });
+
+  return { ok: true, rerun: { ...rerunState } };
 }
 
 function expectedRootFor(kind: FunctionalKind): string {
-  if (kind === "grid") return gridExpectedRoot;
-  if (kind === "routes") return routesExpectedRoot;
-  return layoutExpectedRoot;
+  return path.join(functionalRoot, kind, "expected");
 }
 
 function resultDir(
@@ -63,8 +130,6 @@ function resultDir(
   suite: string,
   name: string,
 ): string {
-  if (kind === "grid") return path.join(gridOutputsRoot, suite, name);
-  if (kind === "routes") return path.join(routesOutputsRoot, suite, name);
   return path.join(layoutOutputsRoot, kind, suite, name);
 }
 
@@ -73,8 +138,6 @@ function publicBase(
   suite: string,
   name: string,
 ): string {
-  if (kind === "grid") return `/grid-outputs/${suite}/${name}/${name}`;
-  if (kind === "routes") return `/routes-outputs/${suite}/${name}/${name}`;
   return `/outputs/${kind}/${suite}/${name}/${name}`;
 }
 
@@ -91,9 +154,14 @@ type ResultRow = {
   viewUrl: string;
   previewUrl?: string;
   positionsUrl?: string;
+  /** HTML viewer: positions PNG beside RHD leaves table. */
+  positionsViewUrl?: string;
   compactionUrl?: string;
+  logUrl?: string;
+  /** Actual `*-layout.json` under outputs/. */
+  layoutJsonUrl?: string;
   sourceUrl?: string;
-  /** Baseline layout JSON when present under test/functional/expected. */
+  /** Baseline layout JSON when present under test/functional/{kind}/expected. */
   expectedUrl?: string;
   /** Diagram viewer painted with the expected layout baseline. */
   expectedViewUrl?: string;
@@ -141,12 +209,37 @@ function normalizeExpectedLayout(raw: unknown): unknown {
   return raw;
 }
 
+function comparesExpected(
+  kind: FunctionalKind,
+  suite: string,
+  name: string,
+): boolean {
+  if (
+    kind === "display" ||
+    kind === "grid" ||
+    kind === "routes" ||
+    kind === "directed" ||
+    kind === "prioritisation"
+  ) {
+    return true;
+  }
+  if (kind !== "contradictions") return false;
+  try {
+    const meta = JSON.parse(
+      readFileSync(path.join(resultDir(kind, suite, name), "result.json"), "utf8"),
+    ) as Partial<TestResultMeta>;
+    return meta.compareExpected === true;
+  } catch {
+    return false;
+  }
+}
+
 function canAcceptLayout(
   kind: FunctionalKind,
   suite: string,
   name: string,
 ): boolean {
-  if (kind !== "display" && kind !== "grid" && kind !== "routes") return false;
+  if (!comparesExpected(kind, suite, name)) return false;
   const actualPath = actualLayoutPath(kind, suite, name);
   if (!existsSync(actualPath)) return false;
   const expectedPath = expectedLayoutPath(kind, name);
@@ -200,6 +293,7 @@ function scanKindSuite(
     const png = path.join(dir, `${name}.png`);
     const positions = path.join(dir, `${name}-positions.png`);
     const compaction = path.join(dir, `${name}-compaction.png`);
+    const logFile = path.join(dir, `${name}-log.txt`);
     const inputHtml = path.join(dir, `${name}-input.html`);
     const classified =
       status === "failed" ? classifyTestError(error) : undefined;
@@ -216,8 +310,15 @@ function scanKindSuite(
       viewUrl: existsSync(html) ? `${base}.html` : "",
       previewUrl: existsSync(png) ? `${base}.png` : undefined,
       positionsUrl: existsSync(positions) ? `${base}-positions.png` : undefined,
+      positionsViewUrl: existsSync(positions)
+        ? `/positions-view/${kind}/${suite}/${name}`
+        : undefined,
       compactionUrl: existsSync(compaction)
         ? `${base}-compaction.png`
+        : undefined,
+      logUrl: existsSync(logFile) ? `${base}-log.txt` : undefined,
+      layoutJsonUrl: existsSync(actualLayoutPath(kind, suite, name))
+        ? `${base}-layout.json`
         : undefined,
       sourceUrl: existsSync(inputHtml)
         ? `/source/${kind}/${suite}/${name}`
@@ -242,28 +343,12 @@ function scanResults(): ResultRow[] {
     for (const kindName of readdirSync(layoutOutputsRoot)) {
       const kindDir = path.join(layoutOutputsRoot, kindName);
       if (!statSync(kindDir).isDirectory() || kindName.startsWith(".")) continue;
-      if (!isKind(kindName) || kindName === "grid") continue;
+      if (!isFunctionalKind(kindName)) continue;
       for (const suite of readdirSync(kindDir)) {
         const suiteDir = path.join(kindDir, suite);
         if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
         scanKindSuite(kindName, suite, suiteDir, rows);
       }
-    }
-  }
-
-  if (existsSync(gridOutputsRoot)) {
-    for (const suite of readdirSync(gridOutputsRoot)) {
-      const suiteDir = path.join(gridOutputsRoot, suite);
-      if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
-      scanKindSuite("grid", suite, suiteDir, rows);
-    }
-  }
-
-  if (existsSync(routesOutputsRoot)) {
-    for (const suite of readdirSync(routesOutputsRoot)) {
-      const suiteDir = path.join(routesOutputsRoot, suite);
-      if (!statSync(suiteDir).isDirectory() || suite.startsWith(".")) continue;
-      scanKindSuite("routes", suite, suiteDir, rows);
     }
   }
 
@@ -304,7 +389,10 @@ function nextAcceptViewUrl(
   const after = rows.find(
     (r) => `${r.suite}/${r.name}`.localeCompare(cur) > 0,
   );
-  return (after ?? rows[0])!.viewUrl;
+  if (after) return after.viewUrl;
+  // Wrap, but never return the current page (Next without Accept).
+  const firstOther = rows.find((r) => `${r.suite}/${r.name}` !== cur);
+  return firstOther?.viewUrl;
 }
 
 function acceptLayout(
@@ -312,11 +400,11 @@ function acceptLayout(
   suite: string,
   name: string,
 ): { ok: true; nextViewUrl?: string } | { error: string } {
-  if (kind !== "display" && kind !== "grid" && kind !== "routes") {
-    return { error: "Accept is only for display, grid, and routes baselines" };
-  }
   if (!isSafeSegment(suite) || !isSafeSegment(name)) {
     return { error: "Invalid suite or name" };
+  }
+  if (!comparesExpected(kind, suite, name)) {
+    return { error: "This test does not compare an expected layout" };
   }
   const actualPath = actualLayoutPath(kind, suite, name);
   if (!existsSync(actualPath)) {
@@ -327,6 +415,11 @@ function acceptLayout(
     layout = JSON.parse(readFileSync(actualPath, "utf8"));
   } catch {
     return { error: "Actual layout is not valid JSON" };
+  }
+  // RHD placement debug is not part of expected baselines.
+  if (layout && typeof layout === "object" && "debug" in layout) {
+    const { debug: _debug, ...rest } = layout as Record<string, unknown>;
+    layout = rest;
   }
 
   const expectedRoot = expectedRootFor(kind);
@@ -366,7 +459,6 @@ function mountOutputsTree(
   server: ViteDevServer,
   urlPrefix: string,
   outputsRoot: string,
-  fixedKind?: FunctionalKind,
 ): void {
   const base = urlPrefix.endsWith("/") ? urlPrefix.slice(0, -1) : urlPrefix;
   server.middlewares.use(async (req, res, next) => {
@@ -399,18 +491,12 @@ function mountOutputsTree(
         const layoutPath = path.join(dir, `${name}-layout.json`);
         let html: string;
         if (existsSync(inputPath) && existsSync(layoutPath)) {
-          const kind: FunctionalKind =
-            fixedKind ??
-            (isKind(rel.split("/")[0] ?? "")
-              ? (rel.split("/")[0] as FunctionalKind)
-              : "display");
-          const layoutJsonUrl =
-            fixedKind === "grid" || fixedKind === "routes"
-              ? `/@fs${layoutPath.split(path.sep).join("/")}`
-              : `./${name}-layout.json`;
+          const outputKind = rel.split("/")[0] ?? "";
+          const kind = isFunctionalKind(outputKind) ? outputKind : "display";
+          const layoutJsonUrl = `./${name}-layout.json`;
           const writeArtifactsPath = path.resolve(
-            packages,
-            "kite9-test-template/functional/write-artifacts.tsx",
+            previewRoot,
+            "src/functional/write-artifacts.tsx",
           );
           const { buildViewHtml } = (await server.ssrLoadModule(
             writeArtifactsPath,
@@ -422,29 +508,40 @@ function mountOutputsTree(
               opts: {
                 layoutJsonUrl: string;
                 suite: string;
+                compareExpected?: boolean;
                 canAccept: boolean;
+                positionsViewUrl?: string | null;
               },
             ) => string;
           };
           const parts = rel.split("/").filter(Boolean);
-          // routes/grid: suite/name/name.html — layout: kind/suite/name/name.html
-          const suiteFromRel =
-            fixedKind != null
-              ? parts[0]!
-              : parts.length >= 4
-                ? parts[1]!
-                : parts[0]!;
+          // outputs/{kind}/{suite}/{name}/{name}.html
+          const suiteFromRel = parts.length >= 4 ? parts[1]! : parts[0]!;
+          const positionsPng = path.join(dir, `${name}-positions.png`);
           html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
             suite: suiteFromRel,
+            compareExpected: comparesExpected(kind, suiteFromRel, name),
             canAccept: canAcceptLayout(kind, suiteFromRel, name),
+            positionsViewUrl: existsSync(positionsPng)
+              ? `/positions-view/${kind}/${suiteFromRel}/${name}`
+              : null,
           });
         } else {
           html = readFileSync(filePath, "utf8");
         }
-        const transformed = await server.transformIndexHtml(pathname, html);
+        // Do not use transformIndexHtml here: it rewrites inline modules to
+        // `*.html?html-proxy` which this middleware would then serve as
+        // text/html (MIME error). Keep the inline `<script type="module">`
+        // and inject the Vite client; imports resolve via normal Vite URLs.
+        if (!html.includes("/@vite/client")) {
+          html = html.replace(
+            /<head([^>]*)>/i,
+            `<head$1>\n  <script type="module" src="/@vite/client"></script>`,
+          );
+        }
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(transformed);
+        res.end(html);
       } catch (e) {
         res.statusCode = 500;
         res.end(e instanceof Error ? e.message : String(e));
@@ -474,7 +571,7 @@ export function kite9ResultsPlugin(): Plugin {
           const suite = decodeURIComponent(sourceMatch[2]!);
           const name = decodeURIComponent(sourceMatch[3]!);
           if (
-            !isKind(kind) ||
+            !isFunctionalKind(kind) ||
             !isSafeSegment(suite) ||
             !isSafeSegment(name)
           ) {
@@ -498,7 +595,72 @@ export function kite9ResultsPlugin(): Plugin {
             return;
           }
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(renderSourceView(suite, name, fragment));
+          res.end(renderSourceView(kind, suite, name, fragment));
+          return;
+        }
+
+        const positionsViewMatch = url?.match(
+          /^\/positions-view\/([^/]+)\/([^/]+)\/([^/]+)\/?$/,
+        );
+        if (positionsViewMatch) {
+          const kind = decodeURIComponent(positionsViewMatch[1]!);
+          const suite = decodeURIComponent(positionsViewMatch[2]!);
+          const name = decodeURIComponent(positionsViewMatch[3]!);
+          if (
+            !isFunctionalKind(kind) ||
+            !isSafeSegment(suite) ||
+            !isSafeSegment(name)
+          ) {
+            res.statusCode = 400;
+            res.end("Invalid kind, suite, or name");
+            return;
+          }
+          const dir = resultDir(kind, suite, name);
+          const positionsPath = path.join(dir, `${name}-positions.png`);
+          const positionsJsonPath = path.join(dir, `${name}-positions.json`);
+          const logPath = path.join(dir, `${name}-log.txt`);
+          if (!existsSync(positionsPath)) {
+            res.statusCode = 404;
+            res.end("Positions PNG missing");
+            return;
+          }
+          if (!existsSync(positionsJsonPath)) {
+            res.statusCode = 404;
+            res.end(
+              "Positions JSON missing — re-run the functional test to generate it",
+            );
+            return;
+          }
+          let positions: unknown;
+          try {
+            positions = JSON.parse(readFileSync(positionsJsonPath, "utf8"));
+          } catch {
+            res.statusCode = 500;
+            res.end("Invalid positions JSON");
+            return;
+          }
+          let layoutResultLogFallback: string | undefined;
+          if (existsSync(logPath)) {
+            try {
+              layoutResultLogFallback = readFileSync(logPath, "utf8")
+                .split(/\r?\n/)
+                .filter((line) => line.startsWith("NGA "))
+                .map((line) => line.slice(4))
+                .join("\n");
+            } catch {
+              layoutResultLogFallback = undefined;
+            }
+          }
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(
+            renderPositionsView({
+              kind,
+              suite,
+              name,
+              positions: positions as Partial<PlacementDebug>,
+              layoutResultLogFallback,
+            }),
+          );
           return;
         }
 
@@ -506,7 +668,7 @@ export function kite9ResultsPlugin(): Plugin {
         if (expectedMatch) {
           const kind = decodeURIComponent(expectedMatch[1]!);
           const name = decodeURIComponent(expectedMatch[2]!);
-          if (!isKind(kind) || !isSafeSegment(name)) {
+          if (!isFunctionalKind(kind) || !isSafeSegment(name)) {
             res.statusCode = 400;
             res.end("Invalid kind or name");
             return;
@@ -530,7 +692,7 @@ export function kite9ResultsPlugin(): Plugin {
           const suite = decodeURIComponent(expectedViewMatch[2]!);
           const name = decodeURIComponent(expectedViewMatch[3]!);
           if (
-            !isKind(kind) ||
+            !isFunctionalKind(kind) ||
             !isSafeSegment(suite) ||
             !isSafeSegment(name)
           ) {
@@ -591,7 +753,7 @@ export function kite9ResultsPlugin(): Plugin {
                 suite?: string;
                 name?: string;
               };
-              if (!kind || !suite || !name || !isKind(kind)) {
+              if (!kind || !suite || !name || !isFunctionalKind(kind)) {
                 sendJson(res, 400, {
                   error: "kind, suite and name required",
                 });
@@ -600,6 +762,71 @@ export function kite9ResultsPlugin(): Plugin {
               const result = acceptLayout(kind, suite, name);
               if ("error" in result) {
                 sendJson(res, 400, result);
+                return;
+              }
+              sendJson(res, 200, result);
+            })
+            .catch((e) => {
+              sendJson(res, 400, {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            });
+          return;
+        }
+
+        if (url === "/api/next" && req.method === "POST") {
+          void readJsonBody(req)
+            .then((body) => {
+              const { kind, suite, name } = (body ?? {}) as {
+                kind?: string;
+                suite?: string;
+                name?: string;
+              };
+              if (!kind || !suite || !name || !isFunctionalKind(kind)) {
+                sendJson(res, 400, {
+                  error: "kind, suite and name required",
+                });
+                return;
+              }
+              if (!isSafeSegment(suite) || !isSafeSegment(name)) {
+                sendJson(res, 400, { error: "Invalid suite or name" });
+                return;
+              }
+              sendJson(res, 200, {
+                nextViewUrl: nextAcceptViewUrl(kind, suite, name),
+              });
+            })
+            .catch((e) => {
+              sendJson(res, 400, {
+                error: e instanceof Error ? e.message : String(e),
+              });
+            });
+          return;
+        }
+
+        if (url === "/api/rerun" && req.method === "GET") {
+          sendJson(res, 200, { rerun: rerunState });
+          return;
+        }
+
+        if (url === "/api/rerun" && req.method === "POST") {
+          void readJsonBody(req)
+            .then((body) => {
+              const { kind, name } = (body ?? {}) as {
+                kind?: string;
+                name?: string;
+              };
+              if (!kind || !isFunctionalKind(kind)) {
+                sendJson(res, 400, { error: "kind required" });
+                return;
+              }
+              if (name != null && !isSafeSegment(name)) {
+                sendJson(res, 400, { error: "invalid name" });
+                return;
+              }
+              const result = startSuiteRerun(kind, name);
+              if ("error" in result) {
+                sendJson(res, 409, result);
                 return;
               }
               sendJson(res, 200, result);
@@ -629,8 +856,6 @@ export function kite9ResultsPlugin(): Plugin {
       });
 
       mountOutputsTree(server, "/outputs", layoutOutputsRoot);
-      mountOutputsTree(server, "/grid-outputs", gridOutputsRoot, "grid");
-      mountOutputsTree(server, "/routes-outputs", routesOutputsRoot, "routes");
     },
   };
 }
