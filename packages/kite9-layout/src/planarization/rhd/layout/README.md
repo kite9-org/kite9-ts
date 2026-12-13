@@ -23,7 +23,7 @@ queue  →  strategy  →  approach  →  layer
 | [`strategy/`](strategy/) | Top-down polarity walk (`DirectionLayoutStrategy` / `AbstractTopDown`); orchestrates queue + approach |
 | [`approach/`](approach/) | Score/apply one compound polarity (`DirectionPlacementApproach`); reads/writes via `layer/` |
 | [`queue/`](queue/) | Which compound to place next (`MostNetworkedFirstLayoutQueue`); used only by strategy |
-| [`layer/`](layer/) | Live H/V `Layer` state (`LayerPlacementContext`) + pure scoring (`LayoutEvaluator`) |
+| [`layer/`](layer/) | Live H/V `Layer` state (`LayerPlacementContext`) + pure scoring (`LayoutEvaluator`) — see [`layer/README.md`](layer/README.md) |
 | [`helpers/`](helpers/) | Seed/apply decided layers, NGA dump, `rhdToLayoutData`; uses `layer/`, not strategy/approach |
 
 ## 1. Create layers
@@ -82,7 +82,7 @@ Per non-decided compound:
 
 **Open / `AXIS_FORCED`:** score via [`LayoutEvaluator`](layer/LayoutEvaluator.ts) + [`DirectionPlacementApproach`](approach/DirectionPlacementApproach.ts). **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis — except **`AXIS_FORCED`**, which always applies. Otherwise build a **link-count matrix** on the overlapping-rank slice first: rows/cols are Above/Left, one slot per (side, live rank) with co-located same-side layers combined (A before B on ties), and Below/Right; cells are undirected `numberOfLinks`. Then score A-before-B / B-before-A by assigning positions (min-normalize each side, gap 1; Above/Left at `min−1`, Below/Right at `max+1`) and summing `links[i][j] * |pos_i−pos_j|`. Lower is better; ties break on 2D leaf overlap then “natural” hint. Decisions persist `hMatrix` / `vMatrix` for each axis that was scored.
 
-Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the overlapping-rank layers for normal compounds; **`AXIS_FORCED` uses all side layer ids** (no overlap filter). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis (final densify happens when building the placement result).
+Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the overlapping-rank layers for normal compounds; **`AXIS_FORCED` uses all side layer ids** (no overlap filter). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis; [`output()`](layer/README.md) buckets those ranks into `hOrder`/`vOrder` and per-leaf `(x,y)` when building the placement result.
 
 ## After placement → `LayoutData`
 

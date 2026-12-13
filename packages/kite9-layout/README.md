@@ -115,7 +115,7 @@ In short: seed unordered H/V layers from directed leaf links, then [`DirectionLa
 | `DirectedGroupAxis` | Per-group MergePlane during directed merging |
 | `ContradictionHandler` | Direction / containment conflict resolution |
 | `DirectionLayoutStrategy` | Top-down compass placement |
-| `LayerPlacementContext` | H/V layer constraints + densify |
+| `LayerPlacementContext` | H/V layer constraints + `output()` |
 
 ## Source map
 

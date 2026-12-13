@@ -273,67 +273,6 @@ export class LayerPlacementContext {
     return layers[id]?.position ?? 0;
   }
 
-  /**
-   * Hypothetical (x,y) for scoring a polarity without mutating Layers.
-   * Placement axis: sides are min-normalized and placed adjacent (gap 1) so
-   * Manhattan distances reflect depth from the A–B cut; other axis: live ranks.
-   */
-  leafPosForPolarity(
-    gg: CompoundGroup,
-    layout: Layout,
-  ): (leaf: LeafGroup) => LayerPos {
-    const horizontal = isHorizontalLayout(layout);
-    const aFirst = aFirstForLayout(layout);
-    const leavesA = collectLeaves(gg.a);
-    const leavesB = collectLeaves(gg.b);
-    const inA = new Set(leavesA.map((l) => l.groupNumber));
-    const inB = new Set(leavesB.map((l) => l.groupNumber));
-
-    let minA = Infinity;
-    let maxA = -Infinity;
-    let minB = Infinity;
-    let maxB = -Infinity;
-    for (const leaf of leavesA) {
-      const r = this.leafRank(leaf, horizontal);
-      minA = Math.min(minA, r);
-      maxA = Math.max(maxA, r);
-    }
-    for (const leaf of leavesB) {
-      const r = this.leafRank(leaf, horizontal);
-      minB = Math.min(minB, r);
-      maxB = Math.max(maxB, r);
-    }
-    if (!Number.isFinite(minA)) {
-      minA = 0;
-      maxA = 0;
-    }
-    if (!Number.isFinite(minB)) {
-      minB = 0;
-      maxB = 0;
-    }
-    const spanA = maxA - minA;
-    const spanB = maxB - minB;
-
-    const sideRank = (leaf: LeafGroup): number => {
-      const base = this.leafRank(leaf, horizontal);
-      if (inA.has(leaf.groupNumber)) {
-        const depth = base - minA;
-        return aFirst ? depth : spanB + 1 + depth;
-      }
-      if (inB.has(leaf.groupNumber)) {
-        const depth = base - minB;
-        return aFirst ? spanA + 1 + depth : depth;
-      }
-      return base;
-    };
-
-    return (leaf: LeafGroup): LayerPos => {
-      const h = horizontal ? sideRank(leaf) : this.leafRank(leaf, true);
-      const v = horizontal ? this.leafRank(leaf, false) : sideRank(leaf);
-      return { x: h, y: v };
-    };
-  }
-
   /** How many new before-edges this polarity can still add without cycling. */
   countApplicable(gg: CompoundGroup, layout: Layout): number {
     if (!isDirectedLayout(layout)) return 0;
@@ -462,7 +401,12 @@ export class LayerPlacementContext {
     this.decisions.push({ ...d, order: this.decisions.length });
   }
 
-  densify(top: Group): LayerPlacementResult {
+  /**
+   * Build placement result: bucket co-located layer ids into ordered ranks and
+   * map each leaf to `(x, y)`. Live positions from `+1` propagation are already
+   * `{0..max}`; this mainly produces `hOrder`/`vOrder` and per-leaf coords.
+   */
+  output(top: Group): LayerPlacementResult {
     const allLeaves = collectLeaves(top);
     const hOrder = densifyOrder(this.hLayers);
     const vOrder = densifyOrder(this.vLayers);

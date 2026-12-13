@@ -39,7 +39,7 @@ export type LayoutResult = {
   unorderedV: CreateLayersResult["unorderedV"];
   /** NGA tree after grouping, before polarity placement. */
   layoutBeforeLog: string;
-  /** NGA tree after polarity placement / densify. */
+  /** NGA tree after polarity placement */
   layoutResultLog: string;
 };
 
@@ -105,7 +105,7 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
     grouping,
     new MostNetworkedFirstLayoutQueue(top.groupNumber),
   );
-  const placement = ctx.densify(top);
+  const placement = ctx.output(top);
   const layoutResultLog = formatGroupTree(top, placement.position);
   emitGroupTreeLog(ngaLog, "after placement", layoutResultLog);
 

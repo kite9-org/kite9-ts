@@ -1,6 +1,6 @@
 {
   "grid": {
-    "contentCols": 8,
+    "contentCols": 6,
     "contentRows": 2
   },
   "placements": [
@@ -16,7 +16,7 @@
     },
     {
       "id": "three",
-      "col": 8,
+      "col": 6,
       "row": 2
     },
     {
@@ -111,45 +111,63 @@
       "type": "percentage"
     },
     {
-      "id": "meets__hub__left",
+      "id": "meets__hub__left__0",
       "onId": "meets",
       "edge": "left",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "meets__hub__right",
+      "id": "meets__hub__left__1",
+      "onId": "meets",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__right__0",
       "onId": "meets",
       "edge": "right",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "meets__hub__up",
+      "id": "meets__hub__right__1",
+      "onId": "meets",
+      "edge": "right",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__up__0",
       "onId": "meets",
       "edge": "up",
-      "along": 50,
+      "along": 25,
       "type": "percentage"
     },
     {
-      "id": "meets__hub__down",
+      "id": "meets__hub__up__1",
+      "onId": "meets",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down__0",
       "onId": "meets",
       "edge": "down",
-      "along": 50,
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down__1",
+      "onId": "meets",
+      "edge": "down",
+      "along": 75,
       "type": "percentage"
     }
   ],
-  "contradictions": {
-    "l1": {
-      "rendered": true
-    },
-    "l2": {
-      "rendered": true
-    },
-    "l3": {
-      "rendered": true
-    }
-  },
+  "contradictions": {},
   "sizing": {
     "grid": {
       "contentColSizes": [
@@ -157,8 +175,6 @@
         40,
         40,
         40,
-        40,
-        72,
         40,
         83
       ],
@@ -171,8 +187,6 @@
         40,
         40,
         40,
-        40,
-        72,
         40,
         83
       ],
@@ -240,68 +254,44 @@
   },
   "routes": {
     "l1": {
-      "startId": "meets__hub__right",
+      "startId": "meets__hub__right__0",
       "endId": "one__hub__left",
       "route": [
-        {
-          "yi": 0,
-          "track": "h1s:meets.r"
-        },
         {
           "xi": 4,
           "track": "v3"
         },
         {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
           "yi": 0,
-          "track": "h0s:one.l"
+          "track": "h0s:meets.r"
         }
       ]
     },
     "l2": {
-      "startId": "meets__hub__left",
+      "startId": "meets__hub__left__0",
       "endId": "two__hub__right",
       "route": [
-        {
-          "yi": 0,
-          "track": "h1s:meets.l"
-        },
         {
           "xi": 1,
           "track": "v1"
         },
         {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
           "yi": 0,
-          "track": "h0s:two.r"
+          "track": "h0s:meets.l"
         }
       ]
     },
     "l3": {
-      "startId": "meets__hub__right",
+      "startId": "meets__hub__right__1",
       "endId": "three__hub__left",
       "route": [
-        {
-          "yi": 0,
-          "track": "h1s:meets.r"
-        },
         {
           "xi": 4,
           "track": "v3"
         },
         {
-          "xi": 6,
-          "track": "v4"
-        },
-        {
           "yi": 1,
-          "track": "h1s:three.l"
+          "track": "h1s:meets.r"
         }
       ]
     }
