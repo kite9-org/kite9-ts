@@ -306,6 +306,29 @@ function renderChosenOrderGraphic(chosen: string): string {
   }
 }
 
+/** Nested one-column name list; `side` is `"a"` (green) or `"b"` (red). */
+function renderSideNamesTable(
+  names: string[] | undefined,
+  side: "a" | "b",
+  shared: Set<string>,
+): string {
+  const list = names ?? [];
+  if (list.length === 0) {
+    return `<span class="muted">—</span>`;
+  }
+  const rows = list
+    .map((n) => {
+      const cls = shared.has(n) ? ` class="shared"` : "";
+      return `<tr><td${cls}>${escapeHtml(n)}</td></tr>`;
+    })
+    .join("\n");
+  return `<table class="side-names side-${side}">
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>`;
+}
+
 function renderLayerDecisionsTable(
   rows: PlacementLayerDecision[] | undefined,
 ): { summary: string; table: string } {
@@ -314,9 +337,14 @@ function renderLayerDecisionsTable(
     .map((r) => {
       const skipped = !!r.layoutSkipped;
       const graphic = renderChosenOrderGraphic(r.chosen);
+      const sideA = r.sideA ?? [];
+      const sideB = r.sideB ?? [];
+      const shared = new Set(sideA.filter((n) => sideB.includes(n)));
       return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="num">${escapeHtml(String(r.groupNumber))}</td>
+          <td class="side-cell">${renderSideNamesTable(sideA, "a", shared)}</td>
+          <td class="side-cell">${renderSideNamesTable(sideB, "b", shared)}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
           <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
           <td class="chosen${r.leafOverlap === 0 || skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
@@ -333,6 +361,8 @@ function renderLayerDecisionsTable(
         <tr>
           <th>#</th>
           <th>Group</th>
+          <th>A</th>
+          <th>B</th>
           <th>Leaf overlap</th>
           <th>Col overlap</th>
           <th>Chosen</th>
@@ -344,7 +374,7 @@ function renderLayerDecisionsTable(
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="10" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {

@@ -188,6 +188,13 @@ export type PlacementLayerDecision = {
   axis: "H" | "V";
   /** Chosen LEFT|RIGHT|UP|DOWN. */
   chosen: string;
+  /**
+   * Distinct glyph/container IDs on compound side A (alphabetical).
+   * From each leaf’s owning rectangular (`leafContainer`).
+   */
+  sideA: string[];
+  /** Distinct glyph/container IDs on compound side B (alphabetical). */
+  sideB: string[];
   /** Attempted polarities in try order (up to four when layout is open). */
   options: PlacementLayerOption[];
   /** Horizontal-axis score matrix when that axis has A/B layer content. */

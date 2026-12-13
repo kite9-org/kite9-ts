@@ -15,7 +15,7 @@ import {
 } from "../../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
 import { DirectedLinkManager } from "../../grouping/directed/group/DirectedLinkManager.js";
-import { collectLeaves } from "./LayerPlacementContext.js";
+import { collectLeaves } from "./layer-functions.js";
 
 const ALL_LINKS = DirectedLinkManager.all();
 

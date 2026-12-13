@@ -6,13 +6,14 @@ import {
   Layout,
   type PlacementLayerDecision,
   type PlacementScoreMatrix,
+  type Rectangular,
 } from "@kite9/model";
+import { LogicException } from "../../../../logging/LogicException.js";
+import type { Group } from "../../grouping/basic/group/Group.js";
 import {
-  isCompoundGroup,
-  isLeafGroup,
-  type Group,
-} from "../../grouping/basic/group/Group.js";
-import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
+  leafContainer,
+  type LeafGroup,
+} from "../../grouping/basic/group/LeafGroup.js";
 import {
   LayoutSetPoint,
   type CompoundGroup,
@@ -23,6 +24,21 @@ import {
   type LayoutEvaluateAxis,
   type LayoutEvaluation,
 } from "./LayoutEvaluator.js";
+import {
+  aFirstForLayout,
+  addSideConstraints,
+  collectLeaves,
+  countApplicableConstraints,
+  densifyOrder,
+  isDirectedLayout,
+  isHorizontalLayout,
+  layerIndexByLeaf,
+  layersOf,
+  layersOfGroupNumbers,
+  makeLayers,
+  rankByLayer,
+  sharesLiveRank,
+} from "./layer-functions.js";
 
 export type LayerPos = { x: number; y: number };
 
@@ -35,215 +51,6 @@ export type LayerPlacementResult = {
   decisions: PlacementLayerDecision[];
 };
 
-export function collectLeaves(group: Group, out: LeafGroup[] = []): LeafGroup[] {
-  if (isLeafGroup(group)) {
-    out.push(group);
-    return out;
-  }
-  if (isCompoundGroup(group)) {
-    collectLeaves(group.a, out);
-    collectLeaves(group.b, out);
-  }
-  return out;
-}
-
-function layerIndexByLeaf(layers: LeafGroup[][]): Map<number, number> {
-  const out = new Map<number, number>();
-  for (let i = 0; i < layers.length; i++) {
-    for (const leaf of layers[i]!) {
-      out.set(leaf.groupNumber, i);
-    }
-  }
-  return out;
-}
-
-function layersOf(
-  leaves: LeafGroup[],
-  layerOf: Map<number, number>,
-): Set<number> {
-  const out = new Set<number>();
-  for (const leaf of leaves) {
-    const id = layerOf.get(leaf.groupNumber);
-    if (id != null) out.add(id);
-  }
-  return out;
-}
-
-function makeLayers(count: number): Layer[] {
-  const out: Layer[] = [];
-  for (let i = 0; i < count; i++) out.push(new Layer(i, count));
-  return out;
-}
-
-function sideIds(
-  idsA: Set<number>,
-  idsB: Set<number>,
-): { a: number[]; b: number[] } {
-  const shared = new Set<number>();
-  for (const id of idsA) {
-    if (idsB.has(id)) shared.add(id);
-  }
-  return {
-    a: [...idsA].filter((id) => !shared.has(id)),
-    b: [...idsB].filter((id) => !shared.has(id)),
-  };
-}
-
-/**
- * Keep only layers whose live position is in positions(A) ∩ positions(B)
- * (the tie region polarity is meant to break).
- */
-export function overlappingLayerIds(
-  layers: Layer[],
-  idsA: Set<number>,
-  idsB: Set<number>,
-): { a: Set<number>; b: Set<number> } {
-  const posA = new Set<number>();
-  const posB = new Set<number>();
-  for (const id of idsA) {
-    const layer = layers[id];
-    if (layer != null) posA.add(layer.position);
-  }
-  for (const id of idsB) {
-    const layer = layers[id];
-    if (layer != null) posB.add(layer.position);
-  }
-  const sharedPos = new Set<number>();
-  for (const p of posA) {
-    if (posB.has(p)) sharedPos.add(p);
-  }
-  const filter = (ids: Set<number>): Set<number> => {
-    const out = new Set<number>();
-    for (const id of ids) {
-      const layer = layers[id];
-      if (layer != null && sharedPos.has(layer.position)) out.add(id);
-    }
-    return out;
-  };
-  return { a: filter(idsA), b: filter(idsB) };
-}
-
-/**
- * How many before-constraints for this polarity are still admissible
- * (no cycle with existing layer order). Only overlapping-rank layers.
- */
-export function countApplicableConstraints(
-  layers: Layer[],
-  idsA: Set<number>,
-  idsB: Set<number>,
-  aFirst: boolean,
-  useOverlapFilter = true,
-): number {
-  const scoped = useOverlapFilter
-    ? overlappingLayerIds(layers, idsA, idsB)
-    : { a: idsA, b: idsB };
-  const { a, b } = sideIds(scoped.a, scoped.b);
-  if (a.length === 0 || b.length === 0) return 0;
-  const first = aFirst ? a : b;
-  const second = aFirst ? b : a;
-  let n = 0;
-  for (const fi of first) {
-    const from = layers[fi]!;
-    for (const si of second) {
-      if (from.canAddBefore(layers[si]!)) n++;
-    }
-  }
-  return n;
-}
-
-/**
- * Add before-constraints for a directed compound on one axis.
- * RIGHT/DOWN: each a-layer before each b-layer; LEFT/UP: reverse.
- * With overlap filter: only layers on shared live ranks (tie slice).
- * Without (AXIS_FORCED): all side layer ids. Skips pairs that would cycle.
- */
-export function constrainSides(
-  layers: Layer[],
-  idsA: Set<number>,
-  idsB: Set<number>,
-  aFirst: boolean,
-  useOverlapFilter = true,
-): number {
-  const scoped = useOverlapFilter
-    ? overlappingLayerIds(layers, idsA, idsB)
-    : { a: idsA, b: idsB };
-  const { a, b } = sideIds(scoped.a, scoped.b);
-  if (a.length === 0 || b.length === 0) return 0;
-
-  const first = aFirst ? a : b;
-  const second = aFirst ? b : a;
-  let added = 0;
-  for (const fi of first) {
-    const from = layers[fi]!;
-    for (const si of second) {
-      const to = layers[si]!;
-      if (from.canAddBefore(to)) {
-        from.addBefore(to);
-        added++;
-      }
-    }
-  }
-  return added;
-}
-
-/** Densify raw positions to 0..k-1 ranks; same position → same rank. */
-export function densifyOrder(layers: Layer[]): Set<number>[] {
-  if (layers.length === 0) return [];
-  const unique = [...new Set(layers.map((l) => l.position))].sort(
-    (a, b) => a - b,
-  );
-  const rank = new Map<number, number>();
-  for (let i = 0; i < unique.length; i++) rank.set(unique[i]!, i);
-
-  const buckets: Set<number>[] = [];
-  for (let i = 0; i < unique.length; i++) buckets.push(new Set());
-  for (const layer of layers) {
-    buckets[rank.get(layer.position)!]!.add(layer.index);
-  }
-  return buckets;
-}
-
-function rankByLayer(order: Set<number>[]): Map<number, number> {
-  const out = new Map<number, number>();
-  for (let i = 0; i < order.length; i++) {
-    for (const id of order[i]!) out.set(id, i);
-  }
-  return out;
-}
-
-/** Flatten each rank bucket to leaf groups whose layer sits in that bucket. */
-export function bucketsToLeafLayers(
-  order: Set<number>[],
-  unordered: LeafGroup[][],
-): LeafGroup[][] {
-  return order.map((bucket) => {
-    const leaves: LeafGroup[] = [];
-    for (const layerId of [...bucket].sort((a, b) => a - b)) {
-      const layer = unordered[layerId];
-      if (layer) leaves.push(...layer);
-    }
-    return leaves
-      .slice()
-      .sort((a, b) => a.groupNumber - b.groupNumber);
-  });
-}
-
-export function isHorizontalLayout(layout: Layout | null): boolean {
-  return layout === Layout.LEFT || layout === Layout.RIGHT;
-}
-
-export function isVerticalLayout(layout: Layout | null): boolean {
-  return layout === Layout.UP || layout === Layout.DOWN;
-}
-
-export function isDirectedLayout(layout: Layout | null): boolean {
-  return isHorizontalLayout(layout) || isVerticalLayout(layout);
-}
-
-export function aFirstForLayout(layout: Layout): boolean {
-  return layout === Layout.RIGHT || layout === Layout.DOWN;
-}
-
 /**
  * Shared layer state for {@link DirectionLayoutStrategy}.
  */
@@ -254,6 +61,16 @@ export class LayerPlacementContext {
   readonly vLayers: Layer[];
   readonly decisions: PlacementLayerDecision[] = [];
 
+  /** leaf groupNumber → immediate Rectangular */
+  private readonly leafToContainer = new Map<number, Rectangular>();
+  /** Rectangular → parent Rectangular | null */
+  private readonly parentByContainer = new Map<
+    Rectangular,
+    Rectangular | null
+  >();
+  /** Rectangular → transitive leaf group numbers under it */
+  private readonly leavesUnder = new Map<Rectangular, Set<number>>();
+
   constructor(
     readonly unorderedH: LeafGroup[][],
     readonly unorderedV: LeafGroup[][],
@@ -262,6 +79,174 @@ export class LayerPlacementContext {
     this.vLayerOf = layerIndexByLeaf(unorderedV);
     this.hLayers = makeLayers(unorderedH.length);
     this.vLayers = makeLayers(unorderedV.length);
+    this.indexContainers(unorderedH, unorderedV);
+  }
+
+  private indexContainers(
+    unorderedH: LeafGroup[][],
+    unorderedV: LeafGroup[][],
+  ): void {
+    const seen = new Set<number>();
+    const visit = (leaf: LeafGroup): void => {
+      if (seen.has(leaf.groupNumber)) return;
+      seen.add(leaf.groupNumber);
+      const immediate = leafContainer(leaf);
+      this.leafToContainer.set(leaf.groupNumber, immediate);
+      let c: Rectangular | null = immediate;
+      while (c != null) {
+        if (!this.parentByContainer.has(c)) {
+          this.parentByContainer.set(c, c.getContainer());
+        }
+        let under = this.leavesUnder.get(c);
+        if (under == null) {
+          under = new Set();
+          this.leavesUnder.set(c, under);
+        }
+        under.add(leaf.groupNumber);
+        c = c.getContainer();
+      }
+    };
+    for (const bucket of unorderedH) {
+      for (const leaf of bucket) visit(leaf);
+    }
+    for (const bucket of unorderedV) {
+      for (const leaf of bucket) visit(leaf);
+    }
+  }
+
+  private parentContainer(c: Rectangular): Rectangular | null {
+    if (this.parentByContainer.has(c)) {
+      return this.parentByContainer.get(c) ?? null;
+    }
+    const p = c.getContainer();
+    this.parentByContainer.set(c, p);
+    return p;
+  }
+
+  private axisLayers(layout: Layout): {
+    layers: Layer[];
+    layerOf: Map<number, number>;
+  } {
+    const horizontal = isHorizontalLayout(layout);
+    return {
+      layers: horizontal ? this.hLayers : this.vLayers,
+      layerOf: horizontal ? this.hLayerOf : this.vLayerOf,
+    };
+  }
+
+  private layerIdsUnder(c: Rectangular, layerOf: Map<number, number>): Set<number> {
+    const gns = this.leavesUnder.get(c);
+    if (gns == null) return new Set();
+    return layersOfGroupNumbers(gns, layerOf);
+  }
+
+  /**
+   * Edges only — no container lift. Used by compound path and same-depth
+   * container content steps.
+   */
+  private addSideConstraintsForLayout(
+    idsA: Set<number>,
+    idsB: Set<number>,
+    layout: Layout,
+    useOverlapFilter: boolean,
+  ): number {
+    const { layers } = this.axisLayers(layout);
+    return addSideConstraints(
+      layers,
+      idsA,
+      idsB,
+      aFirstForLayout(layout),
+      useOverlapFilter,
+    );
+  }
+
+  /**
+   * Compound side path: before-edges for leaf layers, then recursive container
+   * lift from each unique leafContainer pair.
+   */
+  private constrainSides(
+    leavesA: LeafGroup[],
+    leavesB: LeafGroup[],
+    layout: Layout,
+    useOverlapFilter: boolean,
+  ): number {
+    const { layerOf } = this.axisLayers(layout);
+    const added = this.addSideConstraintsForLayout(
+      layersOf(leavesA, layerOf),
+      layersOf(leavesB, layerOf),
+      layout,
+      useOverlapFilter,
+    );
+
+    const containersA = new Set<Rectangular>();
+    const containersB = new Set<Rectangular>();
+    for (const leaf of leavesA) {
+      containersA.add(
+        this.leafToContainer.get(leaf.groupNumber) ?? leafContainer(leaf),
+      );
+    }
+    for (const leaf of leavesB) {
+      containersB.add(
+        this.leafToContainer.get(leaf.groupNumber) ?? leafContainer(leaf),
+      );
+    }
+    for (const ca of containersA) {
+      for (const cb of containersB) {
+        if (ca !== cb) this.applyLayoutContainers(ca, cb, layout);
+      }
+    }
+    return added;
+  }
+
+  /**
+   * Recursive container polarity: content constraints only at equal depth;
+   * unequal depth lifts the deeper side only.
+   */
+  private applyLayoutContainers(
+    c1: Rectangular,
+    c2: Rectangular,
+    layout: Layout,
+  ): void {
+    if (c1 === c2) return;
+
+    const d1 = c1.getDepth();
+    const d2 = c2.getDepth();
+    if (d1 > d2) {
+      const p1 = this.parentContainer(c1);
+      if (p1 == null) {
+        throw new LogicException(
+          `applyLayoutContainers: missing parent for deeper container ${c1.getID()}`,
+        );
+      }
+      this.applyLayoutContainers(p1, c2, layout);
+      return;
+    }
+    if (d2 > d1) {
+      const p2 = this.parentContainer(c2);
+      if (p2 == null) {
+        throw new LogicException(
+          `applyLayoutContainers: missing parent for deeper container ${c2.getID()}`,
+        );
+      }
+      this.applyLayoutContainers(c1, p2, layout);
+      return;
+    }
+
+    const { layers, layerOf } = this.axisLayers(layout);
+    const ids1 = this.layerIdsUnder(c1, layerOf);
+    const ids2 = this.layerIdsUnder(c2, layerOf);
+    if (sharesLiveRank(layers, ids1, ids2)) {
+      this.addSideConstraintsForLayout(ids1, ids2, layout, true);
+    }
+
+    const p1 = this.parentContainer(c1);
+    const p2 = this.parentContainer(c2);
+    if (p1 == null || p2 == null) {
+      throw new LogicException(
+        `applyLayoutContainers: missing parent at matched depth (${c1.getID()}, ${c2.getID()})`,
+      );
+    }
+    this.applyLayoutContainers(p1, p2, layout);
   }
 
   /** Current raw Layer.position for a leaf (0 if unknown). */
@@ -278,9 +263,7 @@ export class LayerPlacementContext {
     if (!isDirectedLayout(layout)) return 0;
     const leavesA = collectLeaves(gg.a);
     const leavesB = collectLeaves(gg.b);
-    const horizontal = isHorizontalLayout(layout);
-    const layers = horizontal ? this.hLayers : this.vLayers;
-    const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
+    const { layers, layerOf } = this.axisLayers(layout);
     const setPoint = gg.getLayoutSetPoint();
     const useOverlapFilter =
       setPoint !== LayoutSetPoint.AXIS_FORCED &&
@@ -370,7 +353,7 @@ export class LayerPlacementContext {
   /**
    * Apply polarity constraints. Overlapping-rank slice by default (tie break);
    * FIXED_ON_CREATION / AXIS_FORCED / `forceAllSides` uses all side layer ids.
-   * Skips edges that would cycle. Returns count added.
+   * Then recursively lifts container hierarchy. Returns leaf-level edges added.
    */
   applyLayout(
     gg: CompoundGroup,
@@ -380,21 +363,12 @@ export class LayerPlacementContext {
     if (!isDirectedLayout(layout)) return 0;
     const leavesA = collectLeaves(gg.a);
     const leavesB = collectLeaves(gg.b);
-    const horizontal = isHorizontalLayout(layout);
-    const layers = horizontal ? this.hLayers : this.vLayers;
-    const layerOf = horizontal ? this.hLayerOf : this.vLayerOf;
     const setPoint = gg.getLayoutSetPoint();
     const useOverlapFilter =
       !forceAllSides &&
       setPoint !== LayoutSetPoint.AXIS_FORCED &&
       setPoint !== LayoutSetPoint.FIXED_ON_CREATION;
-    return constrainSides(
-      layers,
-      layersOf(leavesA, layerOf),
-      layersOf(leavesB, layerOf),
-      aFirstForLayout(layout),
-      useOverlapFilter,
-    );
+    return this.constrainSides(leavesA, leavesB, layout, useOverlapFilter);
   }
 
   recordDecision(d: Omit<PlacementLayerDecision, "order">): void {

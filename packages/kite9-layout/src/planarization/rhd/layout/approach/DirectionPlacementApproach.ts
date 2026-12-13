@@ -5,11 +5,11 @@ import {
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
+import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   aFirstForLayout,
   isHorizontalLayout,
-  type LayerPlacementContext,
-} from "../layer/LayerPlacementContext.js";
+} from "../layer/layer-functions.js";
 
 /**
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).

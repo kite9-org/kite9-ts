@@ -18,11 +18,12 @@ import type { LayoutQueue } from "../queue/LayoutQueue.js";
 import type { LayoutStrategy } from "./LayoutStrategy.js";
 import type { PlacementApproach } from "../approach/PlacementApproach.js";
 import { DirectionPlacementApproach } from "../approach/DirectionPlacementApproach.js";
+import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isDirectedLayout,
   isHorizontalLayout,
-  type LayerPlacementContext,
-} from "../layer/LayerPlacementContext.js";
+  sideContainerIds,
+} from "../layer/layer-functions.js";
 
 const TOLERANCE = 0.0000001;
 
@@ -203,6 +204,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupNumber: gg.groupNumber,
       axis,
       chosen: String(layout),
+      sideA: sideContainerIds(gg.a),
+      sideB: sideContainerIds(gg.b),
       options: [{ layout: String(layout), score: 0 }],
       hMatrix: null,
       vMatrix: null,
@@ -256,6 +259,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupNumber: gg.groupNumber,
       axis,
       chosen: String(chosen),
+      sideA: sideContainerIds(gg.a),
+      sideB: sideContainerIds(gg.b),
       options,
       ...matrices,
       layoutSetPoint:

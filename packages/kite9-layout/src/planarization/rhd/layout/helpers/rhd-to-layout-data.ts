@@ -21,7 +21,7 @@ import {
 } from "../../grouping/basic/group/Group.js";
 import { leafContainer, type LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
 import { ConnectedGroupLinkNode } from "../../grouping/ConnectedGroupLinkNode.js";
-import { bucketsToLeafLayers } from "../layer/LayerPlacementContext.js";
+import { bucketsToLeafLayers } from "../layer/layer-functions.js";
 
 type LeafBox = {
   id: string;

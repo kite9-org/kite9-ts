@@ -18,10 +18,11 @@ import {
   type Group,
 } from "../../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
+import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isHorizontalLayout,
-  type LayerPlacementContext,
-} from "../layer/LayerPlacementContext.js";
+  sideContainerIds,
+} from "../layer/layer-functions.js";
 
 /** Result of {@link createLayers}: unordered H/V partitions + consumed compounds. */
 export type CreateLayersResult = {
@@ -269,6 +270,8 @@ function applyPrescribedDirected(
     groupNumber: g.groupNumber,
     axis: horiz ? "H" : "V",
     chosen: String(ld),
+    sideA: sideContainerIds(g.a),
+    sideB: sideContainerIds(g.b),
     options: [{ layout: String(ld), score: 0 }],
     hMatrix: null,
     vMatrix: null,

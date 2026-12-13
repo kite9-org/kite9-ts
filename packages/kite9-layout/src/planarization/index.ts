@@ -65,6 +65,7 @@ export * from "./rhd/layout/helpers/collect-link-layers.js";
 export * from "./rhd/layout/helpers/rhd-to-layout-data.js";
 export * from "./rhd/layout/layer/Layer.js";
 export * from "./rhd/layout/layer/LayerPlacementContext.js";
+export * from "./rhd/layout/layer/layer-functions.js";
 export * from "./rhd/layout/layer/LayoutEvaluator.js";
 export * from "./rhd/layout/queue/LayoutQueue.js";
 export * from "./rhd/layout/queue/MostNetworkedFirstLayoutQueue.js";
