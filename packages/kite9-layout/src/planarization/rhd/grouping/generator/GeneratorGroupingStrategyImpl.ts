@@ -169,21 +169,39 @@ export class GeneratorGroupingStrategyImpl
           throw new Error(`Expected DirectedMergeOption, got ${next}`);
         }
         const mo = next;
+        const beforePri = mo.priority;
+        const beforeKey = `${mo.mk.a.groupNumber},${mo.mk.b.groupNumber}`;
         const c = this.updateMergeOption(mo, ms);
-        if (c === Change.CHANGED || c === Change.NO_CHANGE) {
+        if (c === Change.DISCARD) {
+          this.log.send(
+            this.log.go()
+              ? null
+              : `Polled discard: [DMO: ${mo.number} ${beforeKey}→discard] was p=${beforePri}`,
+          );
+        } else if (c === Change.CHANGED || c === Change.NO_CHANGE) {
+          const afterKey = `${mo.mk.a.groupNumber},${mo.mk.b.groupNumber}`;
           const p = this.scoreMergeOption(mo, ms);
-          if (p !== AbstractBasicGroupingStrategy.INVALID_MERGE) {
-            if (p !== mo.priority || c === Change.CHANGED) {
-              // poke it back in to use in desperation
-              mo.resetPriority(p);
-              mo.calculateMergeOptionMetrics(ms);
-              ms.addOption(mo);
-            } else {
-              if (p === AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY) {
-                this.log.error(`Inserting with Illegal: ${mo}`);
-              }
-              this.performMerge(ms, mo);
+          if (p === AbstractBasicGroupingStrategy.INVALID_MERGE) {
+            this.log.send(
+              this.log.go()
+                ? null
+                : `Polled invalid: [DMO: ${mo.number} ${beforeKey}${c === Change.CHANGED ? `→${afterKey}` : ""}] was p=${beforePri} change=${Change[c]}`,
+            );
+          } else if (p !== mo.priority || c === Change.CHANGED) {
+            // poke it back in to use in desperation
+            this.log.send(
+              this.log.go()
+                ? null
+                : `Polled poke-back: [DMO: ${mo.number} ${beforeKey}${c === Change.CHANGED ? `→${afterKey}` : ""}] p=${beforePri}→${p} change=${Change[c]}`,
+            );
+            mo.resetPriority(p);
+            mo.calculateMergeOptionMetrics(ms);
+            ms.addOption(mo);
+          } else {
+            if (p === AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY) {
+              this.log.error(`Inserting with Illegal: ${mo}`);
             }
+            this.performMerge(ms, mo);
           }
         }
       } catch (e) {

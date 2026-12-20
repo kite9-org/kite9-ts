@@ -31,7 +31,8 @@ Repeat until one compound (or a finished container hierarchy) remains.
 Generators cast a wide net; scorers are the gate. Details:
 
 - [generator/README.md](generator/README.md) — each generator type, layout directions, mermaid
-- [directed/rules/README.md](directed/rules/README.md) — priority scale, scorer floors, buddy vs neighbour checks
+- [directed/merge/priorities.ts](directed/merge/priorities.ts) — merge priority bases + names (canonical)
+- [directed/rules/README.md](directed/rules/README.md) — scorers, buddy vs neighbour checks
 
 ## MergePlane (axis state)
 

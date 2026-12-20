@@ -76,7 +76,7 @@ export function isSameOrientationPair(
  * Ordered plane map: true = along-axis for that plane, false = cross, null = no match.
  * L/R sides → Y-first; U/D → X-first; body → container layout.
  * UNDIRECTED pairs (no link) still do L/R on Y and U/D on X; treat UNDIRECTED as along
- * so SameOrientationScorer can score AXIS_SINGLE before a plane is committed.
+ * so SameOrientationScorer can score before a plane is committed.
  */
 export function orderedPlaneAlong(
   direction: Direction | "body",
@@ -307,28 +307,6 @@ export function passesLeaversGate(a: Group, b: Group, mp: MergePlane, ms: Direct
     !hasDirectedLeaversInLiveContainer(a, mp, ms) ||
     !hasDirectedLeaversInLiveContainer(b, mp, ms)
   );
-}
-
-const ANY_DIRECTED_LEAVERS_MASK = DirectedLinkManager.createMask(
-  MergePlane.UNDIRECTED,
-  false,
-  false,
-  Direction.UP,
-  Direction.DOWN,
-  Direction.LEFT,
-  Direction.RIGHT,
-);
-
-/**
- * True when `g` still has a directed link to some group other than `partner`.
- * Used to defer unordered same-side glue (e.g. H left∪left) until cross-axis
- * chain work like A→X / Y→B is absorbed — otherwise A∪B vs chain yields opposite DLs.
- */
-export function hasDirectedLeaverOutsidePartner(g: Group, partner: Group): boolean {
-  for (const other of g.linkManager.subsetGroup(ANY_DIRECTED_LEAVERS_MASK)) {
-    if (other !== partner) return true;
-  }
-  return false;
 }
 
 export function buddyHubNearestOk(

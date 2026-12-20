@@ -3,6 +3,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  MERGE_PRIORITY_BASE_NAMES,
+  mergePriorityLabel,
+} from "@kite9/layout";
 import type {
   PlacementDebug,
   PlacementLayer,
@@ -10,14 +14,10 @@ import type {
   PlacementLeaf,
   PlacementScoreMatrix,
 } from "@kite9/model";
-import { mergePriorityLabel } from "./merge-priority-names.js";
 import { prettyDiagramHtml } from "./pretty-html.js";
 
 export { prettyDiagramHtml } from "./pretty-html.js";
-export {
-  MERGE_PRIORITY_BASE_NAMES,
-  mergePriorityLabel,
-} from "./merge-priority-names.js";
+export { MERGE_PRIORITY_BASE_NAMES, mergePriorityLabel } from "@kite9/layout";
 
 /** Positions JSON may predate some fields — treat as partial {@link PlacementDebug}. */
 type PositionsData = Partial<PlacementDebug>;
