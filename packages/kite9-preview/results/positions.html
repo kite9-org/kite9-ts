@@ -151,6 +151,28 @@
         padding: 0.35rem 0.4rem;
         min-width: 12rem;
       }
+      table.layers-table td.matrix .constraints {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        margin: 0 0 0.35rem;
+      }
+      table.layers-table td.matrix .constraint {
+        display: inline-block;
+        padding: 0.05rem 0.3rem;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      table.layers-table td.matrix .constraint.applied {
+        background: #bbf7d0;
+        color: #14532d;
+      }
+      table.layers-table td.matrix .constraint.failed {
+        background: #fecaca;
+        color: #7f1d1d;
+      }
       table.layers-table td.id { font-family: ui-monospace, monospace; font-weight: 600; }
       table.layers-table td.chosen {
         font-family: ui-monospace, monospace;
@@ -158,6 +180,7 @@
         white-space: nowrap;
       }
       table.layers-table td.chosen .chosen-label { margin-right: 0.4rem; vertical-align: middle; }
+      table.layers-table td.cycle { font-family: ui-monospace, monospace; font-size: 0.75rem; white-space: nowrap; }
       table.layers-table td.muted { color: #64748b; }
       table.layers-table td.assumption-violated {
         background: #fecaca;

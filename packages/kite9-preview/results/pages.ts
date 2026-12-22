@@ -8,6 +8,7 @@ import {
   mergePriorityLabel,
 } from "@kite9/layout";
 import type {
+  PlacementConstraintAttempt,
   PlacementDebug,
   PlacementLayer,
   PlacementLayerDecision,
@@ -237,6 +238,67 @@ function formatEvaluation(r: PlacementLayerDecision): string {
   return opts;
 }
 
+function formatYesNo(value: boolean | undefined): string {
+  if (value == null) return "—";
+  return value ? "yes" : "no";
+}
+
+function formatInducesCycle(r: PlacementLayerDecision): string {
+  if (r.inducesCycle == null) return "—";
+  if (!r.inducesCycle) return "no";
+  const prefix = r.axis === "V" ? "V" : "H";
+  const cycles = (r.cycleLayers ?? [])
+    .map((ids) => ids.map((id) => `${prefix}${id}`).join("→"))
+    .filter((s) => s.length > 0);
+  return cycles.length > 0 ? `yes · ${cycles.join("; ")}` : "yes";
+}
+
+function constraintAttemptsFor(
+  r: PlacementLayerDecision,
+  axis: "H" | "V",
+): PlacementConstraintAttempt[] | null {
+  if (r.axis !== axis) return null;
+  if (r.constraintAttempts != null) return r.constraintAttempts;
+  if (r.addedConstraints == null) return null;
+  return r.addedConstraints.map(([from, to]) => ({
+    from,
+    to,
+    applied: true,
+  }));
+}
+
+function renderConstraintAttempts(
+  attempts: PlacementConstraintAttempt[],
+  axis: "H" | "V",
+): string {
+  if (attempts.length === 0) return `<span class="muted">—</span>`;
+  const chips = attempts
+    .map((attempt) => {
+      const label = `${axis}${attempt.from}→${axis}${attempt.to}`;
+      const state = attempt.applied ? "applied" : "failed";
+      const title = attempt.applied
+        ? "Added"
+        : "Not added — would cycle";
+      return `<span class="constraint ${state}" title="${title}">${escapeHtml(label)}</span>`;
+    })
+    .join("");
+  return `<div class="constraints">${chips}</div>`;
+}
+
+function renderAxisCell(
+  r: PlacementLayerDecision,
+  axis: "H" | "V",
+  matrix: PlacementScoreMatrix | null | undefined,
+): string {
+  const attempts = constraintAttemptsFor(r, axis);
+  const matrixHtml = renderScoreMatrix(matrix);
+  const hasMatrix = matrix != null && matrix.rows.length > 0;
+  if (attempts == null && !hasMatrix) return `<span class="muted">—</span>`;
+  const constraintHtml =
+    attempts == null ? "" : renderConstraintAttempts(attempts, axis);
+  return `${constraintHtml}${hasMatrix ? matrixHtml : ""}`;
+}
+
 function matrixKeyHeader(key: string): string {
   if (key === "above") return "A";
   if (key === "below") return "B";
@@ -347,12 +409,14 @@ function renderLayerDecisionsTable(
           <td class="side-cell">${renderSideNamesTable(sideB, "b", shared)}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
           <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
-          <td class="chosen${r.leafOverlap === 0 || skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
+          <td class="chosen${skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
+          <td class="num">${escapeHtml(formatYesNo(r.existingOrderCorrect))}</td>
+          <td class="cycle${r.inducesCycle ? " assumption-violated" : ""}">${escapeHtml(formatInducesCycle(r))}</td>
           <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
           <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
           <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
-          <td class="matrix">${renderScoreMatrix(r.hMatrix)}</td>
-          <td class="matrix">${renderScoreMatrix(r.vMatrix)}</td>
+          <td class="matrix">${renderAxisCell(r, "H", r.hMatrix)}</td>
+          <td class="matrix">${renderAxisCell(r, "V", r.vMatrix)}</td>
         </tr>`;
     })
     .join("\n");
@@ -366,6 +430,8 @@ function renderLayerDecisionsTable(
           <th>Leaf overlap</th>
           <th>Col overlap</th>
           <th>Chosen</th>
+          <th>Existing order correct</th>
+          <th>Induces cycle</th>
           <th>Evaluation</th>
           <th>Set point</th>
           <th>Merge priority</th>
@@ -374,7 +440,7 @@ function renderLayerDecisionsTable(
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="12" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="14" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {

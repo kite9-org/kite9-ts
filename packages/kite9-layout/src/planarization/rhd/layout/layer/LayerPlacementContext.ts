@@ -4,6 +4,7 @@
 
 import {
   Layout,
+  type PlacementConstraintAttempt,
   type PlacementLayerDecision,
   type PlacementScoreMatrix,
   type Rectangular,
@@ -27,6 +28,7 @@ import {
 import {
   aFirstForLayout,
   addSideConstraints,
+  checkPolarityOrder,
   collectLeaves,
   countApplicableConstraints,
   densifyOrder,
@@ -38,9 +40,37 @@ import {
   makeLayers,
   rankByLayer,
   sharesLiveRank,
+  type PolarityOrderCheck,
+  type SideConstraintAttempt,
 } from "./layer-functions.js";
 
 export type LayerPos = { x: number; y: number };
+
+/**
+ * Temporary experiment: compound leaf edges still apply, container lift does not.
+ * Set back to `true` to restore {@link LayerPlacementContext.applyLayoutContainers}.
+ */
+const CONTAINER_LIFT_ENABLED = false;
+
+/** One row per edge. A later successful add replaces an earlier cycle skip. */
+function mergeConstraintAttempts(
+  attempts: SideConstraintAttempt[],
+): PlacementConstraintAttempt[] {
+  const byEdge = new Map<string, PlacementConstraintAttempt>();
+  for (const attempt of attempts) {
+    const key = `${attempt.from},${attempt.to}`;
+    const prev = byEdge.get(key);
+    if (prev?.applied) continue;
+    byEdge.set(key, {
+      from: attempt.from,
+      to: attempt.to,
+      applied: attempt.applied,
+    });
+  }
+  return [...byEdge.values()].sort(
+    (a, b) => a.from - b.from || a.to - b.to,
+  );
+}
 
 export type LayerPlacementResult = {
   position: Map<number, LayerPos>;
@@ -60,6 +90,8 @@ export class LayerPlacementContext {
   readonly hLayers: Layer[];
   readonly vLayers: Layer[];
   readonly decisions: PlacementLayerDecision[] = [];
+  /** Edges tried by the latest {@link applyLayout}, consumed by {@link recordDecision}. */
+  private lastConstraintAttempts: PlacementConstraintAttempt[] = [];
 
   /** leaf groupNumber → immediate Rectangular */
   private readonly leafToContainer = new Map<number, Rectangular>();
@@ -149,7 +181,7 @@ export class LayerPlacementContext {
     idsB: Set<number>,
     layout: Layout,
     useOverlapFilter: boolean,
-  ): number {
+  ): SideConstraintAttempt[] {
     const { layers } = this.axisLayers(layout);
     return addSideConstraints(
       layers,
@@ -157,6 +189,44 @@ export class LayerPlacementContext {
       idsB,
       aFirstForLayout(layout),
       useOverlapFilter,
+    );
+  }
+
+  /** Drop edges recorded for a decision that will not call {@link applyLayout}. */
+  clearAddedConstraints(): void {
+    this.lastConstraintAttempts = [];
+  }
+
+  private useOverlapFilter(gg: CompoundGroup, forceAllSides: boolean): boolean {
+    const setPoint = gg.getLayoutSetPoint();
+    return (
+      !forceAllSides &&
+      setPoint !== LayoutSetPoint.AXIS_FORCED &&
+      setPoint !== LayoutSetPoint.FIXED_ON_CREATION
+    );
+  }
+
+  /**
+   * Pre-apply order and cycle check for the compound sides this polarity
+   * would constrain. Call before {@link applyLayout}.
+   */
+  checkPolarity(
+    gg: CompoundGroup,
+    layout: Layout,
+    forceAllSides = false,
+  ): PolarityOrderCheck {
+    if (!isDirectedLayout(layout)) {
+      return { existingOrderCorrect: true, inducesCycle: false, cycleLayers: [] };
+    }
+    const leavesA = collectLeaves(gg.a);
+    const leavesB = collectLeaves(gg.b);
+    const { layers, layerOf } = this.axisLayers(layout);
+    return checkPolarityOrder(
+      layers,
+      layersOf(leavesA, layerOf),
+      layersOf(leavesB, layerOf),
+      aFirstForLayout(layout),
+      this.useOverlapFilter(gg, forceAllSides),
     );
   }
 
@@ -169,14 +239,19 @@ export class LayerPlacementContext {
     leavesB: LeafGroup[],
     layout: Layout,
     useOverlapFilter: boolean,
-  ): number {
+    attempts: SideConstraintAttempt[],
+  ): void {
     const { layerOf } = this.axisLayers(layout);
-    const added = this.addSideConstraintsForLayout(
-      layersOf(leavesA, layerOf),
-      layersOf(leavesB, layerOf),
-      layout,
-      useOverlapFilter,
+    attempts.push(
+      ...this.addSideConstraintsForLayout(
+        layersOf(leavesA, layerOf),
+        layersOf(leavesB, layerOf),
+        layout,
+        useOverlapFilter,
+      ),
     );
+
+    if (!CONTAINER_LIFT_ENABLED) return;
 
     const containersA = new Set<Rectangular>();
     const containersB = new Set<Rectangular>();
@@ -192,10 +267,9 @@ export class LayerPlacementContext {
     }
     for (const ca of containersA) {
       for (const cb of containersB) {
-        if (ca !== cb) this.applyLayoutContainers(ca, cb, layout);
+        if (ca !== cb) this.applyLayoutContainers(ca, cb, layout, attempts);
       }
     }
-    return added;
   }
 
   /**
@@ -206,6 +280,7 @@ export class LayerPlacementContext {
     c1: Rectangular,
     c2: Rectangular,
     layout: Layout,
+    attempts: SideConstraintAttempt[],
   ): void {
     if (c1 === c2) return;
 
@@ -218,7 +293,7 @@ export class LayerPlacementContext {
           `applyLayoutContainers: missing parent for deeper container ${c1.getID()}`,
         );
       }
-      this.applyLayoutContainers(p1, c2, layout);
+      this.applyLayoutContainers(p1, c2, layout, attempts);
       return;
     }
     if (d2 > d1) {
@@ -228,7 +303,7 @@ export class LayerPlacementContext {
           `applyLayoutContainers: missing parent for deeper container ${c2.getID()}`,
         );
       }
-      this.applyLayoutContainers(c1, p2, layout);
+      this.applyLayoutContainers(c1, p2, layout, attempts);
       return;
     }
 
@@ -236,7 +311,7 @@ export class LayerPlacementContext {
     const ids1 = this.layerIdsUnder(c1, layerOf);
     const ids2 = this.layerIdsUnder(c2, layerOf);
     if (sharesLiveRank(layers, ids1, ids2)) {
-      this.addSideConstraintsForLayout(ids1, ids2, layout, true);
+      attempts.push(...this.addSideConstraintsForLayout(ids1, ids2, layout, true));
     }
 
     const p1 = this.parentContainer(c1);
@@ -246,7 +321,7 @@ export class LayerPlacementContext {
         `applyLayoutContainers: missing parent at matched depth (${c1.getID()}, ${c2.getID()})`,
       );
     }
-    this.applyLayoutContainers(p1, p2, layout);
+    this.applyLayoutContainers(p1, p2, layout, attempts);
   }
 
   /** Current raw Layer.position for a leaf (0 if unknown). */
@@ -353,26 +428,46 @@ export class LayerPlacementContext {
   /**
    * Apply polarity constraints. Overlapping-rank slice by default (tie break);
    * FIXED_ON_CREATION / AXIS_FORCED / `forceAllSides` uses all side layer ids.
-   * Then recursively lifts container hierarchy. Returns leaf-level edges added.
+   * Then recursively lifts container hierarchy. Returns newly added edges.
    */
   applyLayout(
     gg: CompoundGroup,
     layout: Layout,
     forceAllSides = false,
   ): number {
+    this.lastConstraintAttempts = [];
     if (!isDirectedLayout(layout)) return 0;
     const leavesA = collectLeaves(gg.a);
     const leavesB = collectLeaves(gg.b);
-    const setPoint = gg.getLayoutSetPoint();
-    const useOverlapFilter =
-      !forceAllSides &&
-      setPoint !== LayoutSetPoint.AXIS_FORCED &&
-      setPoint !== LayoutSetPoint.FIXED_ON_CREATION;
-    return this.constrainSides(leavesA, leavesB, layout, useOverlapFilter);
+    const attempts: SideConstraintAttempt[] = [];
+    this.constrainSides(
+      leavesA,
+      leavesB,
+      layout,
+      this.useOverlapFilter(gg, forceAllSides),
+      attempts,
+    );
+    this.lastConstraintAttempts = mergeConstraintAttempts(attempts);
+    return this.lastConstraintAttempts.filter((attempt) => attempt.applied)
+      .length;
   }
 
-  recordDecision(d: Omit<PlacementLayerDecision, "order">): void {
-    this.decisions.push({ ...d, order: this.decisions.length });
+  recordDecision(
+    d: Omit<
+      PlacementLayerDecision,
+      "order" | "addedConstraints" | "constraintAttempts"
+    >,
+  ): void {
+    const constraintAttempts = this.lastConstraintAttempts.slice();
+    this.decisions.push({
+      ...d,
+      addedConstraints: constraintAttempts
+        .filter((attempt) => attempt.applied)
+        .map((attempt) => [attempt.from, attempt.to]),
+      constraintAttempts,
+      order: this.decisions.length,
+    });
+    this.lastConstraintAttempts = [];
   }
 
   /**

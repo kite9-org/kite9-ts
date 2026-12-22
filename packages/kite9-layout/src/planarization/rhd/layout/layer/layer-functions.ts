@@ -162,9 +162,136 @@ export function countApplicableConstraints(
   return n;
 }
 
+/** Layer pairs a polarity would constrain, after the overlap filter and shared-id drop. */
+export function polarityLayerPairs(
+  layers: Layer[],
+  idsA: Set<number>,
+  idsB: Set<number>,
+  aFirst: boolean,
+  useOverlapFilter: boolean,
+): { from: Layer; to: Layer }[] {
+  const scoped = useOverlapFilter
+    ? overlappingLayerIds(layers, idsA, idsB)
+    : { a: idsA, b: idsB };
+  const { a, b } = sideIds(scoped.a, scoped.b);
+  if (a.length === 0 || b.length === 0) return [];
+  const first = aFirst ? a : b;
+  const second = aFirst ? b : a;
+  const pairs: { from: Layer; to: Layer }[] = [];
+  for (const fi of first) {
+    const from = layers[fi]!;
+    for (const si of second) {
+      pairs.push({ from, to: layers[si]! });
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Layer indices on the cycle closed by a new `from → to` edge:
+ * `to → … → from → to`. Null when `to` cannot already reach `from`.
+ */
+export function cycleLayersForEdge(from: Layer, to: Layer): number[] | null {
+  if (from === to) return null;
+  const prev = new Map<Layer, Layer>();
+  const queue: Layer[] = [to];
+  const seen = new Set<Layer>([to]);
+  let found = false;
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (cur === from) {
+      found = true;
+      break;
+    }
+    for (const next of cur.forward) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      prev.set(next, cur);
+      queue.push(next);
+    }
+  }
+  if (!found) return null;
+  const layers: Layer[] = [];
+  let cur: Layer = from;
+  while (cur !== to) {
+    layers.push(cur);
+    const parent = prev.get(cur);
+    if (parent == null) return null;
+    cur = parent;
+  }
+  layers.push(to);
+  layers.reverse();
+  layers.push(to);
+  return layers.map((layer) => layer.index);
+}
+
+/** Rotate a closed layer cycle so it starts at the lowest index. */
+function normalizeCycle(ids: number[]): number[] {
+  if (ids.length < 2) return ids;
+  const body = ids[0] === ids[ids.length - 1] ? ids.slice(0, -1) : ids.slice();
+  let best = 0;
+  for (let i = 1; i < body.length; i++) {
+    if (body[i]! < body[best]!) best = i;
+  }
+  const rotated = body.slice(best).concat(body.slice(0, best));
+  rotated.push(rotated[0]!);
+  return rotated;
+}
+
+export type PolarityOrderCheck = {
+  existingOrderCorrect: boolean;
+  inducesCycle: boolean;
+  cycleLayers: number[][];
+};
+
+/**
+ * Pre-apply check for one polarity: whether current ranks already satisfy
+ * every required before-pair, and whether any of those edges would cycle.
+ */
+export function checkPolarityOrder(
+  layers: Layer[],
+  idsA: Set<number>,
+  idsB: Set<number>,
+  aFirst: boolean,
+  useOverlapFilter: boolean,
+): PolarityOrderCheck {
+  const pairs = polarityLayerPairs(
+    layers,
+    idsA,
+    idsB,
+    aFirst,
+    useOverlapFilter,
+  );
+  let existingOrderCorrect = true;
+  const cycleLayers: number[][] = [];
+  const seen = new Set<string>();
+  for (const { from, to } of pairs) {
+    if (!(from.position < to.position)) existingOrderCorrect = false;
+    if (from.canAddBefore(to)) continue;
+    const cycle = normalizeCycle(cycleLayersForEdge(from, to) ?? [from.index, to.index, from.index]);
+    const key = cycle.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cycleLayers.push(cycle);
+  }
+  return {
+    existingOrderCorrect,
+    inducesCycle: cycleLayers.length > 0,
+    cycleLayers,
+  };
+}
+
+export type SideConstraintAttempt = {
+  from: number;
+  to: number;
+  applied: boolean;
+};
+
 /**
  * Add before-constraints on one axis. RIGHT/DOWN: A before B; LEFT/UP: reverse.
  * With overlap filter: only shared live ranks. Skips pairs that would cycle.
+ * Returns each newly considered edge. Already-present edges are omitted.
+ * `applied` is false when the edge would cycle.
  */
 export function addSideConstraints(
   layers: Layer[],
@@ -172,27 +299,25 @@ export function addSideConstraints(
   idsB: Set<number>,
   aFirst: boolean,
   useOverlapFilter = true,
-): number {
-  const scoped = useOverlapFilter
-    ? overlappingLayerIds(layers, idsA, idsB)
-    : { a: idsA, b: idsB };
-  const { a, b } = sideIds(scoped.a, scoped.b);
-  if (a.length === 0 || b.length === 0) return 0;
-
-  const first = aFirst ? a : b;
-  const second = aFirst ? b : a;
-  let added = 0;
-  for (const fi of first) {
-    const from = layers[fi]!;
-    for (const si of second) {
-      const to = layers[si]!;
-      if (from.canAddBefore(to)) {
-        from.addBefore(to);
-        added++;
-      }
+): SideConstraintAttempt[] {
+  const pairs = polarityLayerPairs(
+    layers,
+    idsA,
+    idsB,
+    aFirst,
+    useOverlapFilter,
+  );
+  const attempts: SideConstraintAttempt[] = [];
+  for (const { from, to } of pairs) {
+    if (from.forward.has(to)) continue;
+    if (from.canAddBefore(to)) {
+      from.addBefore(to);
+      attempts.push({ from: from.index, to: to.index, applied: true });
+    } else {
+      attempts.push({ from: from.index, to: to.index, applied: false });
     }
   }
-  return added;
+  return attempts;
 }
 
 /** Densify raw positions to 0..k-1 ranks; same position → same rank. */

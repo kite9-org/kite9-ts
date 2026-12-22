@@ -1,7 +1,7 @@
 {
   "grid": {
     "contentCols": 10,
-    "contentRows": 11
+    "contentRows": 10
   },
   "placements": [
     {
@@ -31,26 +31,26 @@
     {
       "id": "C",
       "col": 6,
-      "row": 8,
+      "row": 6,
       "colEnd": 7,
-      "rowEnd": 9
+      "rowEnd": 8
     },
     {
       "id": "Cv",
       "col": 6,
-      "row": 11
+      "row": 10
     },
     {
       "id": "H",
       "col": 9,
       "row": 5,
       "colEnd": 10,
-      "rowEnd": 9
+      "rowEnd": 8
     },
     {
       "id": "Hv",
       "col": 10,
-      "row": 11
+      "row": 10
     },
     {
       "id": "A__hub__left__0",
@@ -350,56 +350,42 @@
       "id": "H__hub__left__0",
       "onId": "H",
       "edge": "left",
-      "along": 12.5,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "H__hub__left__1",
       "onId": "H",
       "edge": "left",
-      "along": 37.5,
+      "along": 50,
       "type": "percentage"
     },
     {
       "id": "H__hub__left__2",
       "onId": "H",
       "edge": "left",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "H__hub__left__3",
-      "onId": "H",
-      "edge": "left",
-      "along": 87.5,
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
       "id": "H__hub__right__0",
       "onId": "H",
       "edge": "right",
-      "along": 12.5,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "H__hub__right__1",
       "onId": "H",
       "edge": "right",
-      "along": 37.5,
+      "along": 50,
       "type": "percentage"
     },
     {
       "id": "H__hub__right__2",
       "onId": "H",
       "edge": "right",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "H__hub__right__3",
-      "onId": "H",
-      "edge": "right",
-      "along": 87.5,
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
@@ -484,7 +470,6 @@
         40,
         61,
         40,
-        40,
         61
       ],
       "colSizes": [
@@ -508,7 +493,6 @@
         40,
         40,
         61,
-        40,
         40,
         61
       ],
@@ -660,8 +644,8 @@
           "track": "v4s:C.d"
         },
         {
-          "yi": 9,
-          "track": "h7"
+          "yi": 8,
+          "track": "h6"
         }
       ]
     },
@@ -674,8 +658,8 @@
           "track": "v7s:H.d"
         },
         {
-          "yi": 9,
-          "track": "h7"
+          "yi": 8,
+          "track": "h6"
         }
       ]
     },
@@ -729,15 +713,19 @@
     },
     "ch": {
       "startId": "C__hub__right__0",
-      "endId": "H__hub__left__2",
+      "endId": "H__hub__left__1",
       "route": [
         {
           "xi": 7,
           "track": "v6"
         },
         {
-          "yi": 7,
-          "track": "h5s:C.r"
+          "yi": 5,
+          "track": "h4s:C.r"
+        },
+        {
+          "yi": 6,
+          "track": "h4s:H.l"
         }
       ]
     }

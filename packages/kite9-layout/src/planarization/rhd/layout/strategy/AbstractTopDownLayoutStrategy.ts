@@ -197,8 +197,11 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION;
     const skipApply = !forceApply && leafOverlap === 0;
     const axis = isHorizontalLayout(layout) ? "H" : "V";
+    const order = this.ctx.checkPolarity(gg, layout, forceApply);
     if (!skipApply) {
       this.ctx.applyLayout(gg, layout, forceApply);
+    } else {
+      this.ctx.clearAddedConstraints();
     }
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
@@ -216,6 +219,9 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       leafOverlap,
       columnOverlap,
       layoutSkipped: skipApply,
+      existingOrderCorrect: order.existingOrderCorrect,
+      inducesCycle: order.inducesCycle,
+      cycleLayers: order.cycleLayers,
     });
     this.log.send(
       skipApply
@@ -251,7 +257,9 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       horizontal: wantH,
       vertical: wantV,
     });
+    const order = this.ctx.checkPolarity(gg, chosen, forceApply);
     // AXIS_FORCED: always apply even when evaluator skipped (no 2D overlap).
+    this.ctx.clearAddedConstraints();
     best.approach.choose();
     // poll() stamps NetworkedItem.size onto linkManager.linkCount.
     // choose() may have upgraded set-point to PLACEMENT_APPROACH.
@@ -271,6 +279,9 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       leafOverlap,
       columnOverlap,
       layoutSkipped: forceApply ? false : best.skipped,
+      existingOrderCorrect: order.existingOrderCorrect,
+      inducesCycle: order.inducesCycle,
+      cycleLayers: order.cycleLayers,
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
     });

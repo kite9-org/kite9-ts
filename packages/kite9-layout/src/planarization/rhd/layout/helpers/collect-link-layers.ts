@@ -264,6 +264,7 @@ function applyPrescribedDirected(
   const horiz = isHorizontalLayout(ld);
   const leafOverlap = ctx.countLeafOverlap(g, ld);
   const columnOverlap = ctx.countColumnOverlap(g);
+  const order = ctx.checkPolarity(g, ld, true);
   // Always apply (all side layers), even with no 2D overlap.
   ctx.applyLayout(g, ld, true);
   ctx.recordDecision({
@@ -282,5 +283,8 @@ function applyPrescribedDirected(
     leafOverlap,
     columnOverlap,
     layoutSkipped: false,
+    existingOrderCorrect: order.existingOrderCorrect,
+    inducesCycle: order.inducesCycle,
+    cycleLayers: order.cycleLayers,
   });
 }

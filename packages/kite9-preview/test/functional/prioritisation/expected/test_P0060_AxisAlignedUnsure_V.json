@@ -359,11 +359,7 @@
       "type": "percentage"
     }
   ],
-  "contradictions": {
-    "bh": {
-      "rendered": true
-    }
-  },
+  "contradictions": {},
   "sizing": {
     "grid": {
       "contentColSizes": [

@@ -177,6 +177,16 @@ export type PlacementScoreMatrix = {
   rows: PlacementMatrixRow[];
 };
 
+/** One before-edge a placement decision tried to add on its axis. */
+export type PlacementConstraintAttempt = {
+  /** Unordered layer index that must come first. */
+  from: number;
+  /** Unordered layer index that must come after `from`. */
+  to: number;
+  /** True when this decision newly inserted the edge. False when it would cycle. */
+  applied: boolean;
+};
+
 /**
  * One polarity choice made during queue-driven layer placement, in order.
  * Option scores are LayoutEvaluator crossing costs (lower better).
@@ -229,6 +239,37 @@ export type PlacementLayerDecision = {
    * layout constraints were not applied.
    */
   layoutSkipped?: boolean;
+  /**
+   * Before this decision: every required A-layer already sits strictly before
+   * the matching B-layer on the decision axis (B before A for LEFT/UP).
+   * Measured on the same layer pairs `applyLayout` would constrain.
+   */
+  existingOrderCorrect?: boolean;
+  /**
+   * Before this decision: at least one required before-edge would cycle with
+   * constraints already on the layer graph.
+   */
+  inducesCycle?: boolean;
+  /**
+   * Unordered layer indices on each cycle a required before-edge would close.
+   * Each list walks the existing path and returns to the first layer.
+   * Empty when {@link inducesCycle} is false. Indices are on {@link axis}.
+   */
+  cycleLayers?: number[][];
+  /**
+   * Newly added before-edges for this decision, including container lift.
+   * Each pair is `[fromLayer, toLayer]` on {@link axis}, using the same
+   * 0-based unordered layer indices as the positions tables.
+   * Edges that were already present, or skipped because they would cycle,
+   * are omitted.
+   */
+  addedConstraints?: [number, number][];
+  /**
+   * Before-edges this decision tried to add, including container lift.
+   * Already-present edges are omitted. `applied` is false when the edge
+   * would cycle. Indices are 0-based unordered layers on {@link axis}.
+   */
+  constraintAttempts?: PlacementConstraintAttempt[];
   /** Shared-rank cut: min(shared), max(shared)+1 when not skipped. */
   rankStart?: number | null;
   rankEnd?: number | null;

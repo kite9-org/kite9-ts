@@ -10,6 +10,7 @@ Live H/V **layer** constraints after [`createLayers`](../helpers/collect-link-la
 - With `+1` propagation from a shared zero baseline, live positions stay `{0..max}` (no holes).
 - **Overlap filter** ([`overlappingLayerIds`](layer-functions.ts)): only layers whose live `position` is in `positions(A) ∩ positions(B)` (the tie slice polarity is meant to break).
 - [`sharesLiveRank`](layer-functions.ts): boolean “intersection non-empty?”
+- [`addSideConstraints`](layer-functions.ts) returns each newly considered edge. Already-present edges are omitted. `applied` is false when the edge would cycle. Placement records those attempts, plus container-lift attempts, on the decision as `constraintAttempts`, and the successful subset as `addedConstraints`.
 
 ```mermaid
 flowchart LR
