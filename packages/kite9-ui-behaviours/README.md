@@ -5,6 +5,7 @@ Edit behaviours for Kite9 light/shadow diagrams.
 ```ts
 import {
   createActionableBehaviour,
+  createInspectableBehaviour,
   createResizableBehaviour,
   createSelectableBehaviour,
   createStyleableBehaviour,
@@ -14,6 +15,7 @@ import { applyBehaviourPack, type BehaviourPack } from "@kite9/ui";
 const pack: BehaviourPack = {
   id: "editable",
   behaviours: [
+    createInspectableBehaviour(),
     createSelectableBehaviour(),
     createActionableBehaviour(),
     createStyleableBehaviour(),
@@ -22,10 +24,11 @@ const pack: BehaviourPack = {
 };
 ```
 
-Subpath imports: `./selectable`, `./actionable`, `./styleable`, `./resizable`.
+Subpath imports: `./inspectable`, `./selectable`, `./actionable`, `./styleable`, `./resizable`.
 
 | Behaviour | Role |
 | --- | --- |
+| **inspectable** | Shadow CSS for link hit-testing and contradiction highlights |
 | **selectable** | Click selection on hosts with `k9-ui` including `selectable` |
 | **actionable** | Click opens the shared context menu next to the selection |
 | **styleable** | Context menu **Styles** → **Margins** (overlay sizing session + OK/Cancel) |

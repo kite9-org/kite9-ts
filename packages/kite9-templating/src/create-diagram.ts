@@ -1,7 +1,5 @@
 import {
   BorderTraversal,
-  ConnectionsSeparation,
-  DiagramElementSizing,
   DiagramElementType,
   Direction,
   End,
@@ -320,15 +318,7 @@ export class RectangularAdapter extends BaseElement implements Rectangular, Conn
     return this.getLinks().some((l) => l.getFrom() === c || l.getTo() === c);
   }
 
-  getConnectionsSeparationApproach(): ConnectionsSeparation {
-    return ConnectionsSeparation.SEPARATE;
-  }
-
   getLinkGutter(): number {
-    return 0;
-  }
-
-  getLinkInset(): number {
     return 0;
   }
 
@@ -378,10 +368,6 @@ export class RectangularAdapter extends BaseElement implements Rectangular, Conn
       r.height || parseFloat(el.style.height) || 40,
     );
     return new StubDimension2D(w, h);
-  }
-
-  getSizing(_horiz: boolean): DiagramElementSizing {
-    return DiagramElementSizing.MINIMIZE;
   }
 
   getContainerPosition(d: Dimension): ContainerPosition | null {
@@ -487,10 +473,6 @@ export class LabelAdapter extends RectangularAdapter implements Label, AlignedRe
     return this.end;
   }
 
-  getLabelPlacement(): Direction | null {
-    return parseDirection(attr(this.el, "label-placement"));
-  }
-
   getVerticalAlignment(): VerticalAlignment {
     return VerticalAlignment.CENTER;
   }
@@ -564,23 +546,6 @@ export class TerminatorAdapter extends RectangularAdapter implements Terminator 
     return DiagramElementType.TERMINATOR;
   }
 
-  getReservedLength(): number {
-    return 0;
-  }
-
-  getMarkerReserve(): number {
-    return 0;
-  }
-
-  styleMatches(t2: Terminator | null): boolean {
-    if (!(t2 instanceof TerminatorAdapter)) return false;
-    return this.style === t2.style;
-  }
-
-  getArrivalSide(): Direction | null {
-    return null;
-  }
-
   getConnection(): Connection {
     return this.parentRef as Connection;
   }
@@ -599,10 +564,6 @@ export class TerminatorAdapter extends RectangularAdapter implements Terminator 
 
   getMinimumSize() {
     return new StubDimension2D(0, 0);
-  }
-
-  getSizing(_horiz: boolean): DiagramElementSizing {
-    return DiagramElementSizing.MINIMIZE;
   }
 
   getStyleName(): string {
@@ -725,22 +686,6 @@ export class ConnectionAdapter extends BaseElement implements Connection {
 
   getPadding(_d: Direction): number {
     return 0;
-  }
-
-  getMinimumLength(): number {
-    return 0;
-  }
-
-  getCornerRadius(): number {
-    return 0;
-  }
-
-  getFromArrivalSide(): Direction | null {
-    return this.fromDec.getArrivalSide();
-  }
-
-  getToArrivalSide(): Direction | null {
-    return this.toDec.getArrivalSide();
   }
 
   getContainer(): Rectangular | null {

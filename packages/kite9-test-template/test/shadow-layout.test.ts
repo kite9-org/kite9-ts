@@ -1,6 +1,6 @@
 import { createDiagram } from "@kite9/templating";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyLayout } from "@kite9/preview";
+import { applyLayout } from "@kite9/templating";
 import { testTemplatePack } from "../src/pack.js";
 import { loadGridFixture, mountScene } from "./helpers.js";
 
@@ -13,7 +13,7 @@ describe("HTML + grid → shadow layout", () => {
   it("empty.html paints diagram chrome and applies empty grid", () => {
     const root = mountScene("empty.html");
     createDiagram(root, testTemplatePack);
-    const grid = loadGridFixture("empty.json");
+    const grid = loadGridFixture("empty-sized.json");
     applyLayout(root, grid, testTemplatePack);
 
     const shadow = root.shadowRoot!;
@@ -27,7 +27,7 @@ describe("HTML + grid → shadow layout", () => {
   it("card.html paints chrome, places cells, and draws SVG link layer", () => {
     const root = mountScene("card.html");
     createDiagram(root, testTemplatePack);
-    const grid = loadGridFixture("card.json");
+    const grid = loadGridFixture("card-sized.json");
     applyLayout(root, grid, testTemplatePack);
 
     // Template chrome in host shadows
@@ -59,13 +59,13 @@ describe("HTML + grid → shadow layout", () => {
     const l2 = root.shadowRoot!.querySelector(
       '.links-layer g[data-link-id="l2"] path[data-connection-path]',
     )!;
-    // l2 runs along content-row top edge (yi=2 → y=32) from xi=5→6.
+    // l2: gutter seam above content row 1 (y=32) between a1 and c1 columns.
     expect(l2.getAttribute("d")).toBe("M296 32 L360 32");
 
     const objects = root.shadowRoot!.querySelector(".objects-layer") as HTMLElement;
     expect(objects.style.display).toBe("grid");
     expect(objects.style.gridTemplateColumns.split(" ").length).toBe(
-      grid.grid.colSizes.length,
+      grid.sizing!.grid.colSizes.length,
     );
 
     // Routes on the links SVG overlay; light-DOM links hidden

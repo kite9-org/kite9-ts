@@ -3,10 +3,12 @@
 import type {
   BoxInsets,
   GridLayout,
+  GridSize,
   GridVertex,
   LayoutData,
   LayoutPlacement,
   Point2D,
+  RectangularConnectedSize,
   RouteLayout,
   Size,
 } from "@kite9/model";
@@ -46,18 +48,24 @@ type PaintRoute = {
  * replaces them with painted-host anchors after DOM layout.
  */
 function normalizeRoutes(
-  grid: GridLayout,
+  grid: GridSize,
   routes: Record<string, RouteLayout | LegacyRoute>,
   placements: Record<string, LayoutPlacement>,
+  marginFor: (hostId: string) => BoxInsets | undefined,
 ): Record<string, PaintRoute> {
   const out: Record<string, PaintRoute> = {};
   for (const [id, raw] of Object.entries(routes)) {
     const model = raw as RouteLayout;
     if (model.route && model.route.length >= 1) {
       const start =
-        hubAnchorPoint(grid, placements, model.startId) ?? { x: 0, y: 0 };
+        hubAnchorPoint(grid, placements, model.startId, marginFor) ?? {
+          x: 0,
+          y: 0,
+        };
       const end =
-        hubAnchorPoint(grid, placements, model.endId) ?? { ...start };
+        hubAnchorPoint(grid, placements, model.endId, marginFor) ?? {
+          ...start,
+        };
       const startPl = placements[model.startId];
       const endPl = placements[model.endId];
       out[id] = {
@@ -123,6 +131,66 @@ function mapToPlacements(
   return Object.values(map);
 }
 
+type LegacyPlacement = LayoutPlacement & { size?: Size; margin?: BoxInsets };
+type LegacyGrid = GridLayout &
+  Partial<GridSize> & {
+    gutter?: number;
+  };
+
+/**
+ * Paint snapshots written before sizing was split still carry track pixels
+ * and element size on `grid` / `placements`. Lift those so the results view
+ * can paint an unaccepted baseline.
+ */
+function withSizing(data: LayoutData): LayoutData {
+  if (data.sizing) {
+    return { ...data, contradictions: data.contradictions ?? {} };
+  }
+  const grid = data.grid as LegacyGrid;
+  const placements = data.placements as LegacyPlacement[];
+  const elements: RectangularConnectedSize[] = [];
+  const positioned: LayoutPlacement[] = [];
+  for (const p of placements) {
+    if ("col" in p && (p.size || p.margin)) {
+      elements.push({
+        id: p.id,
+        ...(p.size ? { size: p.size } : {}),
+        ...(p.margin ? { margin: p.margin } : {}),
+      });
+    }
+    if ("col" in p) {
+      const { size: _size, margin: _margin, ...cell } = p;
+      positioned.push(cell);
+    } else {
+      positioned.push(p);
+    }
+  }
+  const colSizes = grid.colSizes ?? [];
+  const rowSizes = grid.rowSizes ?? [];
+  return {
+    grid: {
+      contentCols: grid.contentCols,
+      contentRows: grid.contentRows,
+    },
+    placements: positioned,
+    sizing: {
+      grid: {
+        contentColSizes: grid.contentColSizes ?? [...colSizes],
+        contentRowSizes: grid.contentRowSizes ?? [...rowSizes],
+        colSizes,
+        rowSizes,
+        minCol: grid.minCol ?? 40,
+        minRow: grid.minRow ?? 40,
+        ...(grid.minWidth != null ? { minWidth: grid.minWidth } : {}),
+        ...(grid.minHeight != null ? { minHeight: grid.minHeight } : {}),
+      },
+      elements,
+    },
+    contradictions: data.contradictions ?? {},
+    ...(data.routes ? { routes: data.routes } : {}),
+  };
+}
+
 function colSpan(p: CellPlacement): { start: number; end: number; count: number } {
   const start = p.col;
   const end = p.colEnd ?? p.col;
@@ -135,7 +203,7 @@ function rowSpan(p: CellPlacement): { start: number; end: number; count: number 
   return { start, end, count: end - start + 1 };
 }
 
-function syncPhysicalContentTracks(grid: GridLayout): void {
+function syncPhysicalContentTracks(grid: GridSize): void {
   for (let c = 0; c < grid.contentColSizes.length; c++) {
     syncContentAxis(
       grid.colSizes,
@@ -197,6 +265,8 @@ function syncContentAxis(
  */
 export class AdjustableLayout {
   grid: GridLayout;
+  sizing: NonNullable<LayoutData["sizing"]>;
+  contradictions: LayoutData["contradictions"];
   /** Mutable id→placement map (serialized back to an array in {@link toJSON}). */
   placements: Record<string, LayoutPlacement>;
   /** Pixel polylines for paint (from GridVertex routes or legacy points). */
@@ -205,13 +275,20 @@ export class AdjustableLayout {
   private modelRoutes: Record<string, RouteLayout>;
 
   private constructor(data: LayoutData) {
-    this.grid = data.grid;
-    this.placements = placementsToMap(data.placements);
+    const ready = withSizing(data);
+    if (!ready.sizing) {
+      throw new Error("AdjustableLayout requires LayoutData.sizing");
+    }
+    this.grid = ready.grid;
+    this.sizing = ready.sizing;
+    this.contradictions = ready.contradictions;
+    this.placements = placementsToMap(ready.placements);
     this.modelRoutes = data.routes ?? {};
     this.routes = normalizeRoutes(
-      data.grid,
+      this.sizing.grid,
       data.routes ?? {},
       this.placements,
+      (id) => this.marginOf(id),
     );
   }
 
@@ -230,6 +307,8 @@ export class AdjustableLayout {
       JSON.stringify({
         grid: this.grid,
         placements: mapToPlacements(this.placements),
+        sizing: this.sizing,
+        contradictions: this.contradictions,
         ...(Object.keys(this.modelRoutes).length > 0
           ? { routes: this.modelRoutes }
           : {}),
@@ -237,7 +316,7 @@ export class AdjustableLayout {
     ) as LayoutData;
   }
 
-  static occupiedSize(p: CellPlacement): Size {
+  static occupiedSize(p: { size?: Size; margin?: BoxInsets }): Size {
     const s = p.size ?? { w: 0, h: 0 };
     const m = p.margin;
     if (!m) return { ...s };
@@ -250,7 +329,7 @@ export class AdjustableLayout {
   resizeElement(id: string, size: Size): boolean {
     const placement = this.placements[id];
     if (!placement || !isCellPlacement(placement)) return false;
-    placement.size = { ...size };
+    this.ensureElement(id).size = { ...size };
     this.recomputeTracksForPlacement(placement);
     return true;
   }
@@ -258,7 +337,7 @@ export class AdjustableLayout {
   setMargin(id: string, margin: BoxInsets): boolean {
     const placement = this.placements[id];
     if (!placement || !isCellPlacement(placement)) return false;
-    placement.margin = { ...margin };
+    this.ensureElement(id).margin = { ...margin };
     this.recomputeTracksForPlacement(placement);
     return true;
   }
@@ -266,7 +345,8 @@ export class AdjustableLayout {
   clearMargin(id: string): boolean {
     const placement = this.placements[id];
     if (!placement || !isCellPlacement(placement)) return false;
-    delete placement.margin;
+    const el = this.elementOf(id);
+    if (el) delete el.margin;
     this.recomputeTracksForPlacement(placement);
     return true;
   }
@@ -283,12 +363,14 @@ export class AdjustableLayout {
   growToAtLeast(id: string, min: Size): boolean {
     const placement = this.placements[id];
     if (!placement || !isCellPlacement(placement)) return false;
-    const cur = placement.size ?? { w: 0, h: 0 };
+    const cur = this.elementOf(id)?.size ?? { w: 0, h: 0 };
     const next = {
       w: Math.max(cur.w, min.w),
       h: Math.max(cur.h, min.h),
     };
-    if (placement.size && next.w === cur.w && next.h === cur.h) return true;
+    if (this.elementOf(id)?.size && next.w === cur.w && next.h === cur.h) {
+      return true;
+    }
     return this.resizeElement(id, next);
   }
 
@@ -302,7 +384,7 @@ export class AdjustableLayout {
 
   /** Pixel position of a grid-edge vertex under current track sizes. */
   vertexPoint(v: GridVertex): Point2D {
-    return gridVertexPoint(this.grid, v);
+    return gridVertexPoint(this.sizing.grid, v);
   }
 
   /** Orthogonal polyline for a route id (empty if missing / too short). */
@@ -335,19 +417,29 @@ export class AdjustableLayout {
       if (!route.vertices?.length || !route.startId || !route.endId) continue;
       const start =
         anchorForId(route.startId) ??
-        hubAnchorPoint(this.grid, this.placements, route.startId) ?? {
+        hubAnchorPoint(
+          this.sizing.grid,
+          this.placements,
+          route.startId,
+          (id) => this.marginOf(id),
+        ) ?? {
           x: 0,
           y: 0,
         };
       const end =
         anchorForId(route.endId) ??
-        hubAnchorPoint(this.grid, this.placements, route.endId) ?? {
+        hubAnchorPoint(
+          this.sizing.grid,
+          this.placements,
+          route.endId,
+          (id) => this.marginOf(id),
+        ) ?? {
           ...start,
         };
       const startPl = this.placements[route.startId];
       const endPl = this.placements[route.endId];
       route.points = resolveRouteToPoints(
-        this.grid,
+        this.sizing.grid,
         route.vertices,
         start,
         end,
@@ -360,25 +452,45 @@ export class AdjustableLayout {
     }
   }
 
+  private elementOf(id: string): RectangularConnectedSize | undefined {
+    return this.sizing.elements.find((e) => e.id === id);
+  }
+
+  private ensureElement(id: string): RectangularConnectedSize {
+    const existing = this.elementOf(id);
+    if (existing) return existing;
+    const created: RectangularConnectedSize = { id };
+    this.sizing.elements.push(created);
+    return created;
+  }
+
+  private marginOf(id: string): BoxInsets | undefined {
+    return this.elementOf(id)?.margin;
+  }
+
   private maxWidthInContentCol(col: number): number {
-    let max = this.grid.minCol;
+    let max = this.sizing.grid.minCol;
     for (const p of Object.values(this.placements)) {
-      if (!isCellPlacement(p) || !p.size) continue;
+      if (!isCellPlacement(p)) continue;
+      const el = this.elementOf(p.id);
+      if (!el?.size) continue;
       const cs = colSpan(p);
       if (cs.count === 1 && cs.start === col) {
-        max = Math.max(max, AdjustableLayout.occupiedSize(p).w);
+        max = Math.max(max, AdjustableLayout.occupiedSize(el).w);
       }
     }
     return max;
   }
 
   private maxHeightInContentRow(row: number): number {
-    let max = this.grid.minRow;
+    let max = this.sizing.grid.minRow;
     for (const p of Object.values(this.placements)) {
-      if (!isCellPlacement(p) || !p.size) continue;
+      if (!isCellPlacement(p)) continue;
+      const el = this.elementOf(p.id);
+      if (!el?.size) continue;
       const rs = rowSpan(p);
       if (rs.count === 1 && rs.start === row) {
-        max = Math.max(max, AdjustableLayout.occupiedSize(p).h);
+        max = Math.max(max, AdjustableLayout.occupiedSize(el).h);
       }
     }
     return max;
@@ -414,11 +526,10 @@ export class AdjustableLayout {
     start: number,
     end: number,
     need: number,
-    gutter: number,
     leafIndices: number[],
     floorOf: (index1: number) => number,
   ): void {
-    let span = gutter * Math.max(0, end - start);
+    let span = 0;
     for (let i = start; i <= end; i++) {
       span += sizes[i - 1] ?? 0;
     }
@@ -467,9 +578,9 @@ export class AdjustableLayout {
    * measured tracks alone.
    */
   private recomputeTracksForPlacement(placement: CellPlacement): void {
-    if (!placement.size) return;
-
-    const { grid } = this;
+    const grid = this.sizing.grid;
+    const sized = this.elementOf(placement.id);
+    if (!sized?.size) return;
     const cs = colSpan(placement);
     const rs = rowSpan(placement);
 
@@ -480,8 +591,7 @@ export class AdjustableLayout {
         grid.contentColSizes,
         cs.start,
         cs.end,
-        AdjustableLayout.occupiedSize(placement).w,
-        grid.gutter,
+        AdjustableLayout.occupiedSize(sized).w,
         this.leafContentIndices("col", cs.start, cs.end),
         (c) => this.maxWidthInContentCol(c),
       );
@@ -494,8 +604,7 @@ export class AdjustableLayout {
         grid.contentRowSizes,
         rs.start,
         rs.end,
-        AdjustableLayout.occupiedSize(placement).h,
-        grid.gutter,
+        AdjustableLayout.occupiedSize(sized).h,
         this.leafContentIndices("row", rs.start, rs.end),
         (r) => this.maxHeightInContentRow(r),
       );
@@ -508,14 +617,14 @@ export class AdjustableLayout {
   }
 
   /**
-   * Keep physical grid at least {@link GridLayout.minWidth} /
-   * {@link GridLayout.minHeight} (CSS min-width / min-height on the diagram).
+   * Keep physical grid at least {@link GridSize.minWidth} /
+   * {@link GridSize.minHeight} (CSS min-width / min-height on the diagram).
    * Extra is split across content tracks so gutters/pads stay fixed.
    * Call after {@link syncPhysicalContentTracks} so `colSizes`/`rowSizes` match
    * current content tracks. Returns true when content tracks grew.
    */
   private enforceAuthoredMins(): boolean {
-    const { grid } = this;
+    const grid = this.sizing.grid;
     let changed = false;
     if (grid.minWidth != null && grid.minWidth > 0) {
       const sum = grid.colSizes.reduce((a, b) => a + b, 0);

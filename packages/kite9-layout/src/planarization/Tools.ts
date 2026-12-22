@@ -19,25 +19,8 @@ export class Tools implements Logable {
     return true;
   }
 
-  static isConnectionContradicting(c: Connection): boolean {
-    const rri = c.getRenderingInformation();
-    return rri.isContradicting;
-  }
-
   static isConnectionRendered(c: Connection): boolean {
     const rri = c.getRenderingInformation();
     return rri.rendered;
-  }
-
-  static setConnectionContradiction(
-    c: Connection,
-    contradicting: boolean,
-    rendering: boolean,
-  ): void {
-    const rri = c.getRenderingInformation();
-    if (c.getDrawDirection() != null) {
-      rri.isContradicting = contradicting;
-    }
-    rri.rendered = rendering;
   }
 }

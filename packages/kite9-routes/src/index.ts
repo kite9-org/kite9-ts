@@ -1,6 +1,7 @@
 export {
   routeConnections,
   routeConnectionsWithGraph,
+  pathTurns,
   type RouteConnectionsResult,
 } from "./route-connections.js";
 export {
@@ -8,6 +9,7 @@ export {
   hubsOnRectangular,
   createHub,
   hubId,
+  alongPercentsForEdge,
   cellPixelRect,
   wireIntersectionNeighbours,
   propagateStubs,
@@ -33,6 +35,7 @@ export {
 export { shortestPath, markTracksUsed, type RouteStep } from "./routing/ssp.js";
 export {
   buildTraversalTables,
+  canCrossAtPerimeter,
   canTraverseHorizontal,
   canTraverseVertical,
   indexRectangulars,

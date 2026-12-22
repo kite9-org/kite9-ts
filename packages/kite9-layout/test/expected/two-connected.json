@@ -1,0 +1,19 @@
+{
+  "grid": {
+    "contentCols": 2,
+    "contentRows": 1
+  },
+  "placements": [
+    {
+      "id": "a",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "id": "b",
+      "col": 2,
+      "row": 1
+    }
+  ],
+  "contradictions": {}
+}

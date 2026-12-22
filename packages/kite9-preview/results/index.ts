@@ -1,12 +1,9 @@
 /** Client script for the functional results index page. */
 
-type FunctionalKind =
-  | "display"
-  | "layout"
-  | "thorough"
-  | "performance"
-  | "grid"
-  | "routes";
+import {
+  isFunctionalKind,
+  type FunctionalKind,
+} from "../src/functional/functional-kind.js";
 
 type ResultRow = {
   kind: FunctionalKind;
@@ -21,7 +18,10 @@ type ResultRow = {
   viewUrl: string;
   previewUrl?: string;
   positionsUrl?: string;
+  positionsViewUrl?: string;
   compactionUrl?: string;
+  logUrl?: string;
+  layoutJsonUrl?: string;
   sourceUrl?: string;
   expectedUrl?: string;
   expectedViewUrl?: string;
@@ -35,14 +35,6 @@ type ResultRow = {
 
 const STORAGE_KEY = "kite9-layout-results-sort";
 const KIND_KEY = "kite9-layout-results-kind";
-const KINDS: FunctionalKind[] = [
-  "display",
-  "layout",
-  "thorough",
-  "performance",
-  "grid",
-  "routes",
-];
 const allowed = new Set(["name", "status", "at", "failSummary"]);
 
 const ICON_DIAGRAM =
@@ -51,15 +43,23 @@ const ICON_POSITIONS =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 5h0M4.5 8h0M11.5 5h0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const ICON_COMPACTION =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12M5 2v12M11 2v12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 8l2-2 2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_SOURCE =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1 8l4 5M11 3l4 5-4 5M9 2L7 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_EXPECTED =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2 2V13.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 2.5V5h2.5M6 8h4M6 10.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
-const ICON_EXPECTED_VIEW =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 5h3v5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 2.5l1 1 2-2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_LOG =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2 2V13.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 2.5V5h2.5M6 8h4M6 10.5h4M6 5.5h2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const ICON_LAYOUT_JSON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 6.5h2.5M5.5 9h5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 6.2l1.3 1.3L11 8.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+type RerunStatus = {
+  kind: FunctionalKind;
+  name?: string;
+  status: "running" | "passed" | "failed";
+  startedAt: string;
+  finishedAt?: string;
+  exitCode?: number | null;
+  logTail: string;
+};
 
 const dataEl = document.getElementById("results-data");
-const rows = JSON.parse(dataEl?.textContent ?? "[]") as ResultRow[];
+let rows = JSON.parse(dataEl?.textContent ?? "[]") as ResultRow[];
 const list = document.getElementById("results")!;
 const emptyEl = document.getElementById("empty")!;
 const tableWrap = document.getElementById("table-wrap")!;
@@ -67,25 +67,21 @@ const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-sort]")]
 const tabButtons = [
   ...document.querySelectorAll<HTMLButtonElement>("#tabs [data-kind]"),
 ];
+const rerunBtn = document.getElementById("rerun-suite") as HTMLButtonElement;
+const rerunStatusEl = document.getElementById("rerun-status")!;
 const preview = document.getElementById("preview")!;
 const previewImg = preview.querySelector("img")!;
 const previewCode = preview.querySelector<HTMLPreElement>(".preview-code")!;
 let previewSeq = 0;
-
-function kindFromUrl(): FunctionalKind | undefined {
-  const k = new URL(location.href).searchParams.get("kind");
-  return KINDS.includes(k as FunctionalKind)
-    ? (k as FunctionalKind)
-    : undefined;
-}
+let rerunPoll: number | undefined;
+let lastRerunStartedAt: string | undefined;
 
 function loadKind(): FunctionalKind {
-  return (
-    kindFromUrl() ??
-    (KINDS.includes(localStorage.getItem(KIND_KEY) as FunctionalKind)
-      ? (localStorage.getItem(KIND_KEY) as FunctionalKind)
-      : "display")
-  );
+  const urlKind = new URL(location.href).searchParams.get("kind");
+  if (urlKind !== null && isFunctionalKind(urlKind)) return urlKind;
+
+  const savedKind = localStorage.getItem(KIND_KEY);
+  return savedKind !== null && isFunctionalKind(savedKind) ? savedKind : "display";
 }
 
 function saveKind(kind: FunctionalKind): void {
@@ -325,16 +321,12 @@ function render(): void {
       const action = r.canAccept
         ? `<button type="button" class="accept" data-kind="${esc(r.kind)}" data-suite="${esc(r.suite)}" data-name="${esc(r.name)}">Accept</button>`
         : `<span class="accept-slot"></span>`;
-      const sourcePreview = r.sourceUrl
-        ? `${r.sourceUrl}?format=text`
-        : undefined;
       const views = `<span class="views">
   ${viewIcon(r.viewUrl, r.previewUrl, "Diagram", ICON_DIAGRAM)}
-  ${viewIcon(r.positionsUrl, r.positionsUrl, "Positions", ICON_POSITIONS)}
+  ${viewIcon(r.positionsViewUrl ?? r.positionsUrl, r.positionsUrl, "Positions", ICON_POSITIONS)}
   ${viewIcon(r.compactionUrl, r.compactionUrl, "Compaction", ICON_COMPACTION)}
-  ${viewIcon(r.sourceUrl, sourcePreview, "Source HTML", ICON_SOURCE, "code")}
-  ${viewIcon(r.expectedUrl, r.expectedUrl, "Expected layout JSON", ICON_EXPECTED, "code")}
-  ${viewIcon(r.expectedViewUrl, undefined, "Expected diagram", ICON_EXPECTED_VIEW)}
+  ${viewIcon(r.logUrl, r.logUrl, "Layout log", ICON_LOG, "code")}
+  ${viewIcon(r.layoutJsonUrl, r.layoutJsonUrl, "Layout JSON", ICON_LAYOUT_JSON, "code")}
 </span>`;
       const nameCell = r.viewUrl
         ? `<a class="name" href="${esc(r.viewUrl)}"><strong>${esc(r.name)}</strong></a>`
@@ -379,13 +371,114 @@ for (const btn of buttons) {
 
 for (const btn of tabButtons) {
   btn.addEventListener("click", () => {
-    const next = btn.dataset.kind as FunctionalKind;
-    if (!KINDS.includes(next)) return;
+    const next = btn.dataset.kind;
+    if (next === undefined || !isFunctionalKind(next)) return;
     kind = next;
     saveKind(kind);
+    updateRerunButtonLabel();
     render();
   });
 }
 
+function updateRerunButtonLabel(): void {
+  const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+  rerunBtn.textContent = `Rerun ${label}`;
+}
+
+function showRerunStatus(rerun: RerunStatus | null): void {
+  if (!rerun) {
+    rerunStatusEl.hidden = true;
+    rerunStatusEl.textContent = "";
+    rerunStatusEl.removeAttribute("data-state");
+    return;
+  }
+  const kindLabel = rerun.kind.charAt(0).toUpperCase() + rerun.kind.slice(1);
+  const label = rerun.name != null ? `${kindLabel} · ${rerun.name}` : kindLabel;
+  rerunStatusEl.hidden = false;
+  rerunStatusEl.dataset.state = rerun.status;
+  if (rerun.status === "running") {
+    rerunStatusEl.textContent = `Running ${label}…`;
+  } else if (rerun.status === "passed") {
+    rerunStatusEl.textContent = `${label} finished — all passed`;
+  } else {
+    rerunStatusEl.textContent = `${label} finished — failures (exit ${rerun.exitCode ?? "?"})`;
+  }
+}
+
+async function refreshResults(): Promise<void> {
+  const res = await fetch("/api/results");
+  if (!res.ok) throw new Error(`Failed to refresh results (${res.status})`);
+  rows = (await res.json()) as ResultRow[];
+  render();
+}
+
+function stopRerunPoll(): void {
+  if (rerunPoll != null) {
+    window.clearInterval(rerunPoll);
+    rerunPoll = undefined;
+  }
+}
+
+async function pollRerun(): Promise<void> {
+  const res = await fetch("/api/rerun");
+  if (!res.ok) return;
+  const body = (await res.json()) as { rerun: RerunStatus | null };
+  const rerun = body.rerun;
+  showRerunStatus(rerun);
+  if (!rerun || rerun.status === "running") {
+    rerunBtn.disabled = rerun?.status === "running";
+    return;
+  }
+  stopRerunPoll();
+  rerunBtn.disabled = false;
+  if (rerun.startedAt === lastRerunStartedAt) {
+    try {
+      await refreshResults();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  }
+}
+
+async function startRerun(): Promise<void> {
+  rerunBtn.disabled = true;
+  showRerunStatus({
+    kind,
+    status: "running",
+    startedAt: new Date().toISOString(),
+    logTail: "",
+  });
+  try {
+    const res = await fetch("/api/rerun", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind }),
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      rerun?: RerunStatus;
+    };
+    if (!res.ok || body.error || !body.rerun) {
+      throw new Error(body.error || res.statusText || "Rerun failed");
+    }
+    lastRerunStartedAt = body.rerun.startedAt;
+    showRerunStatus(body.rerun);
+    stopRerunPoll();
+    rerunPoll = window.setInterval(() => {
+      void pollRerun();
+    }, 1500);
+  } catch (e) {
+    rerunBtn.disabled = false;
+    showRerunStatus(null);
+    alert(e instanceof Error ? e.message : String(e));
+  }
+}
+
+rerunBtn.addEventListener("click", () => {
+  void startRerun();
+});
+
+updateRerunButtonLabel();
 saveKind(kind);
 render();
+void pollRerun();

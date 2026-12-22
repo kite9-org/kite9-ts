@@ -2,8 +2,6 @@
 
 import {
   BorderTraversal,
-  ConnectionsSeparation,
-  DiagramElementSizing,
   DiagramElementType,
   Dimension,
   type ConnectedRectangular,
@@ -20,7 +18,6 @@ import type { DiagramElementFactory } from "../common/elements/factory/DiagramEl
 import type { ElementContext } from "../common/elements/factory/ElementContext.js";
 import type { TemporaryConnectedRectangular } from "../common/elements/factory/TemporaryConnectedRectangular.js";
 import { RectangleRenderingInformationImpl } from "../common/elements/RectangleRenderingInformationImpl.js";
-import { BasicDimension2DImpl } from "../common/objects/Dimension2DImpl.js";
 
 class LayoutTemporaryConnected extends AbstractTemporaryConnectedRectangular {
   private readonly ri = new RectangleRenderingInformationImpl();
@@ -69,32 +66,8 @@ class LayoutTemporaryConnected extends AbstractTemporaryConnectedRectangular {
     return d === this;
   }
 
-  getConnectionsSeparationApproach(): ConnectionsSeparation {
-    return ConnectionsSeparation.SEPARATE;
-  }
-
   getLinkGutter(): number {
     return 0;
-  }
-
-  getLinkInset(): number {
-    return 0;
-  }
-
-  getMargin(_d: Direction): number {
-    return 0;
-  }
-
-  getPadding(_d: Direction): number {
-    return 0;
-  }
-
-  getMinimumSize() {
-    return new BasicDimension2DImpl(0, 0);
-  }
-
-  getSizing(_horiz: boolean): DiagramElementSizing {
-    return DiagramElementSizing.MINIMIZE;
   }
 }
 

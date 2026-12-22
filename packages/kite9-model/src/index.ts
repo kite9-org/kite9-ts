@@ -3,7 +3,7 @@ export * from "./elements.js";
 export * from "./layout.js";
 export * from "./render-layout.js";
 export * from "./position/index.js";
-/** Style/CSS enums live in `@kite9/css`; re-exported for model consumers. */
+/** Style/CSS enums live in `@kite9/css`; re-exported for model consumers. Direction/layout ops are re-exported via `./position`. */
 export {
   BorderTraversal,
   reduceBorderTraversal,
