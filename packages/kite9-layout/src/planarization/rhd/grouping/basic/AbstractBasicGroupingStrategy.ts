@@ -1,4 +1,4 @@
-import type { DiagramElement, Direction, GroupLinkNode } from "@kite9/model";
+import type { DiagramElement, GroupLinkNode } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
 import { kite9Log, type Kite9Log } from "../../../../logging/Kite9Log.js";
 import type { Logable } from "../../../../logging/Logable.js";
@@ -69,13 +69,7 @@ export abstract class AbstractBasicGroupingStrategy implements GroupingStrategy,
    *
    * Priority is returned, or {@link INVALID_MERGE} if the merge is irrelevant.
    */
-  canGroupsMerge(
-    a: Group,
-    b: Group,
-    _ms: BasicMergeState,
-    _alignedGroup: Group | null,
-    _d: Direction | null,
-  ): number {
+  canGroupsMerge(a: Group, b: Group, _ms: BasicMergeState): number {
     return a === b ? AbstractBasicGroupingStrategy.INVALID_MERGE : 0;
   }
 
@@ -85,7 +79,13 @@ export abstract class AbstractBasicGroupingStrategy implements GroupingStrategy,
     const b = group.b;
     group.processAllLeavingLinks(true, group.linkManager.allMask(), {
       process: (_originatingGroup, destinationGroup, _ld) => {
-        if (destinationGroup.live) {
+        // Non-live leaves (not yet started on this container plane) still need
+        // the compound rewrite so a later plane commit keeps a mutual neighbour.
+        if (
+          destinationGroup.live ||
+          destinationGroup.getLink(a) != null ||
+          destinationGroup.getLink(b) != null
+        ) {
           destinationGroup.linkManager.notifyMerge(group, a.live, b.live);
         }
       },

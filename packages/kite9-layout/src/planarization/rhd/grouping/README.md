@@ -21,18 +21,23 @@ Do not introduce reverse or skip-layer imports (e.g. `basic` → `directed`, `di
 ## How a merge works
 
 1. **Init** — leaves are mapped into containers; bottom-level mergeable containers become *live* and their contents enter the live-group set.
-2. **Propose** — for each live group, each registered **generator** offers `DirectedMergeOption`s (pairwise A+B, optionally with an `alignedGroup` hub.
+2. **Propose** — for each live group, each registered **generator** offers pairwise `DirectedMergeOption`s.
 3. **Score** — plane precheck then **scorers** (`score(mo, ms)`, filter-in only) in ascending floor order; the **minimum** finite priority wins (lower is better), with short-circuit when later floors cannot beat the best. Illegal / incompatible options are dropped.
 4. **Apply** — best option becomes a `CompoundGroup`; A and B leave the live set; links and container mappings update.
-5. **Containers** — when a live container’s contents are fully merged it is *completed*, groups promote to the parent, and the parent may become live.
+5. **Containers** — when a live container’s contents are fully merged it is *completed*, groups promote to the parent, and the parent may become live. Completion is a lifecycle side-effect, not a scored option.
 
 Repeat until one compound (or a finished container hierarchy) remains.
+
+Merges run in two stages:
+
+1. **Layers** — along-axis directed merges that preserve the layer system.
+2. **Live containers** — remaining merges that preserve container nesting. A stage-2 merge scores only when `getCommonLiveContainers(a, b, mp)` is non-empty.
 
 Generators cast a wide net; scorers are the gate. Details:
 
 - [generator/README.md](generator/README.md) — each generator type, layout directions, mermaid
 - [directed/merge/priorities.ts](directed/merge/priorities.ts) — merge priority bases + names (canonical)
-- [directed/rules/README.md](directed/rules/README.md) — scorers, buddy vs neighbour checks
+- [directed/rules/README.md](directed/rules/README.md) — scorers and live-container gates
 
 ## MergePlane (axis state)
 
@@ -46,7 +51,7 @@ Directed leaf/compound groups carry a `DirectedGroupAxis` with a `MergePlane` (M
 
 Compatible merges stay in the same plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST never merge with each other until each side is finished and they combine at a higher undirected level.
 
-**Mental model:** for **Y-first**, axis generators/scorers build columns via U/D; perpendicular ones group those columns via L/R. For **X-first**, swap axes. (Same note lives under directed/rules READMEs.)
+**Mental model:** for **Y-first**, axis generators/scorers build columns via U/D; live-container linked merges group those columns via L/R. For **X-first**, swap axes.
 
 ## Live containers
 
@@ -58,11 +63,13 @@ Container merging is bottom-up:
 - `startContainerMerge(c, mp)` makes that plane *live* and puts that plane’s CSI contents into the merge queue.
 - When that plane’s contents are fully merged, `completeContainer(c, mp)` removes it from live on `mp`, promotes those groups to the parent’s CSI for `mp`, and may start the parent on `mp`. Planes promote independently.
 
-So a container is live only while children are done and its own contents are still merging — not before, not after. In-container undirected generators often wait on live state; axis/perp directed merges can span containers. See generator README **Live containers**.
+So a container is live only while children are done and its own contents are still merging — not before, not after. Stage-2 generators wait on live state; along-axis directed merges can span containers. A container is live on `mp` only via `isContainerLive(c, mp)`. See generator README **Live containers**.
+
+CSI role buckets (compass side, `"body"`, `null`, `"mixed"`) stay in sync as groups enter, merge, change plane, and promote. Same-side and sides generators read those buckets. Orientation `total` / `count` remain for logs.
 
 ## Compound layout
 
-When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from **`containerOrientations[]`** — see that README’s set-points section. Orientation model: [`basic/group/README.md`](basic/group/README.md).
+When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from the merge that just won: stage-1 along-axis link layout, or the stage-2 live-container type table. Orientation model: [`basic/group/README.md`](basic/group/README.md).
 
 ## Related
 

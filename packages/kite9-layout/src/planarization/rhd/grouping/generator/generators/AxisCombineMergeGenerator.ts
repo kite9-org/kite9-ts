@@ -65,8 +65,6 @@ export class AxisCombineMergeGenerator extends AbstractMergeGenerator {
       partner,
       this.ms.nextMergeOptionNumber(),
       AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY,
-      null,
-      null,
       MergePlane.UNDIRECTED,
     );
     this.grouper.addMergeOption(mo, this.getMyBestPriority(), this.ms);

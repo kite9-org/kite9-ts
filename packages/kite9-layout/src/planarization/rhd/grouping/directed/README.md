@@ -14,11 +14,11 @@ Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGrou
 | `X_FIRST_MERGE` | Owns horizontal (L/R) completion |
 | `Y_FIRST_MERGE` | Owns vertical (U/D) completion |
 
-Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `isAxisCombineReady` is true on **both** twins: (1) no directed leavers leaving the compound, and (2) every other **compass-side** peer on any side container touched by its leaves is already in the compound. Body contents of those containers are not required. Proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (see [`merge/priorities.ts`](merge/priorities.ts)), after perp unsure.
+Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `isAxisCombineReady` is true on **both** twins: (1) no directed leavers leaving the compound, and (2) every other **compass-side** peer on any side container touched by its leaves is already in the compound. Body contents of those containers are not required. Proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (see [`merge/priorities.ts`](merge/priorities.ts)), after live-container work.
 
 Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](merge/DirectedMergeState.ts): each container is either **`UNDIRECTED`** (one CSI) or **`XY`** (`x` + `y` CSIs) — never mixed. Transitions only via `switchContainerMode` in [`containerLifecycle.ts`](helpers/containerLifecycle.ts). Entering XY dual-lists remaining undirected groups onto both X and Y (state stays `UNDIRECTED` until first axis merge). Finishing X still promotes only X-plane groups; Y continues independently while mode stays XY.
 
-**Axis vs perpendicular:** for Y-first, axis work builds columns (U/D singles); perpendicular groups those columns (L/R). X-first swaps axes. Axis priorities favour single directed merges; perpendicular ones favour container completion.
+**Axis vs live-container:** for Y-first, stage 1 builds columns (U/D singles); stage 2 groups those columns (same-side stacks, then linked pairs, then contents, then sides). X-first swaps axes.
 
 ## Strategy stack
 
@@ -26,7 +26,7 @@ Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](mer
 
 | Helper | Role |
 |--------|------|
-| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | CandidateLayout pipeline (DL/CL, CL-trumps-DL, axis preference) |
+| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Stage-1 along-axis link layout vs stage-2 live-container type table |
 | [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Mode switch / per-plane complete / start / promote / `updateContainers` |
 | [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
 | [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
@@ -38,34 +38,39 @@ Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](mer
 |-------|------|
 | [`DirectedLeafGroup`](group/DirectedLeafGroup.ts) / [`DirectedCompoundGroup`](group/DirectedCompoundGroup.ts) | Groups with MergePlane `DirectedGroupAxis` + `DirectedLinkManager`; parents via `Group.getParents()` |
 | [`DirectedLinkManager`](group/DirectedLinkManager.ts) | Plane-filtered links; nearest-neighbour / container flags for generators |
-| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Mode-discriminated CSI (`UNDIRECTED` \| `XY`) / liveness + side-peer indexes for `isAxisCombineReady` |
-| [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `aligned*`, `overrideMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
-| [`ContainerMergeType`](merge/ContainerMergeType.ts) | `WITHIN_LIVE_CONTAINER` / `JOINING_EXTRA_CONTAINERS` / `NO_LIVE_CONTAINER` priority nudge |
+| [`DirectedMergeState`](merge/DirectedMergeState.ts) | Mode-discriminated CSI (`UNDIRECTED` \| `XY`) / liveness, `getCommonLiveContainers`, role buckets, side-peer indexes for `isAxisCombineReady` |
+| [`DirectedMergeOption`](merge/DirectedMergeOption.ts) | Extends basic `MergeOption` with `overrideMergePlane`, metrics, rich `compareTo` (no `MergeType`) |
 | [`DirectedMergeScorer`](DirectedMergeScorer.ts) | Filter-in scorer (`score(mo, ms)` → number \| null; `minimumPossibleScore`) |
 
-Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.md](../basic/group/README.md); this package consumes it when setting layout.
+Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.md](../basic/group/README.md); this package consumes it when setting layout. CSI role buckets mirror those orientations for live contents.
 
 ## Compound layout set-points
 
-When merging `a` and `b` (except axis-combine → `null` FIXED), `identifyCombinedGroupLayout` builds **CandidateLayout**s then resolves:
+Always run `mergeOrientations` first, keeping entries for containers still incomplete on the compound’s plane.
 
-1. **Leaves** of `a` and of `b`.
-2. **DL** — directed leaf↔leaf links across the cut → link candidates (`FIXED_ON_CREATION`, `aligned` via layer-capable children).
-3. **CL** — containers shared by both leaf sets; orientations on `a`/`b` for each → container candidates:
-   - same compass side → `AXIS_FORCED` H/V
-   - opposite compass → `FIXED_ON_CREATION` polarity (toward b)
-   - adjacent L-shape → plane-relevant side (Y→U/D, X→L/R; reverse if on a), `FIXED`, **not** aligned
-   - body×body → container `getLayout()`
-   - one-sided compass × null → existing one-sided polarity
-   - mixed/body × compass → `FIXED_ON_CREATION` polarity from the compass side (reverse if that side is on a), **not** aligned
-4. **CL trumps DL** — if a container candidate disagrees with a link candidate, `setContradicting` on that link and drop it.
-5. **Axis preference** — Y-first keeps U/D (and VERTICAL); X-first keeps L/R (and HORIZONTAL).
-6. **CL clash** — opposite container polarities on the same axis → `LogicException`.
-7. **Apply** survivors (`aligned` only if all agree); `clearFacing` when a winning CL consumed sides.
+**Axis combine** (`overrideMergePlane` UNDIRECTED) sets null `FIXED_ON_CREATION`.
 
-If no candidate wins: buddy `alignedDirection` → `AXIS_FORCED` unaligned, else live shared-container axis.
+**Stage 1 — axis merge.** A↔B has an along-axis directed link. Layout follows that link: Y-first → `UP`/`DOWN`, X-first → `LEFT`/`RIGHT`. `FIXED_ON_CREATION`. `aligned` only when both children are layer-capable. No container facing is cleared.
+
+**Stage 2 — live-container merge.** `aligned` is always false. Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Then:
+
+| Type | Layout |
+|------|--------|
+| Same-side stack | Axis perpendicular to the side (`LEFT`/`RIGHT` → `VERTICAL`, `UP`/`DOWN` → `HORIZONTAL`). `AXIS_FORCED`. Facing stays until the side later joins the body. |
+| Cross-axis directed link | Follows the link (`FIXED_ON_CREATION`) |
+| Undirected link | Opposite axis of the plane, `AXIS_FORCED` |
+| Ordered body | `container.getLayout()` — compass `FIXED_ON_CREATION`, H/V `AXIS_FORCED` |
+| Undirected contents | Container layout if set, else opposite-axis `AXIS_FORCED` |
+| Opposite sides | Place A toward B along B’s side. `FIXED_ON_CREATION`, facing cleared |
+| Adjacent L-shape | Plane-relevant side (Y-first U/D; X-first L/R); reverse if that side is on A. `FIXED`, facing cleared |
+| Side ↔ body / null / mixed remainder | Polarity follows the compass port, toward the remainder. `FIXED`, facing cleared |
+| Mixed × mixed, no remaining compass side | Residual contents layout |
+
+Y-first opposite axis means horizontal. X-first opposite axis means vertical. Same-side and ordered-body keep the stack/container axis even when that axis matches the plane.
 
 `FIXED_ON_CREATION` is immutable (`setLayout` no-ops). `AXIS_FORCED` compounds stay open for compass polarity in placement. `aligned` means the compound can fuse into one diagram layer later.
+
+When two `UNDIRECTED` groups merge with no directed A↔B link, the compound plane may commit from the container role pair: L/R same-side → Y-first; U/D same-side → X-first; ordered body follows the container layout axis.
 
 ## Related
 

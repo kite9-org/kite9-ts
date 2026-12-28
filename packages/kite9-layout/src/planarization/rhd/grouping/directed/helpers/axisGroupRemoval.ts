@@ -110,6 +110,7 @@ function commitKeptLeafPlanes(
       if (csi != null) {
         if (csi.done) ms.reopenContainerPlane(c, keepPlane);
         csi.contents.add(a);
+        ms.refreshRoleBuckets(c, csi);
       }
     } else {
       ms.moveGroupPlane(a, c, priorPlane, keepPlane);

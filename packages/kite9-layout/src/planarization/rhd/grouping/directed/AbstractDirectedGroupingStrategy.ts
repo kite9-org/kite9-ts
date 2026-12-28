@@ -14,15 +14,13 @@ import { DirectedMergeOption } from "./merge/DirectedMergeOption.js";
 import { AbstractBasicGroupingStrategy } from "../basic/AbstractBasicGroupingStrategy.js";
 import type { DirectedMergeScorer } from "./DirectedMergeScorer.js";
 import type { DirectedGroupingStrategy } from "./DirectedGroupingStrategy.js";
-import { BuddyHalfScorer } from "./rules/BuddyHalfScorer.js";
-import { BuddyPerfectScorer } from "./rules/BuddyPerfectScorer.js";
-import { ContainerCompletionScorer } from "./rules/ContainerCompletionScorer.js";
+import { ContainerContentsScorer } from "./rules/ContainerContentsScorer.js";
+import { ContainerLinkedScorer } from "./rules/ContainerLinkedScorer.js";
 import { ContainerResidualScorer } from "./rules/ContainerResidualScorer.js";
+import { ContainerSidesScorer } from "./rules/ContainerSidesScorer.js";
 import { DirectedMultiScorer } from "./rules/DirectedMultiScorer.js";
 import { DirectedSingleScorer } from "./rules/DirectedSingleScorer.js";
 import { SameOrientationScorer } from "./rules/SameOrientationScorer.js";
-import { UndirectedAlignedScorer } from "./rules/UndirectedAlignedScorer.js";
-import { UndirectedLinkedScorer } from "./rules/UndirectedLinkedScorer.js";
 import { MergePlane } from "./merge/MergePlane.js";
 import { DirectedCompoundGroup } from "./group/DirectedCompoundGroup.js";
 import { DirectedGroupAxis } from "./group/DirectedGroupAxis.js";
@@ -67,21 +65,13 @@ export abstract class AbstractDirectedGroupingStrategy
    * constructor so short-circuit when floor >= best stays correct.
    */
   protected readonly scorers: DirectedMergeScorer[] = [
-    new SameOrientationScorer(true),
-    new ContainerCompletionScorer(true),
-    new DirectedSingleScorer(true),
-    new BuddyPerfectScorer(true),
-    new DirectedMultiScorer(true),
-    new SameOrientationScorer(false),
-    new ContainerCompletionScorer(false),
-    new DirectedSingleScorer(false),
-    new BuddyPerfectScorer(false),
-    new DirectedMultiScorer(false),
-    new BuddyHalfScorer(true),
-    new BuddyHalfScorer(false),
-    new UndirectedLinkedScorer(),
-    new UndirectedAlignedScorer(),
+    new DirectedSingleScorer(),
+    new DirectedMultiScorer(),
+    new SameOrientationScorer(),
+    new ContainerLinkedScorer(),
+    new ContainerContentsScorer(),
     new ContainerResidualScorer(),
+    new ContainerSidesScorer(),
   ];
 
   constructor(
@@ -120,13 +110,7 @@ export abstract class AbstractDirectedGroupingStrategy
    * Plane precheck + scorers for a directed option (identity base from basic layer).
    */
   protected scoreMergeOption(mo: DirectedMergeOption, ms: DirectedMergeState): number {
-    const base = super.canGroupsMerge(
-      mo.mk.a,
-      mo.mk.b,
-      ms,
-      mo.alignedGroup,
-      mo.alignedDirection,
-    );
+    const base = super.canGroupsMerge(mo.mk.a, mo.mk.b, ms);
     return canGroupsMergeHelper(mo, ms, this.scorers, base);
   }
 
@@ -277,7 +261,6 @@ export abstract class AbstractDirectedGroupingStrategy
       hashCode,
       this.ms,
       this.log,
-      directed?.alignedDirection ?? null,
       mo?.priority ?? null,
       directed?.overrideMergePlane ?? null,
     );

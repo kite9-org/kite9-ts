@@ -1,4 +1,3 @@
-import type { Direction } from "@kite9/model";
 import type { Group } from "../../basic/group/Group.js";
 import { MergeOption } from "../../basic/merge/MergeOption.js";
 import type { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
@@ -12,21 +11,16 @@ function cmp(a: number, b: number): number {
 }
 
 /**
- * Directed merge candidate: buddy alignment, optional plane override, and queue metrics.
+ * Directed merge candidate: optional plane override and queue metrics.
  */
 export class DirectedMergeOption extends MergeOption {
-  private alignmentGroupSize: number;
   private totalLinks = 0;
   private ordinalDistance = INT_MAX;
   private linkRank = 0;
   private linksIncluded = 0;
-  private linksAligned = 0;
   /** size of the groups, in terms of contained items subsumed */
   private size: number;
 
-  /** May be rewritten when working groups are resolved. */
-  alignedGroup: Group | null;
-  readonly alignedDirection: Direction | null;
   /**
    * Plane force from the proposer. Only {@link MergePlane.UNDIRECTED} (axis-combine)
    * or `null` (derive via {@link mergePlane}).
@@ -38,15 +32,10 @@ export class DirectedMergeOption extends MergeOption {
     b: Group,
     number: number,
     priority: number,
-    alignedGroup: Group | null,
-    alignedDirection: Direction | null,
     overrideMergePlane: MergePlane | null = null,
   ) {
     super(a, b, number, priority);
-    this.alignedGroup = alignedGroup;
-    this.alignedDirection = alignedDirection;
     this.overrideMergePlane = overrideMergePlane;
-    this.alignmentGroupSize = alignedGroup?.size ?? INT_MAX;
     this.size = this.mk.a.size + this.mk.b.size;
   }
 
@@ -68,12 +57,6 @@ export class DirectedMergeOption extends MergeOption {
     // Flat metric ties (no MergeType bucket — scorers own decade separation).
     if (other.linkRank !== this.linkRank) {
       return -cmp(this.linkRank, other.linkRank);
-    }
-    if (this.alignmentGroupSize !== other.alignmentGroupSize) {
-      return cmp(this.alignmentGroupSize, other.alignmentGroupSize);
-    }
-    if (this.linksAligned !== other.linksAligned) {
-      return -cmp(this.linksAligned, other.linksAligned);
     }
     if (other.linksIncluded !== this.linksIncluded) {
       return -cmp(this.linksIncluded, other.linksIncluded);
@@ -105,20 +88,12 @@ export class DirectedMergeOption extends MergeOption {
       "): mp=" + this.mergePlane() +
       " i=" +
       this.linksIncluded +
-      " a=" +
-      this.linksAligned +
       " t=" +
       this.totalLinks +
-      " ags=" +
-      this.alignmentGroupSize +
       " od=" +
       this.ordinalDistance +
       ", p=" +
       this.priority +
-      " aligned=" +
-      this.alignedGroup +
-      " ad=" +
-      this.alignedDirection +
       " lr=" +
       this.linkRank +
       "]"
@@ -128,7 +103,6 @@ export class DirectedMergeOption extends MergeOption {
   /** Refresh link/size metrics used for within-priority queue ordering. */
   calculateMergeOptionMetrics(_ms: BasicMergeState): void {
     this.totalLinks = 0;
-    this.linksAligned = 0;
     this.linksIncluded = 0;
     this.linkRank = 0;
     const a = this.mk.a;
@@ -137,7 +111,6 @@ export class DirectedMergeOption extends MergeOption {
     this.linkCount(b, a);
     this.size = a.size + b.size;
     this.ordinalDistance = Math.abs(a.groupOrdinal - b.groupOrdinal);
-    this.alignmentGroupSize = this.alignedGroup?.size ?? INT_MAX;
   }
 
   private linkCount(group: Group, cand: Group): void {
@@ -149,11 +122,5 @@ export class DirectedMergeOption extends MergeOption {
       }
     }
     this.totalLinks = Math.fround(this.totalLinks + group.linkManager.linkCount);
-    if (this.alignedGroup != null) {
-      const ldA = group.getLink(this.alignedGroup);
-      if (ldA != null) {
-        this.linksAligned = Math.fround(this.linksAligned + ldA.numberOfLinks);
-      }
-    }
   }
 }

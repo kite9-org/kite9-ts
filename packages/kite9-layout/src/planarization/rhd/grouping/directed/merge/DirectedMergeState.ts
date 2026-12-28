@@ -1,4 +1,4 @@
-import type { Rectangular } from "@kite9/model";
+import { Direction, type Rectangular } from "@kite9/model";
 import {
   isConnected,
   isRectangular,
@@ -17,14 +17,27 @@ import type { ContainerOrientation, Group } from "../../basic/group/Group.js";
 import type { LeafGroup } from "../../basic/group/LeafGroup.js";
 import { BasicMergeState } from "../../basic/merge/BasicMergeState.js";
 import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
-import { ContainerMergeType } from "./ContainerMergeType.js";
 import { MergePlane } from "./MergePlane.js";
 
-/** Per-plane contents / completeness for one container (owned by {@link ContainerPlanes}). */
+/** Per-plane contents / completeness / role buckets for one container. */
 export class ContainerStateInfo {
   readonly contents: Set<Group> = new Set();
   readonly incompleteSubcontainers: Set<Rectangular> = new Set<Rectangular>();
   done = false;
+
+  /** Compass-side groups currently in {@link contents}. */
+  readonly sideBuckets: Map<Direction, Set<Group>> = new Map([
+    [Direction.UP, new Set()],
+    [Direction.DOWN, new Set()],
+    [Direction.LEFT, new Set()],
+    [Direction.RIGHT, new Set()],
+  ]);
+  /** Ordered `"body"` contents. */
+  readonly bodyBucket: Set<Group> = new Set();
+  /** Undirected / `direction: null` contents. */
+  readonly nullBucket: Set<Group> = new Set();
+  /** Mixed-role contents. */
+  readonly mixedBucket: Set<Group> = new Set();
 }
 
 /** Container is either undirected-only or X+Y — never mixed. */
@@ -122,6 +135,8 @@ export class DirectedMergeState extends BasicMergeState {
         x.contents.add(g);
         y.contents.add(g);
       }
+      this.refreshRoleBuckets(c, x);
+      this.refreshRoleBuckets(c, y);
       this.containerStates.set(c, { mode: "XY", x, y });
       this.removeLiveContainer(c, MergePlane.UNDIRECTED);
       this.log.send(
@@ -140,6 +155,7 @@ export class DirectedMergeState extends BasicMergeState {
     for (const g of unique) {
       undirected.contents.add(g);
     }
+    this.refreshRoleBuckets(c, undirected);
     this.containerStates.set(c, { mode: "UNDIRECTED", undirected });
     this.removeLiveContainer(c, MergePlane.X_FIRST_MERGE);
     this.removeLiveContainer(c, MergePlane.Y_FIRST_MERGE);
@@ -159,13 +175,18 @@ export class DirectedMergeState extends BasicMergeState {
         if (state === MergePlane.UNDIRECTED) {
           planes.x.contents.delete(a);
           planes.y.contents.delete(a);
+          this.refreshRoleBuckets(c, planes.x);
+          this.refreshRoleBuckets(c, planes.y);
         } else if (state === MergePlane.X_FIRST_MERGE) {
           planes.x.contents.delete(a);
+          this.refreshRoleBuckets(c, planes.x);
         } else {
           planes.y.contents.delete(a);
+          this.refreshRoleBuckets(c, planes.y);
         }
       } else {
         planes.undirected.contents.delete(a);
+        this.refreshRoleBuckets(c, planes.undirected);
       }
     }
   }
@@ -196,6 +217,7 @@ export class DirectedMergeState extends BasicMergeState {
       });
     }
     this.addGroupToContainerPlane(toAdd, c2, mp);
+    this.refreshBucketsForGroup(toAdd, c2);
   }
 
   /**
@@ -222,10 +244,14 @@ export class DirectedMergeState extends BasicMergeState {
       this.reopenContainerPlane(c, mp);
     }
     csi.contents.add(g);
+    this.refreshRoleBuckets(c, csi);
   }
 
   removeGroupFromContainerPlane(g: Group, c: Rectangular, mp: MergePlane): void {
-    this.getStateFor(c, mp)?.contents.delete(g);
+    const csi = this.getStateFor(c, mp);
+    if (csi == null) return;
+    csi.contents.delete(g);
+    this.refreshRoleBuckets(c, csi);
   }
 
   /**
@@ -249,9 +275,14 @@ export class DirectedMergeState extends BasicMergeState {
       }
       if (csi.done) this.reopenContainerPlane(c, to);
       csi.contents.add(g);
+      this.refreshRoleBuckets(c, csi);
       return;
     }
-    this.getStateFor(c, from)?.contents.delete(g);
+    const fromCsi = this.getStateFor(c, from);
+    if (fromCsi != null) {
+      fromCsi.contents.delete(g);
+      this.refreshRoleBuckets(c, fromCsi);
+    }
     const csi = this.getStateFor(c, to);
     if (csi == null) {
       throw new LogicException(`moveGroupPlane: no CSI for ${to} (mode=${mode})`);
@@ -260,6 +291,7 @@ export class DirectedMergeState extends BasicMergeState {
       this.reopenContainerPlane(c, to);
     }
     csi.contents.add(g);
+    this.refreshRoleBuckets(c, csi);
   }
 
   /** Re-open a completed plane so new groups can merge on it. */
@@ -303,13 +335,18 @@ export class DirectedMergeState extends BasicMergeState {
       if (state === MergePlane.UNDIRECTED) {
         planes.x.contents.delete(g);
         planes.y.contents.delete(g);
+        this.refreshRoleBuckets(c, planes.x);
+        this.refreshRoleBuckets(c, planes.y);
       } else if (state === MergePlane.X_FIRST_MERGE) {
         planes.x.contents.delete(g);
+        this.refreshRoleBuckets(c, planes.x);
       } else {
         planes.y.contents.delete(g);
+        this.refreshRoleBuckets(c, planes.y);
       }
     } else {
       planes.undirected.contents.delete(g);
+      this.refreshRoleBuckets(c, planes.undirected);
     }
   }
 
@@ -376,17 +413,56 @@ export class DirectedMergeState extends BasicMergeState {
     }
   }
 
-  getContainerMergeType(a: Group, b: Group): ContainerMergeType {
-    const mp = DirectedGroupAxis.getMergePlane(a, b) ?? DirectedGroupAxis.getState(a);
-    const common = this.hasCommonLiveContainer(a, b, mp);
-    const increases = this.increasesContainers(a, b);
-    if (common) {
-      return increases
-        ? ContainerMergeType.JOINING_EXTRA_CONTAINERS
-        : ContainerMergeType.WITHIN_LIVE_CONTAINER;
-    } else {
-      return ContainerMergeType.NO_LIVE_CONTAINER;
+  /**
+   * Every container that is live on `mp` and present in both groups'
+   * orientations and CSI membership. Stage-2 scorers and generators use this.
+   */
+  getCommonLiveContainers(a: Group, b: Group, mp: MergePlane): Rectangular[] {
+    const out: Rectangular[] = [];
+    const bSet = new Set(this.containersFor(b));
+    for (const container of this.containersFor(a)) {
+      if (!bSet.has(container)) continue;
+      if (!this.isContainerLive(container, mp)) continue;
+      const csi = this.getStateFor(container, mp);
+      if (csi == null) continue;
+      if (!csi.contents.has(a) || !csi.contents.has(b)) continue;
+      out.push(container);
     }
+    return out;
+  }
+
+  /** Rebuild CSI role buckets from current contents + orientations. */
+  refreshRoleBuckets(c: Rectangular, csi: ContainerStateInfo): void {
+    for (const bucket of csi.sideBuckets.values()) bucket.clear();
+    csi.bodyBucket.clear();
+    csi.nullBucket.clear();
+    csi.mixedBucket.clear();
+    for (const g of csi.contents) {
+      const o = orientationFor(g, c);
+      const d = o?.direction ?? null;
+      if (isCompassDirection(d)) {
+        csi.sideBuckets.get(d)!.add(g);
+      } else if (d === "body") {
+        csi.bodyBucket.add(g);
+      } else if (d === "mixed") {
+        csi.mixedBucket.add(g);
+      } else {
+        csi.nullBucket.add(g);
+      }
+    }
+  }
+
+  private refreshBucketsForGroup(g: Group, c: Rectangular): void {
+    const planes = this.containerStates.get(c);
+    if (planes == null) return;
+    if (planes.mode === "UNDIRECTED") {
+      if (planes.undirected.contents.has(g)) {
+        this.refreshRoleBuckets(c, planes.undirected);
+      }
+      return;
+    }
+    if (planes.x.contents.has(g)) this.refreshRoleBuckets(c, planes.x);
+    if (planes.y.contents.has(g)) this.refreshRoleBuckets(c, planes.y);
   }
 
   private seedIncompleteSubcontainers(
@@ -421,37 +497,4 @@ export class DirectedMergeState extends BasicMergeState {
     }
   }
 
-  private hasCommonLiveContainer(
-    a: Group,
-    b: Group,
-    mp: NonNullable<ReturnType<typeof DirectedGroupAxis.getMergePlane>>,
-  ): boolean {
-    const bcSet = new Set(this.containersFor(b));
-    for (const container of this.containersFor(a)) {
-      if (bcSet.has(container) && this.isContainerLive(container, mp)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
-   * If the resulting group is going to end up with more live containers than a or b individually,
-   * return true.
-   */
-  increasesContainers(a: Group | null, b: Group | null): boolean {
-    const ac = this.containersFor(a);
-    const bc = this.containersFor(b);
-    return hasDifferentContainers(ac, bc) && hasDifferentContainers(bc, ac);
-  }
-}
-
-function hasDifferentContainers(ac: readonly Rectangular[], bc: readonly Rectangular[]): boolean {
-  const bcSet = new Set(bc);
-  for (const container of ac) {
-    if (!bcSet.has(container)) {
-      return true;
-    }
-  }
-  return false;
 }

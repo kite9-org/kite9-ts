@@ -6,7 +6,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { AXIS_SINGLE_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { AXIS_MULTI_NEIGHBOUR } from "../../directed/merge/priorities.js";
 
 /**
  * Directed nearest-neighbour merges along the axis when there is no mutual single
@@ -46,13 +46,13 @@ export class AxisNeighbourMergeGenerator extends AbstractMergeGenerator {
     if (right == null) {
       const mask = DirectedLinkManager.createMask(mp, true, false, d);
       for (const g of dlm.subsetGroup(mask)) {
-        this.addMergeOption(poll, g, null, null);
+        this.addMergeOption(poll, g);
       }
     }
   }
 
   protected override getMyBestPriority(): number {
-    return AXIS_SINGLE_NEIGHBOUR;
+    return AXIS_MULTI_NEIGHBOUR;
   }
 
   override getCode(): string {

@@ -84,13 +84,13 @@ export class GroupingFixture extends GeneratorGroupingStrategyImpl {
     b.linkManager.sortLink(reverseDirection(direction), a, 1, ordering, 0, []);
   }
 
-  priority(a: Group, b: Group, hub: Group | null = null, side: Direction | null = null) {
-    const mo = new DirectedMergeOption(a, b, 0, 0, hub, side);
+  priority(a: Group, b: Group, _hub: Group | null = null, _side: Direction | null = null) {
+    const mo = new DirectedMergeOption(a, b, 0, 0);
     return this.scoreMergeOption(mo, this.ms);
   }
 
-  cut(a: Group, b: Group, side: Direction | null = null) {
-    const mo = new DirectedMergeOption(a, b, 0, 0, null, side);
+  cut(a: Group, b: Group, _side: Direction | null = null) {
+    const mo = new DirectedMergeOption(a, b, 0, 0);
     mo.resetPriority(this.scoreMergeOption(mo, this.ms));
     return this.createMergedCompoundGroup(this.ms, mo);
   }
@@ -98,7 +98,7 @@ export class GroupingFixture extends GeneratorGroupingStrategyImpl {
   runOnlyQueuedPair(a: Group, b: Group): Group[] {
     this.ms.addLiveGroup(a);
     this.ms.addLiveGroup(b);
-    this.addMergeOption(a, b, null, null, Number.POSITIVE_INFINITY, this.ms);
+    this.addMergeOption(a, b, Number.POSITIVE_INFINITY, this.ms);
     this.group();
     return [...this.ms.groups()];
   }

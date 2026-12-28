@@ -44,7 +44,7 @@ export class AxisSingleMergeGenerator extends AbstractMergeGenerator {
     const dlm = poll.linkManager as DirectedLinkManager;
     const right = dlm.getSingleDirectedMergeOption(d, mp, ms, false);
     if (right != null) {
-      this.addMergeOption(poll, right, null, null);
+      this.addMergeOption(poll, right);
     }
   }
 

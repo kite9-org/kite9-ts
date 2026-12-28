@@ -9,10 +9,10 @@ import {
 } from "../helpers/placement-bounds.js";
 
 /**
- * Fixtures are numbered by merge-priority decade in `priorities.ts`.
- * `UNDIRECTED_MULTI_NEIGHBOUR` (110) is reserved and has no scorer, so the
- * suite has no P0110 case. Each fixture runs on both axes: `_H` keeps the
- * authored directions below; `_V` swaps right↔down and left↔up.
+ * P-numbers match the two-stage ladder in `priorities.ts` (`P0000` = 0,
+ * `P0010` = 10, … `P1000` = 1000). Multiple tests may share a decade.
+ * Each fixture runs on both axes: `_H` keeps the authored directions
+ * below; `_V` swaps right↔down and left↔up.
  */
 type Axis = "H" | "V";
 
@@ -43,6 +43,21 @@ function name(base: string, axis: Axis): string {
   return `${base}_${axis}`;
 }
 
+/** Inclusive layer bounds of every attachment leaf for a diagram id. */
+function leafBounds(
+  positions: { leaves: readonly { containerId: string; minX: number; maxX: number; minY: number; maxY: number }[] },
+  id: string,
+) {
+  const leaves = positions.leaves.filter((leaf) => leaf.containerId === id);
+  expect(leaves, `attachment leaves for ${id}`).not.toHaveLength(0);
+  return {
+    left: Math.min(...leaves.map((leaf) => leaf.minX)),
+    right: Math.max(...leaves.map((leaf) => leaf.maxX)),
+    top: Math.min(...leaves.map((leaf) => leaf.minY)),
+    bottom: Math.max(...leaves.map((leaf) => leaf.maxY)),
+  };
+}
+
 /** Defect / hard fixtures: reach assertRun even when placement overlaps. */
 const soft = { checkOcclusion: false };
 
@@ -62,29 +77,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 10 AXIS_ALIGNED ---
+  // --- 10 AXIS_MULTI_NEIGHBOUR ---
   checkLayout(
-    name("test_P0010_AxisAligned", axis),
-    <kite9-diagram id="dia">
-      {glyph("A")}
-      {glyph("B")}
-      {glyph("H")}
-      {link("ah", "A", "H", { drawDirection: d(axis, "down") })}
-      {link("bh", "B", "H", { drawDirection: d(axis, "down") })}
-    </kite9-diagram>,
-    {
-      assertRun({ layout }) {
-        expectDirectedPlacements(layout, [
-          ["A", "H", d(axis, "down")],
-          ["B", "H", d(axis, "down")],
-        ]);
-      },
-    },
-  );
-
-  // --- 20 AXIS_MULTI_NEIGHBOUR ---
-  checkLayout(
-    name("test_P0020_AxisMultiNeighbour", axis),
+    name("test_P0010_AxisMultiNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -105,8 +100,84 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 PERP_SINGLE_NEIGHBOUR ---
-  // Seeds along one axis put A/B on that plane so a cross-axis link is perp.
+  // --- 20 CONTAINER_SAME_SIDE (former axis buddy) ---
+  checkLayout(
+    name("test_P0020_AxisAligned", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("H")}
+      {link("ah", "A", "H", { drawDirection: d(axis, "down") })}
+      {link("bh", "B", "H", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "H", d(axis, "down")],
+          ["B", "H", d(axis, "down")],
+        ]);
+      },
+    },
+  );
+
+  // --- 20 CONTAINER_SAME_SIDE ---
+  checkLayout(
+    name("test_P0020_ContainerSameSide", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="C">
+        {glyph("A")}
+        {glyph("B")}
+      </kite9-container>
+      {glyph("X")}
+      {glyph("Y")}
+      {link("ax", "A", "X", { drawDirection: d(axis, "right") })}
+      {link("by", "B", "Y", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ positions }) {
+        expect(positions, "RHD leaf positions").toBeDefined();
+        const a = leafBounds(positions!, "A");
+        const b = leafBounds(positions!, "B");
+        const x = leafBounds(positions!, "X");
+        const y = leafBounds(positions!, "Y");
+        if (axis === "H") {
+          expect(a.right, "A left of X").toBeLessThanOrEqual(x.left);
+          expect(b.right, "B left of Y").toBeLessThanOrEqual(y.left);
+        } else {
+          expect(a.bottom, "A above X").toBeLessThanOrEqual(x.top);
+          expect(b.bottom, "B above Y").toBeLessThanOrEqual(y.top);
+        }
+      },
+    },
+  );
+
+  // --- 20 CONTAINER_SAME_SIDE (former axis buddy unsure) ---
+  checkLayout(
+    name("test_P0020_AxisAlignedUnsure", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("H")}
+      {glyph("X")}
+      {glyph("Y")}
+      {link("ah", "A", "H", { drawDirection: d(axis, "down") })}
+      {link("bh", "B", "H", { drawDirection: d(axis, "down") })}
+      {link("ax", "A", "X", { drawDirection: d(axis, "right") })}
+      {link("xy", "X", "Y", { drawDirection: d(axis, "right") })}
+      {link("yb", "Y", "B", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        test.fail(axis === "V", "Axis half-buddy A < X < Y < B holds on H but not after axis swap");
+        expectOrderAlong(layout, ["A", "X", "Y", "B"], along(axis, "horizontal"));
+      },
+    },
+  );
+
+  // --- 30 CONTAINER_LINKED (cross-axis directed) ---
+  // Seeds along one axis put A/B on that plane so a cross-axis link is linked.
   checkLayout(
     name("test_P0030_PerpSingleNeighbour", axis),
     <kite9-diagram id="dia">
@@ -126,9 +197,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 40 PERP_ALIGNED ---
+  // --- 30 CONTAINER_LINKED (former perp aligned) ---
   checkLayout(
-    name("test_P0040_PerpAligned", axis),
+    name("test_P0030_PerpAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -153,7 +224,7 @@ for (const axis of AXES) {
   );
 
   checkLayout(
-    name("test_P0040_PerpAlignedHiddenIntervening", axis),
+    name("test_P0030_PerpAlignedHiddenIntervening", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("A2")}
@@ -177,9 +248,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 50 PERP_MULTI_NEIGHBOUR ---
+  // --- 30 CONTAINER_LINKED (former perp multi) ---
   checkLayout(
-    name("test_P0050_PerpMultiNeighbour", axis),
+    name("test_P0030_PerpMultiNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -222,33 +293,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 60 AXIS_ALIGNED_UNSURE ---
+  // --- 30 CONTAINER_LINKED (former perp buddy unsure) ---
   checkLayout(
-    name("test_P0060_AxisAlignedUnsure", axis),
-    <kite9-diagram id="dia">
-      {glyph("A")}
-      {glyph("B")}
-      {glyph("H")}
-      {glyph("X")}
-      {glyph("Y")}
-      {link("ah", "A", "H", { drawDirection: d(axis, "down") })}
-      {link("bh", "B", "H", { drawDirection: d(axis, "down") })}
-      {link("ax", "A", "X", { drawDirection: d(axis, "right") })}
-      {link("xy", "X", "Y", { drawDirection: d(axis, "right") })}
-      {link("yb", "Y", "B", { drawDirection: d(axis, "right") })}
-    </kite9-diagram>,
-    {
-      checks: soft,
-      assertRun({ layout }) {
-        test.fail(axis === "V", "Axis half-buddy A < X < Y < B holds on H but not after axis swap");
-        expectOrderAlong(layout, ["A", "X", "Y", "B"], along(axis, "horizontal"));
-      },
-    },
-  );
-
-  // --- 70 PERP_ALIGNED_UNSURE ---
-  checkLayout(
-    name("test_P0070_PerpAlignedUnsure", axis),
+    name("test_P0030_PerpAlignedUnsure", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -274,35 +321,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 80 AXIS_COMBINE ---
-  // Same-leaf X and Y compounds combine after both planes have finished.
+  // --- 30 CONTAINER_LINKED (undirected) ---
   checkLayout(
-    name("test_P0080_AxisCombine", axis),
-    <kite9-diagram id="dia">
-      {glyph("A")}
-      {glyph("B")}
-      {glyph("C")}
-      {glyph("D")}
-      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
-      {link("cd", "C", "D", { drawDirection: d(axis, "right") })}
-      {link("ac", "A", "C", { drawDirection: d(axis, "down") })}
-      {link("bd", "B", "D", { drawDirection: d(axis, "down") })}
-    </kite9-diagram>,
-    {
-      assertRun({ layout }) {
-        expectDirectedPlacements(layout, [
-          ["A", "B", d(axis, "right")],
-          ["C", "D", d(axis, "right")],
-          ["A", "C", d(axis, "down")],
-          ["B", "D", d(axis, "down")],
-        ]);
-      },
-    },
-  );
-
-  // --- 90 UNDIRECTED_SINGLE_NEIGHBOUR ---
-  checkLayout(
-    name("test_P0090_UndirectedSingleNeighbour", axis),
+    name("test_P0030_UndirectedSingleNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -324,9 +345,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 100 UNDIRECTED_ALIGNED ---
+  // --- 30 CONTAINER_LINKED (former undirected buddy) ---
   checkLayout(
-    name("test_P0100_UndirectedAligned", axis),
+    name("test_P0030_UndirectedAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -343,11 +364,10 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 120 CONTAINER_NEIGHBOUR ---
-  // 110 UNDIRECTED_MULTI_NEIGHBOUR is reserved; no scorer emits it.
+  // --- 40 CONTAINER_CONTENTS ---
   // Midchain must land before residual ordinal merges close the flat branches.
   checkLayout(
-    name("test_P0120_ContainerNeighbourMidChain", axis),
+    name("test_P0040_ContainerNeighbourMidChain", axis),
     <kite9-diagram id="dia">
       {["H", "left-branch", "right-branch", "A", "B", "X", "Y"].map((id) => (
         <kite9-glyph key={id} id={id} label={id} />
@@ -392,6 +412,62 @@ for (const axis of AXES) {
               : `${before.id} must be entirely above ${after.id}`;
           expect(before.end, label).toBeLessThanOrEqual(after.start);
         }
+      },
+    },
+  );
+
+  // --- 50 CONTAINER_SIDES ---
+  checkLayout(
+    name("test_P0050_ContainerSides", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="C" layout={axis === "H" ? "down" : "right"}>
+        {glyph("A")}
+        {glyph("B")}
+      </kite9-container>
+      {glyph("X")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "down") })}
+      {link("bx", "B", "X", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ positions }) {
+        expect(positions, "RHD leaf positions").toBeDefined();
+        const a = leafBounds(positions!, "A");
+        const b = leafBounds(positions!, "B");
+        const x = leafBounds(positions!, "X");
+        if (axis === "H") {
+          expect(a.bottom, "A above B").toBeLessThanOrEqual(b.top);
+          expect(b.right, "B left of X").toBeLessThanOrEqual(x.left);
+        } else {
+          expect(a.right, "A left of B").toBeLessThanOrEqual(b.left);
+          expect(b.bottom, "B above X").toBeLessThanOrEqual(x.top);
+        }
+      },
+    },
+  );
+
+  // --- 60 AXIS_COMBINE ---
+  // Same-leaf X and Y compounds combine after both planes have finished.
+  checkLayout(
+    name("test_P0060_AxisCombine", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("C")}
+      {glyph("D")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("cd", "C", "D", { drawDirection: d(axis, "right") })}
+      {link("ac", "A", "C", { drawDirection: d(axis, "down") })}
+      {link("bd", "B", "D", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["C", "D", d(axis, "right")],
+          ["A", "C", d(axis, "down")],
+          ["B", "D", d(axis, "down")],
+        ]);
       },
     },
   );

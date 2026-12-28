@@ -1,4 +1,4 @@
-import type { DiagramElement, Direction, Rectangular } from "@kite9/model";
+import type { DiagramElement, Rectangular } from "@kite9/model";
 import type { DiagramElementFactory } from "../../../../common/elements/factory/DiagramElementFactory.js";
 import type { ContradictionHandler } from "../../links/ContradictionHandler.js";
 import type { GroupResult } from "../GroupResult.js";
@@ -11,20 +11,18 @@ import { AbstractDirectedGroupingStrategy } from "../directed/AbstractDirectedGr
 import type { MergePlane } from "../directed/merge/MergePlane.js";
 import { DirectedMergeOption } from "../directed/merge/DirectedMergeOption.js";
 import { DirectedGroupAxis } from "../directed/group/DirectedGroupAxis.js";
-import { AxisAlignedMergeGenerator } from "./generators/AxisAlignedMergeGenerator.js";
 import {
   AxisCombineMergeGenerator,
   findAxisCombinePartner,
 } from "./generators/AxisCombineMergeGenerator.js";
 import { AxisNeighbourMergeGenerator } from "./generators/AxisNeighbourMergeGenerator.js";
 import { AxisSingleMergeGenerator } from "./generators/AxisSingleMergeGenerator.js";
-import { ContainerCompletionGenerator } from "./generators/ContainerCompletionGenerator.js";
+import { ContainerContentsMergeGenerator } from "./generators/ContainerContentsMergeGenerator.js";
 import { ContainerDirectedMergeGenerator } from "./generators/ContainerDirectedMergeGenerator.js";
-import { ContainerUndirectedAlignedMergeGenerator } from "./generators/ContainerUndirectedAlignedMergeGenerator.js";
+import { ContainerSidesMergeGenerator } from "./generators/ContainerSidesMergeGenerator.js";
 import { ContainerUndirectedLinkedMergeGenerator } from "./generators/ContainerUndirectedLinkedMergeGenerator.js";
 import { ContainerUndirectedNeighbourMergeGenerator } from "./generators/ContainerUndirectedNeighbourMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "./GeneratorGroupingStrategy.js";
-import { PerpendicularAlignedMergeGenerator } from "./generators/PerpendicularAlignedMergeGenerator.js";
 import { PerpendicularDirectedMergeGenerator } from "./generators/PerpendicularDirectedMergeGenerator.js";
 import { GeneratorMergeState } from "./merge/GeneratorMergeState.js";
 
@@ -59,8 +57,6 @@ export class GeneratorGroupingStrategyImpl
   addMergeOption(
     g1: Group,
     g2: Group,
-    alignedGroup: Group | null,
-    alignedSide: Direction | null,
     bestPriority: number,
     ms: DirectedMergeState,
   ): void;
@@ -73,11 +69,9 @@ export class GeneratorGroupingStrategyImpl
         args[2] as DirectedMergeState,
       );
     }
-    const [g1, g2, alignedGroupIn, alignedSide, bestPriority, ms] = args as [
+    const [g1, g2, bestPriority, ms] = args as [
       Group,
       Group,
-      Group | null,
-      Direction | null,
       number,
       DirectedMergeState,
     ];
@@ -87,15 +81,11 @@ export class GeneratorGroupingStrategyImpl
       // we already have this option with at least as good a priority.
       return;
     }
-    const alignedGroup =
-      alignedGroupIn != null ? this.getWorkingGroup(alignedGroupIn) : null;
     const mo = new DirectedMergeOption(
       g1,
       g2,
       ms.nextMergeOptionNumber(),
       AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY,
-      alignedGroup,
-      alignedSide,
     );
     const p = this.scoreMergeOption(mo, ms);
     if (p !== AbstractBasicGroupingStrategy.INVALID_MERGE) {
@@ -219,11 +209,9 @@ export class GeneratorGroupingStrategyImpl
   private updateMergeOption(mo: DirectedMergeOption, _ms: DirectedMergeState): Change {
     const a = this.getWorkingGroup(mo.mk.a);
     const b = this.getWorkingGroup(mo.mk.b);
-    const alignedGroup = this.getWorkingGroup(mo.alignedGroup);
-    if (a !== b && a !== alignedGroup && b !== alignedGroup) {
-      if (a !== mo.mk.a || b !== mo.mk.b || alignedGroup !== mo.alignedGroup) {
+    if (a !== b) {
+      if (a !== mo.mk.a || b !== mo.mk.b) {
         mo.mk = new MergeKey(a!, b!);
-        mo.alignedGroup = alignedGroup;
         return Change.CHANGED;
       } else {
         return Change.NO_CHANGE;
@@ -264,23 +252,19 @@ export class GeneratorGroupingStrategyImpl
   protected setupMergeState(bms: DirectedMergeState): void {
     const ms = bms as GeneratorMergeState;
 
-    // axis merges take priority over everything else
+    // Stage 1 — layers (along-axis directed)
     ms.generators.push(new AxisSingleMergeGenerator(ms, this));
-    ms.generators.push(new AxisAlignedMergeGenerator(ms, this));
     ms.generators.push(new AxisNeighbourMergeGenerator(ms, this));
 
-    // perpendicular, undirected, in-container merges
-    ms.generators.push(new ContainerUndirectedLinkedMergeGenerator(ms, this));
-    ms.generators.push(new ContainerUndirectedAlignedMergeGenerator(ms, this));
+    // Stage 2 — live-container merges
     ms.generators.push(new ContainerDirectedMergeGenerator(ms, this));
-    ms.generators.push(new ContainerCompletionGenerator(ms, this));
-    ms.generators.push(new ContainerUndirectedNeighbourMergeGenerator(ms, this));
-
-    // perpendicular, directed, in & out of container merges
-    ms.generators.push(new PerpendicularAlignedMergeGenerator(ms, this));
     ms.generators.push(new PerpendicularDirectedMergeGenerator(ms, this));
+    ms.generators.push(new ContainerUndirectedLinkedMergeGenerator(ms, this));
+    ms.generators.push(new ContainerContentsMergeGenerator(ms, this));
+    ms.generators.push(new ContainerUndirectedNeighbourMergeGenerator(ms, this));
+    ms.generators.push(new ContainerSidesMergeGenerator(ms, this));
 
-    // X∪Y NON-LAYOUT after directed/perp (priority AXIS_COMBINE)
+    // X∪Y NON-LAYOUT after both planes (priority AXIS_COMBINE)
     ms.generators.push(new AxisCombineMergeGenerator(ms, this));
   }
 

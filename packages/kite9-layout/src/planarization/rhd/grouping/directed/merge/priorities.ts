@@ -1,36 +1,30 @@
 /**
- * Decade ladder for directed merge priorities (lower = preferred).
+ * Two-stage decade ladder for directed merge priorities (lower = preferred).
  *
  * **Canonical source** for numeric bases, display names (`MERGE_PRIORITY_BASES` /
  * `mergePriorityLabel`), and docs — do not re-list values elsewhere; link here.
  *
- * Container modifiers from {@link ContainerMergeType} are added on top of these
- * bases (except {@link AXIS_SINGLE_NEIGHBOUR}, which stays at 0):
- * `WITHIN_LIVE_CONTAINER` +0, `JOINING_EXTRA_CONTAINERS` +1, `NO_LIVE_CONTAINER` +2.
- *
- * Evolved from the Kotlin `AbstractRuleBasedGroupingStrategy` companion
- * (0…8 integer ladder) into decades so axis / perp / undirected / residual
- * can share a decade with multiple scorers.
+ * Stage 1 (layers) scores along-axis directed merges. Stage 2 scores only when
+ * the pair shares a live container. Scores are exact bases — no container nudge.
  */
 
 /** Last-resort / unscored merge option (matches {@link AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY}). */
 export const ILLEGAL_PRIORITY = 1000;
 
+/** Stage 1 — mutual directed nearest neighbour along the plane axis. */
 export const AXIS_SINGLE_NEIGHBOUR = 0;
-export const AXIS_ALIGNED = 10;
-export const AXIS_MULTI_NEIGHBOUR = 20;
-export const PERP_SINGLE_NEIGHBOUR = 30;
-export const PERP_ALIGNED = 40;
-export const PERP_MULTI_NEIGHBOUR = 50;
-export const AXIS_ALIGNED_UNSURE = 60;
-export const PERP_ALIGNED_UNSURE = 70;
-/** X∪Y same-leaves combine after directed/perp work (queue, not insert side-effect). */
-export const AXIS_COMBINE = 80;
-export const UNDIRECTED_SINGLE_NEIGHBOUR = 90;
-export const UNDIRECTED_ALIGNED = 100;
-/** Reserved decade (no scorer emits this yet). */
-export const UNDIRECTED_MULTI_NEIGHBOUR = 110;
-export const CONTAINER_NEIGHBOUR = 120;
+/** Stage 1 — compatible directed multi along the axis. */
+export const AXIS_MULTI_NEIGHBOUR = 10;
+/** Stage 2 — same compass side on a shared live container. */
+export const CONTAINER_SAME_SIDE = 20;
+/** Stage 2 — A↔B link that is not a stage-1 layer merge (cross-axis directed or undirected). */
+export const CONTAINER_LINKED = 30;
+/** Stage 2 — unlinked body and residual inner contents on a shared live container. */
+export const CONTAINER_CONTENTS = 40;
+/** Stage 2 — assemble finished body with sides, and join sides to each other. */
+export const CONTAINER_SIDES = 50;
+/** X∪Y same-leaves combine after both planes finish. */
+export const AXIS_COMBINE = 60;
 
 /** One ladder rung: stable name + base score. */
 export type MergePriorityBase = {
@@ -44,18 +38,12 @@ export type MergePriorityBase = {
  */
 export const MERGE_PRIORITY_BASES: readonly MergePriorityBase[] = [
   { name: "AXIS_SINGLE_NEIGHBOUR", value: AXIS_SINGLE_NEIGHBOUR },
-  { name: "AXIS_ALIGNED", value: AXIS_ALIGNED },
   { name: "AXIS_MULTI_NEIGHBOUR", value: AXIS_MULTI_NEIGHBOUR },
-  { name: "PERP_SINGLE_NEIGHBOUR", value: PERP_SINGLE_NEIGHBOUR },
-  { name: "PERP_ALIGNED", value: PERP_ALIGNED },
-  { name: "PERP_MULTI_NEIGHBOUR", value: PERP_MULTI_NEIGHBOUR },
-  { name: "AXIS_ALIGNED_UNSURE", value: AXIS_ALIGNED_UNSURE },
-  { name: "PERP_ALIGNED_UNSURE", value: PERP_ALIGNED_UNSURE },
+  { name: "CONTAINER_SAME_SIDE", value: CONTAINER_SAME_SIDE },
+  { name: "CONTAINER_LINKED", value: CONTAINER_LINKED },
+  { name: "CONTAINER_CONTENTS", value: CONTAINER_CONTENTS },
+  { name: "CONTAINER_SIDES", value: CONTAINER_SIDES },
   { name: "AXIS_COMBINE", value: AXIS_COMBINE },
-  { name: "UNDIRECTED_SINGLE_NEIGHBOUR", value: UNDIRECTED_SINGLE_NEIGHBOUR },
-  { name: "UNDIRECTED_ALIGNED", value: UNDIRECTED_ALIGNED },
-  { name: "UNDIRECTED_MULTI_NEIGHBOUR", value: UNDIRECTED_MULTI_NEIGHBOUR },
-  { name: "CONTAINER_NEIGHBOUR", value: CONTAINER_NEIGHBOUR },
   { name: "ILLEGAL_PRIORITY", value: ILLEGAL_PRIORITY },
 ];
 
@@ -69,8 +57,10 @@ export const MERGE_PRIORITY_BASE_VALUES: readonly number[] =
     (b) => b.value,
   );
 
-/** Largest base ≤ `score` (for container ±0/1/2 decoding). */
+/** Exact base when `score` is a known rung; otherwise the largest base ≤ `score`. */
 export function mergePriorityBase(score: number): number {
+  const exact = MERGE_PRIORITY_BASE_NAMES[score];
+  if (exact != null) return score;
   let base = MERGE_PRIORITY_BASE_VALUES[0] ?? 0;
   for (const b of MERGE_PRIORITY_BASE_VALUES) {
     if (score >= b) base = b;
@@ -78,7 +68,7 @@ export function mergePriorityBase(score: number): number {
   return base;
 }
 
-/** Human-readable label (e.g. `UNDIRECTED_ALIGNED+2 (102)`). */
+/** Human-readable label (e.g. `CONTAINER_LINKED (30)`). */
 export function mergePriorityLabel(
   score: number | null | undefined,
 ): string {
@@ -89,8 +79,5 @@ export function mergePriorityLabel(
   const base = mergePriorityBase(score);
   const name =
     MERGE_PRIORITY_BASE_NAMES[base] ?? `PRIORITY_${base}`;
-  const adj = score - base;
-  if (adj === 0) return `${name} (${score})`;
-  const sign = adj > 0 ? `+${adj}` : `${adj}`;
-  return `${name}${sign} (${score})`;
+  return `${name} (${score})`;
 }

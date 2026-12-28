@@ -1,24 +1,25 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { passesLeaversGate } from "./predicates.js";
-import { CONTAINER_NEIGHBOUR } from "../merge/priorities.js";
+import { CONTAINER_CONTENTS } from "../merge/priorities.js";
+import { isContentsPair, passesLeaversGate } from "./predicates.js";
 
-/** Residual ordinal / unlinked in-container neighbour. */
+/**
+ * Residual unlinked body pairs that are not ordered: only while both groups
+ * are body/contents. Side pairs do not score here.
+ */
 export class ContainerResidualScorer implements DirectedMergeScorer {
   minimumPossibleScore(): number {
-    return CONTAINER_NEIGHBOUR;
+    return CONTAINER_CONTENTS;
   }
 
   score(mo: DirectedMergeOption, ms: DirectedMergeState): number | null {
     const a = mo.mk.a;
     const b = mo.mk.b;
-    const alignedGroup = mo.alignedGroup;
     const mp = mo.mergePlane();
-    if (alignedGroup != null) return null;
     if (a.getLink(b) != null) return null;
+    if (isContentsPair(a, b, ms, mp) == null) return null;
     if (!passesLeaversGate(a, b, mp, ms)) return null;
-    const mt = ms.getContainerMergeType(a, b);
-    return CONTAINER_NEIGHBOUR + mt.priorityAdjustment;
+    return CONTAINER_CONTENTS;
   }
 }

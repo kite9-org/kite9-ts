@@ -51,18 +51,40 @@ function alreadyMerged(b: Group, plane: MergePlane): boolean {
 }
 
 /**
+ * Live compound on `parent`'s own merge plane after later same-axis absorptions.
+ * Kept leaves keep a pointer to the first opposite-axis parent; that parent may
+ * already have been absorbed into a larger compound.
+ */
+function currentSameAxisParent(parent: Group): Group {
+  let current = parent;
+  for (;;) {
+    const axis = DirectedGroupAxis.getType(current);
+    const next =
+      axis.state === MergePlane.X_FIRST_MERGE
+        ? axis.horizParentGroup
+        : axis.state === MergePlane.Y_FIRST_MERGE
+          ? axis.vertParentGroup
+          : null;
+    if (next == null || next === current) return current;
+    current = next;
+  }
+}
+
+/**
  * True when `leaf`'s parent on the opposite axis of `plane` already links to
  * `other` — the partner should merge with that parent instead of the leaf.
  */
 function axisParentAlreadyNeighbours(leaf: Group, other: Group, plane: MergePlane): boolean {
   const axis = DirectedGroupAxis.getType(leaf);
-  const parent =
+  const rawParent =
     plane === MergePlane.Y_FIRST_MERGE
       ? axis.vertParentGroup
       : plane === MergePlane.X_FIRST_MERGE
         ? axis.horizParentGroup
         : null;
-  return parent != null && parent !== other && parent.getLink(other) != null;
+  if (rawParent == null) return false;
+  const parent = currentSameAxisParent(rawParent);
+  return parent !== other && parent.getLink(other) != null;
 }
 
 function checkContradiction(a: Group, b: Group, axis: MergePlane): boolean {

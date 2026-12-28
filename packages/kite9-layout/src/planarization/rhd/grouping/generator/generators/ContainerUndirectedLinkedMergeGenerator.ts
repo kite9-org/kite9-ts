@@ -1,15 +1,14 @@
 import type { Group } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
+import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js";
+import { MergePlane } from "../../directed/merge/MergePlane.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { UNDIRECTED_SINGLE_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { CONTAINER_LINKED } from "../../directed/merge/priorities.js";
 
 /**
- * Pairwise merges for undirected links that stay inside a container
- * (mask: undirected, in-container, no direction). Does not branch on MergePlane.
- *
- * @author robmoffat
+ * Pairwise merges for undirected links that share a live container.
  */
 export class ContainerUndirectedLinkedMergeGenerator extends AbstractMergeGenerator {
   constructor(ms: DirectedMergeState, grouper: GeneratorGroupingStrategy) {
@@ -20,12 +19,19 @@ export class ContainerUndirectedLinkedMergeGenerator extends AbstractMergeGenera
     this.log.send(this.log.go() ? null : "Generating " + this.getCode() + " options for " + group);
     const mask = DirectedLinkManager.createMask(null, false, true, null);
     for (const destinationGroup of group.linkManager.subsetGroup(mask)) {
-      this.addMergeOption(group, destinationGroup, null, null);
+      const mp =
+        DirectedGroupAxis.getMergePlane(group, destinationGroup) ??
+        DirectedGroupAxis.getState(group) ??
+        MergePlane.UNDIRECTED;
+      if (this.ms.getCommonLiveContainers(group, destinationGroup, mp).length === 0) {
+        continue;
+      }
+      this.addMergeOption(group, destinationGroup);
     }
   }
 
   public override getMyBestPriority(): number {
-    return UNDIRECTED_SINGLE_NEIGHBOUR;
+    return CONTAINER_LINKED;
   }
 
   override getCode(): string {

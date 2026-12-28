@@ -1,4 +1,4 @@
-import type { Direction, Rectangular } from "@kite9/model";
+import type { Rectangular } from "@kite9/model";
 import { kite9Log, type Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { Logable } from "../../../../../logging/Logable.js";
 import type { Group } from "../../basic/group/Group.js";
@@ -17,13 +17,8 @@ export abstract class AbstractMergeGenerator implements MergeGenerator, Logable 
 
   abstract generate(poll: Group): void;
 
-  addMergeOption(
-    g1: Group,
-    g2: Group,
-    alignedGroup: Group | null,
-    alignedSide: Direction | null,
-  ): void {
-    this.grouper.addMergeOption(g1, g2, alignedGroup, alignedSide, this.getMyBestPriority(), this.ms);
+  addMergeOption(g1: Group, g2: Group): void {
+    this.grouper.addMergeOption(g1, g2, this.getMyBestPriority(), this.ms);
   }
 
   get prefix(): string {

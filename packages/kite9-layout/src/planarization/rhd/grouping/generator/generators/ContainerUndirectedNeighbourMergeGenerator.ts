@@ -5,7 +5,8 @@ import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.j
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { CONTAINER_CONTENTS } from "../../directed/merge/priorities.js";
+import { isContentsGroup } from "../../directed/rules/predicates.js";
 
 /**
  * Ordinal-adjacent merges inside a live container — no link required. When a group is
@@ -59,7 +60,10 @@ export class ContainerUndirectedNeighbourMergeGenerator extends AbstractMergeGen
     const myAlreadyDone = this.alreadyDoneSet(c, mp);
     const orderedItems: Group[] = [];
     for (const group of this.planeContents(c, mp)) {
-      if (mergePlaneMatches(mp, DirectedGroupAxis.getState(group))) {
+      if (
+        mergePlaneMatches(mp, DirectedGroupAxis.getState(group)) &&
+        isContentsGroup(group, c)
+      ) {
         myAlreadyDone.add(group);
         orderedItems.push(group);
       }
@@ -72,14 +76,14 @@ export class ContainerUndirectedNeighbourMergeGenerator extends AbstractMergeGen
     let prev: Group | null = null;
     for (const current of orderedItems) {
       if (prev != null) {
-        this.addMergeOption(prev, current, null, null);
+        this.addMergeOption(prev, current);
       }
       prev = current;
     }
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_NEIGHBOUR;
+    return CONTAINER_CONTENTS;
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {

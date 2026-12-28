@@ -1,4 +1,3 @@
-import type { Direction } from "@kite9/model";
 import type { DirectedGroupingStrategy } from "../directed/DirectedGroupingStrategy.js";
 import type { Group } from "../basic/group/Group.js";
 import type { DirectedMergeState } from "../directed/merge/DirectedMergeState.js";
@@ -16,8 +15,6 @@ export interface GeneratorGroupingStrategy extends DirectedGroupingStrategy {
   addMergeOption(
     g1: Group,
     g2: Group,
-    alignedGroup: Group | null,
-    alignedSide: Direction | null,
     bestPriority: number,
     ms: DirectedMergeState,
   ): void;

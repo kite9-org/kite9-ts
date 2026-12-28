@@ -10,7 +10,7 @@ function cmp(a: number, b: number): number {
  * Holds details about a potential merge. Best merges are done first. Because merge options are used
  * in priority queues, they should not be altered while the object is in the queue.
  *
- * Axis / buddy / metrics live on {@link DirectedMergeOption}.
+ * Axis / metrics live on {@link DirectedMergeOption}.
  */
 export class MergeOption implements Comparable<MergeOption> {
   mk: MergeKey;
