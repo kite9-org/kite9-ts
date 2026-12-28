@@ -18,3 +18,4 @@ treatAsLeaf?
 Figure out how to deal with ports/directed/undecided - they need to have a fixed order if nothing else.  THis means we can't mix pixel and percentage values.
     public horizontalMergesFirst: boolean,
 Simplify GroupAxis (or remove it)
+Remove container push logic on layers (not used)

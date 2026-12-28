@@ -5,7 +5,10 @@ import {
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
-import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
+import {
+  LEAF_OVERLAP_SKIP_ENABLED,
+  type LayerPlacementContext,
+} from "../layer/LayerPlacementContext.js";
 import {
   aFirstForLayout,
   isHorizontalLayout,
@@ -13,8 +16,9 @@ import {
 
 /**
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).
- * Skips applyLayout when sides share no 2D cell or no decision-axis rank,
- * except {@link LayoutSetPoint.AXIS_FORCED} which always applies.
+ * Skips applyLayout when sides share no decision-axis rank, and also when
+ * they share no 2D cell if {@link LEAF_OVERLAP_SKIP_ENABLED} is true.
+ * {@link LayoutSetPoint.AXIS_FORCED} always applies.
  */
 export class DirectionPlacementApproach extends AbstractPlacementApproach {
   /** Crossing cost for this polarity (same as {@link score} when not skipped). */
@@ -47,12 +51,13 @@ export class DirectionPlacementApproach extends AbstractPlacementApproach {
     const result = this.ctx.evaluateCompound(this.overall, horizontal);
     this.rankStart = result.start;
     this.rankEnd = result.end;
-    if (overlap === 0 || result.skipped) {
+    const skipOverlap = LEAF_OVERLAP_SKIP_ENABLED && overlap === 0;
+    if (skipOverlap || result.skipped) {
       this.skipped = true;
       this.score = 0;
       this.exitScore = 0;
       this.log.send(
-        overlap === 0
+        skipOverlap
           ? `LayoutEvaluator skipped (no 2D overlap) for ${this.aDirection}`
           : `LayoutEvaluator skipped (no shared rank) for ${this.aDirection}`,
       );

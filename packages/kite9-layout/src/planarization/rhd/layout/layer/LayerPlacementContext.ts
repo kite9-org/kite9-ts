@@ -52,6 +52,12 @@ export type LayerPos = { x: number; y: number };
  */
 const CONTAINER_LIFT_ENABLED = false;
 
+/**
+ * Temporary experiment: skip apply when A/B share no live (h,v) cell.
+ * Set back to `true` to restore the 2D leaf-overlap skip.
+ */
+export const LEAF_OVERLAP_SKIP_ENABLED = false;
+
 /** One row per edge. A later successful add replaces an earlier cycle skip. */
 function mergeConstraintAttempts(
   attempts: SideConstraintAttempt[],

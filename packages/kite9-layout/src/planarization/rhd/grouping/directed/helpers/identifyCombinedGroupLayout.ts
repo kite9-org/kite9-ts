@@ -394,7 +394,43 @@ function containerCandidateFromOrientations(
     };
   }
 
+  // Remaining port versus a mixed/body remainder: polarity follows the port.
+  if (isCompassDirection(sb) && isRemainderDirection(sa)) {
+    const polarity = GroupPhase.getLayoutForDirection(sb);
+    if (polarity == null) return null;
+    return {
+      dueToA,
+      dueToB,
+      type: "container",
+      aligned: false,
+      layout: polarity,
+      setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+      container,
+      clearFacingOnWin: true,
+    };
+  }
+  if (isCompassDirection(sa) && isRemainderDirection(sb)) {
+    const polarity = GroupPhase.getLayoutForDirection(reverseDirection(sa));
+    if (polarity == null) return null;
+    return {
+      dueToA,
+      dueToB,
+      type: "container",
+      aligned: false,
+      layout: polarity,
+      setPoint: LayoutSetPoint.FIXED_ON_CREATION,
+      container,
+      clearFacingOnWin: true,
+    };
+  }
+
   return null;
+}
+
+function isRemainderDirection(
+  d: ContainerOrientation["direction"],
+): d is "body" | "mixed" {
+  return d === "body" || d === "mixed";
 }
 
 function collectContainerCandidates(

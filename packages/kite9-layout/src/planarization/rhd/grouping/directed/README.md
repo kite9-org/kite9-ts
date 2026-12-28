@@ -57,6 +57,7 @@ When merging `a` and `b` (except axis-combine → `null` FIXED), `identifyCombin
    - adjacent L-shape → plane-relevant side (Y→U/D, X→L/R; reverse if on a), `FIXED`, **not** aligned
    - body×body → container `getLayout()`
    - one-sided compass × null → existing one-sided polarity
+   - mixed/body × compass → `FIXED_ON_CREATION` polarity from the compass side (reverse if that side is on a), **not** aligned
 4. **CL trumps DL** — if a container candidate disagrees with a link candidate, `setContradicting` on that link and drop it.
 5. **Axis preference** — Y-first keeps U/D (and VERTICAL); X-first keeps L/R (and HORIZONTAL).
 6. **CL clash** — opposite container polarities on the same axis → `LogicException`.

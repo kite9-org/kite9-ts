@@ -18,7 +18,10 @@ import type { LayoutQueue } from "../queue/LayoutQueue.js";
 import type { LayoutStrategy } from "./LayoutStrategy.js";
 import type { PlacementApproach } from "../approach/PlacementApproach.js";
 import { DirectionPlacementApproach } from "../approach/DirectionPlacementApproach.js";
-import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
+import {
+  LEAF_OVERLAP_SKIP_ENABLED,
+  type LayerPlacementContext,
+} from "../layer/LayerPlacementContext.js";
 import {
   isDirectedLayout,
   isHorizontalLayout,
@@ -195,7 +198,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const columnOverlap = this.ctx.countColumnOverlap(gg);
     const forceApply =
       gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION;
-    const skipApply = !forceApply && leafOverlap === 0;
+    const skipApply =
+      LEAF_OVERLAP_SKIP_ENABLED && !forceApply && leafOverlap === 0;
     const axis = isHorizontalLayout(layout) ? "H" : "V";
     const order = this.ctx.checkPolarity(gg, layout, forceApply);
     if (!skipApply) {

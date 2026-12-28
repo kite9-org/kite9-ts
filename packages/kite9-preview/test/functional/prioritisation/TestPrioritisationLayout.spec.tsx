@@ -9,8 +9,9 @@ import {
 } from "../helpers/placement-bounds.js";
 
 /**
- * Fixtures are numbered by merge-priority decade (see PRIORITISATION.md /
- * AbstractRuleBasedGroupingStrategy). Each runs on both axes: `_H` keeps the
+ * Fixtures are numbered by merge-priority decade in `priorities.ts`.
+ * `UNDIRECTED_MULTI_NEIGHBOUR` (110) is reserved and has no scorer, so the
+ * suite has no P0110 case. Each fixture runs on both axes: `_H` keeps the
  * authored directions below; `_V` swaps right↔down and left↔up.
  */
 type Axis = "H" | "V";
@@ -273,9 +274,59 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 90 UNDIRECTED_ALIGNED ---
+  // --- 80 AXIS_COMBINE ---
+  // Same-leaf X and Y compounds combine after both planes have finished.
   checkLayout(
-    name("test_P0090_UndirectedAligned", axis),
+    name("test_P0080_AxisCombine", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("C")}
+      {glyph("D")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("cd", "C", "D", { drawDirection: d(axis, "right") })}
+      {link("ac", "A", "C", { drawDirection: d(axis, "down") })}
+      {link("bd", "B", "D", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["C", "D", d(axis, "right")],
+          ["A", "C", d(axis, "down")],
+          ["B", "D", d(axis, "down")],
+        ]);
+      },
+    },
+  );
+
+  // --- 90 UNDIRECTED_SINGLE_NEIGHBOUR ---
+  checkLayout(
+    name("test_P0090_UndirectedSingleNeighbour", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {link("ab", "A", "B")}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expect(layout.placements.some((p) => p.id === "A")).toBe(true);
+        expect(layout.placements.some((p) => p.id === "B")).toBe(true);
+        const a = placementBounds(layout, "A");
+        const b = placementBounds(layout, "B");
+        const separated =
+          a.right <= b.left ||
+          b.right <= a.left ||
+          a.bottom <= b.top ||
+          b.bottom <= a.top;
+        expect(separated, "undirected A—B stay in separate rectangles").toBe(true);
+      },
+    },
+  );
+
+  // --- 100 UNDIRECTED_ALIGNED ---
+  checkLayout(
+    name("test_P0100_UndirectedAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -292,10 +343,11 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 110 CONTAINER_NEIGHBOUR ---
+  // --- 120 CONTAINER_NEIGHBOUR ---
+  // 110 UNDIRECTED_MULTI_NEIGHBOUR is reserved; no scorer emits it.
   // Midchain must land before residual ordinal merges close the flat branches.
   checkLayout(
-    name("test_P0110_ContainerNeighbourMidChain", axis),
+    name("test_P0120_ContainerNeighbourMidChain", axis),
     <kite9-diagram id="dia">
       {["H", "left-branch", "right-branch", "A", "B", "X", "Y"].map((id) => (
         <kite9-glyph key={id} id={id} label={id} />
