@@ -1,27 +1,26 @@
 {
   "grid": {
     "contentCols": 11,
-    "contentRows": 4
+    "contentRows": 5
   },
   "placements": [
     {
       "id": "A",
       "col": 1,
       "row": 1,
-      "colEnd": 2,
-      "rowEnd": 2
+      "colEnd": 2
     },
     {
       "id": "B",
       "col": 10,
       "row": 1,
       "colEnd": 11,
-      "rowEnd": 2
+      "rowEnd": 3
     },
     {
       "id": "H",
       "col": 1,
-      "row": 4,
+      "row": 5,
       "colEnd": 11
     },
     {
@@ -37,31 +36,17 @@
       "colEnd": 8
     },
     {
-      "id": "A__hub__left__0",
+      "id": "A__hub__left",
       "onId": "A",
       "edge": "left",
-      "along": 25,
+      "along": 50,
       "type": "percentage"
     },
     {
-      "id": "A__hub__left__1",
-      "onId": "A",
-      "edge": "left",
-      "along": 75,
-      "type": "percentage"
-    },
-    {
-      "id": "A__hub__right__0",
+      "id": "A__hub__right",
       "onId": "A",
       "edge": "right",
-      "along": 25,
-      "type": "percentage"
-    },
-    {
-      "id": "A__hub__right__1",
-      "onId": "A",
-      "edge": "right",
-      "along": 75,
+      "along": 50,
       "type": "percentage"
     },
     {
@@ -379,6 +364,7 @@
         61,
         40,
         40,
+        40,
         61
       ],
       "colSizes": [
@@ -396,6 +382,7 @@
       ],
       "rowSizes": [
         61,
+        40,
         40,
         40,
         61
@@ -481,7 +468,15 @@
           "track": "v0s:A.d"
         },
         {
+          "yi": 1,
+          "track": "h1"
+        },
+        {
           "yi": 2,
+          "track": "h1s:B.l"
+        },
+        {
+          "yi": 3,
           "track": "h2"
         }
       ]
@@ -495,7 +490,7 @@
           "track": "v6s:B.d"
         },
         {
-          "yi": 2,
+          "yi": 3,
           "track": "h2"
         },
         {
@@ -505,7 +500,7 @@
       ]
     },
     "ax": {
-      "startId": "A__hub__right__0",
+      "startId": "A__hub__right",
       "endId": "X__hub__left",
       "route": [
         {
