@@ -18,7 +18,7 @@ Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRS
 
 Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](merge/DirectedMergeState.ts): each container is either **`UNDIRECTED`** (one CSI) or **`XY`** (`x` + `y` CSIs) — never mixed. Transitions only via `switchContainerMode` in [`containerLifecycle.ts`](helpers/containerLifecycle.ts). Entering XY dual-lists remaining undirected groups onto both X and Y (state stays `UNDIRECTED` until first axis merge). Finishing X still promotes only X-plane groups; Y continues independently while mode stays XY.
 
-**Axis vs live-container:** for Y-first, stage 1 builds columns (U/D singles); stage 2 groups those columns (same-side stacks, then linked pairs, then contents, then sides). X-first swaps axes.
+**Axis vs perpendicular vs live-container:** for Y-first, stage 1 builds columns (U/D singles); stage 2 groups those columns with cross-axis directed links; stage 3 continues with same-side stacks, then undirected links, then contents, then sides. X-first swaps axes.
 
 ## Strategy stack
 
@@ -26,7 +26,7 @@ Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](mer
 
 | Helper | Role |
 |--------|------|
-| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Stage-1 along-axis link layout vs stage-2 live-container type table |
+| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Stage-1 along-axis link layout, stage-2 cross-axis link layout, and the stage-3 live-container type table |
 | [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Mode switch / per-plane complete / start / promote / `updateContainers` |
 | [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
 | [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
@@ -52,12 +52,13 @@ Always run `mergeOrientations` first, keeping entries for containers still incom
 
 **Stage 1 — axis merge.** A↔B has an along-axis directed link. Layout follows that link: Y-first → `UP`/`DOWN`, X-first → `LEFT`/`RIGHT`. `FIXED_ON_CREATION`. `aligned` only when both children are layer-capable. No container facing is cleared.
 
-**Stage 2 — live-container merge.** `aligned` is always false. Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Then:
+**Stage 2 — perpendicular merge.** `aligned` is always false. A cross-axis directed link keeps the link polarity (`FIXED_ON_CREATION`).
+
+**Stage 3 — live-container merge.** `aligned` is always false. Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Then:
 
 | Type | Layout |
 |------|--------|
 | Same-side stack | Axis perpendicular to the side (`LEFT`/`RIGHT` → `VERTICAL`, `UP`/`DOWN` → `HORIZONTAL`). `AXIS_FORCED`. Facing stays until the side later joins the body. |
-| Cross-axis directed link | Follows the link (`FIXED_ON_CREATION`) |
 | Undirected link | Opposite axis of the plane, `AXIS_FORCED` |
 | Ordered body | `container.getLayout()` — compass `FIXED_ON_CREATION`, H/V `AXIS_FORCED` |
 | Undirected contents | Container layout if set, else opposite-axis `AXIS_FORCED` |

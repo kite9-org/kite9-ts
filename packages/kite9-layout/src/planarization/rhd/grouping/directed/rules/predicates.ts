@@ -13,6 +13,7 @@ import {
 import type { ContainerOrientationDirection, Group } from "../../basic/group/Group.js";
 import type { ContainerStateInfo, DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { MergePlane } from "../merge/MergePlane.js";
+import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../group/DirectedLinkManager.js";
 
 /** First common live container on `mp`, if any. */
@@ -32,6 +33,47 @@ export function sharesLiveContainer(
   mp: MergePlane,
 ): boolean {
   return ms.getCommonLiveContainers(a, b, mp).length > 0;
+}
+
+/** True when `g` is a content of at least one container live on `mp`. */
+export function inLiveContainer(
+  g: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  for (const container of ms.containersFor(g)) {
+    if (!ms.isContainerLive(container, mp)) continue;
+    const csi = ms.getStateFor(container, mp);
+    if (csi?.contents.has(g)) return true;
+  }
+  return false;
+}
+
+/** Cross-axis directed pairs may merge when either side is in a live container. */
+export function eitherInLiveContainer(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  return inLiveContainer(a, ms, mp) || inLiveContainer(b, ms, mp);
+}
+
+/**
+ * True when `a` and `b` already share the parent created by merging them on the
+ * other directed plane. The kept leaves still carry that link, which is
+ * cross-axis on the new plane; it is not a fresh perpendicular merge.
+ */
+export function alreadyJoinedOnOtherPlane(a: Group, b: Group, mp: MergePlane): boolean {
+  const aa = DirectedGroupAxis.getType(a);
+  const bb = DirectedGroupAxis.getType(b);
+  if (mp === MergePlane.X_FIRST_MERGE) {
+    return aa.horizParentGroup != null && aa.horizParentGroup === bb.horizParentGroup;
+  }
+  if (mp === MergePlane.Y_FIRST_MERGE) {
+    return aa.vertParentGroup != null && aa.vertParentGroup === bb.vertParentGroup;
+  }
+  return false;
 }
 
 /**

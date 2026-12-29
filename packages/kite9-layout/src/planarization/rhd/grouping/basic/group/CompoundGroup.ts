@@ -2,7 +2,7 @@ import type { Layout } from "@kite9/model";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import type { Group } from "./Group.js";
 
-/** When a compound group's layout was decided (Kotlin LayoutSetPoint). */
+/** When a compound group's layout was decided. */
 export enum LayoutSetPoint {
   /** Immutable polarity or null non-layout — do not overwrite. */
   FIXED_ON_CREATION = "FIXED_ON_CREATION",

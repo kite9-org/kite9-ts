@@ -15,7 +15,8 @@ import { AbstractBasicGroupingStrategy } from "../basic/AbstractBasicGroupingStr
 import type { DirectedMergeScorer } from "./DirectedMergeScorer.js";
 import type { DirectedGroupingStrategy } from "./DirectedGroupingStrategy.js";
 import { ContainerContentsScorer } from "./rules/ContainerContentsScorer.js";
-import { ContainerLinkedScorer } from "./rules/ContainerLinkedScorer.js";
+import { ContainerUndirectedScorer } from "./rules/ContainerUndirectedScorer.js";
+import { PerpLinkedScorer } from "./rules/PerpLinkedScorer.js";
 import { ContainerResidualScorer } from "./rules/ContainerResidualScorer.js";
 import { ContainerSidesScorer } from "./rules/ContainerSidesScorer.js";
 import { DirectedMultiScorer } from "./rules/DirectedMultiScorer.js";
@@ -67,8 +68,9 @@ export abstract class AbstractDirectedGroupingStrategy
   protected readonly scorers: DirectedMergeScorer[] = [
     new DirectedSingleScorer(),
     new DirectedMultiScorer(),
+    new PerpLinkedScorer(),
     new SameOrientationScorer(),
-    new ContainerLinkedScorer(),
+    new ContainerUndirectedScorer(),
     new ContainerContentsScorer(),
     new ContainerResidualScorer(),
     new ContainerSidesScorer(),

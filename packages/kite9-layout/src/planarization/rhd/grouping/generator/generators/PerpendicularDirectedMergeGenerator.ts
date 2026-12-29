@@ -6,12 +6,17 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_LINKED } from "../../directed/merge/priorities.js";
+import { PERP_LINKED } from "../../directed/merge/priorities.js";
+import {
+  alreadyJoinedOnOtherPlane,
+  eitherInLiveContainer,
+} from "../../directed/rules/predicates.js";
 
 /**
  * Cross-axis directed nearest-neighbour merges: U/D when
  * {@link MergePlane.X_FIRST_MERGE}, L/R when {@link MergePlane.Y_FIRST_MERGE}.
- * Gated on a shared live container.
+ * Gated when either group is in a live container. A pair already merged on the
+ * other plane is not proposed again.
  */
 export class PerpendicularDirectedMergeGenerator extends AbstractMergeGenerator {
   constructor(ms: DirectedMergeState, grouper: GeneratorGroupingStrategy) {
@@ -35,13 +40,14 @@ export class PerpendicularDirectedMergeGenerator extends AbstractMergeGenerator 
       : DirectedLinkManager.createMask(mp, true, true, Direction.UP, Direction.DOWN);
     for (const g of dlm.subsetGroup(mask)) {
       const mergeMp = DirectedGroupAxis.getMergePlane(poll, g) ?? mp;
-      if (this.ms.getCommonLiveContainers(poll, g, mergeMp).length === 0) continue;
+      if (!eitherInLiveContainer(poll, g, this.ms, mergeMp)) continue;
+      if (alreadyJoinedOnOtherPlane(poll, g, mergeMp)) continue;
       this.addMergeOption(poll, g);
     }
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_LINKED;
+    return PERP_LINKED;
   }
 
   override getCode(): string {

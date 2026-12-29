@@ -6,13 +6,15 @@ Each scorer is **filter-in only**: it returns a number when its predicate holds,
 
 Scorers do **not** invent candidates — see [`../../generator/README.md`](../../generator/README.md). Shared predicates live in [`predicates.ts`](predicates.ts).
 
-## Two stages
+## Three stages
 
 **Stage 1 — layers.** Along-axis directed merges. Stage 1 never consults container liveness.
 
-**Stage 2 — live containers.** Remaining merges. A stage-2 scorer returns a score only when `getCommonLiveContainers(a, b, mp)` is non-empty. Pairs with no common live container wait until both groups promote into one.
+**Stage 2 — perpendicular.** Cross-axis directed merges. `PerpLinkedScorer` scores when either group is in a live container.
 
-A merge is either an axis merge or a live-container merge. Scores are exact bases from [`priorities.ts`](../merge/priorities.ts) — there is no container nudge.
+**Stage 3 — live containers.** Remaining merges. Stage-3 scorers return a score only when `getCommonLiveContainers(a, b, mp)` is non-empty.
+
+Scores are exact bases from [`priorities.ts`](../merge/priorities.ts) — there is no container nudge.
 
 ## Live containers
 
@@ -26,15 +28,16 @@ Numeric bases, display names, and `ILLEGAL_PRIORITY`: see [`priorities.ts`](../m
 
 ## Summary
 
-| Scorer | Floor (see `priorities.ts`) | Filter-in |
-|--------|------------------------------|-----------|
-| `DirectedSingleScorer` | `AXIS_SINGLE_NEIGHBOUR` | Mutual directed NN singles along the plane axis |
-| `DirectedMultiScorer` | `AXIS_MULTI_NEIGHBOUR` | Mutual directed NN + compatible subgroup, along the axis |
-| `SameOrientationScorer` | `CONTAINER_SAME_SIDE` | Same compass side on a shared live container (ordered `|Δorder|===1` or unordered peers) |
-| `ContainerLinkedScorer` | `CONTAINER_LINKED` | Cross-axis directed link or undirected A↔B, shared live container |
-| `ContainerContentsScorer` | `CONTAINER_CONTENTS` | Unlinked body / null / residual contents on a shared live container |
-| `ContainerResidualScorer` | `CONTAINER_CONTENTS` | Residual unlinked body pairs; side pairs do not score here |
-| `ContainerSidesScorer` | `CONTAINER_SIDES` | Side↔body, side↔null, opposite, L-shape, mixed↔side |
+| Scorer | Stage | Floor (see `priorities.ts`) | Filter-in |
+|--------|-------|------------------------------|-----------|
+| `DirectedSingleScorer` | 1 | `AXIS_SINGLE_NEIGHBOUR` | Mutual directed NN singles along the plane axis |
+| `DirectedMultiScorer` | 1 | `AXIS_MULTI_NEIGHBOUR` | Mutual directed NN + compatible subgroup, along the axis |
+| `PerpLinkedScorer` | 2 | `PERP_LINKED` | Cross-axis directed link, mutual nearest single or compatible multi; either group in a live container |
+| `SameOrientationScorer` | 3 | `CONTAINER_SAME_SIDE` | Same compass side on a shared live container (ordered `|Δorder|===1` or unordered peers) |
+| `ContainerUndirectedScorer` | 3 | `CONTAINER_UNDIRECTED` | Undirected A↔B, shared live container |
+| `ContainerContentsScorer` | 3 | `CONTAINER_CONTENTS` | Unlinked body / null / residual contents on a shared live container |
+| `ContainerResidualScorer` | 3 | `CONTAINER_CONTENTS` | Residual unlinked body pairs; side pairs do not score here |
+| `ContainerSidesScorer` | 3 | `CONTAINER_SIDES` | Side↔body, side↔null, opposite, L-shape, mixed↔side |
 
 ---
 
@@ -42,18 +45,22 @@ Numeric bases, display names, and `ILLEGAL_PRIORITY`: see [`priorities.ts`](../m
 
 Directed A↔B mutual nearest neighbours along the plane axis. Singles require both sides size 1. Multi requires the compatible-subgroup check. Cross-axis links are not stage 1.
 
+## PerpLinkedScorer
+
+Stage 2. Cross-axis directed A↔B (mutual nearest single, or compatible multi). Either group must be in a live container. This rung runs before live-container stacking so a remaining directed edge is consumed first.
+
 ## SameOrientationScorer
 
-Same compass side on a shared live container, reading CSI side buckets plus current group orientations. Layout stacks perpendicular to that side. Ordered body is `CONTAINER_CONTENTS`, not same-side.
+Stage 3. Same compass side on a shared live container, reading CSI side buckets plus current group orientations. Layout stacks perpendicular to that side. Ordered body is `CONTAINER_CONTENTS`, not same-side.
 
-## ContainerLinkedScorer
+## ContainerUndirectedScorer
 
-A and B share a link that is not a stage-1 layer merge: cross-axis directed (mutual nearest single, or compatible multi) or undirected (leavers gate). Both groups must share a live container. Linked pairs merge ahead of groups that only share a live container.
+Stage 3. A and B share an undirected link. Both groups must share a live container, and the leavers gate must pass.
 
 ## ContainerContentsScorer / ContainerResidualScorer
 
-Unlinked `"body"` peers, `direction: null` hubs/bare leaves, and mixed residuals with no remaining compass side. Ordered body requires `|Δorder|===1` when both orders are set. Residual ordinal neighbours score here only while both groups are body/contents.
+Stage 3. Unlinked `"body"` peers, `direction: null` hubs/bare leaves, and mixed residuals with no remaining compass side. Ordered body requires `|Δorder|===1` when both orders are set. Residual ordinal neighbours score here only while both groups are body/contents.
 
 ## ContainerSidesScorer
 
-Last container score: assemble the finished body with the sides, and join sides to each other. Completing a container is a lifecycle side-effect of these merges, not a scored option.
+Stage 3. Last container score: assemble the finished body with the sides, and join sides to each other. Completing a container is a lifecycle side-effect of these merges, not a scored option.

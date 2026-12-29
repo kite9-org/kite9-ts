@@ -28,10 +28,11 @@ Do not introduce reverse or skip-layer imports (e.g. `basic` → `directed`, `di
 
 Repeat until one compound (or a finished container hierarchy) remains.
 
-Merges run in two stages:
+Merges run in three stages:
 
 1. **Layers** — along-axis directed merges that preserve the layer system.
-2. **Live containers** — remaining merges that preserve container nesting. A stage-2 merge scores only when `getCommonLiveContainers(a, b, mp)` is non-empty.
+2. **Perpendicular** — cross-axis directed merges. These score when either group is in a live container.
+3. **Live containers** — remaining merges that preserve container nesting. Stage-3 merges score only when `getCommonLiveContainers(a, b, mp)` is non-empty.
 
 Generators cast a wide net; scorers are the gate. Details:
 
@@ -51,7 +52,7 @@ Directed leaf/compound groups carry a `DirectedGroupAxis` with a `MergePlane` (M
 
 Compatible merges stay in the same plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST never merge with each other until each side is finished and they combine at a higher undirected level.
 
-**Mental model:** for **Y-first**, axis generators/scorers build columns via U/D; live-container linked merges group those columns via L/R. For **X-first**, swap axes.
+**Mental model:** for **Y-first**, axis generators/scorers build columns via U/D; stage 2 groups those columns with cross-axis L/R links; stage 3 continues with same-side stacks. For **X-first**, swap axes.
 
 ## Live containers
 
@@ -63,13 +64,13 @@ Container merging is bottom-up:
 - `startContainerMerge(c, mp)` makes that plane *live* and puts that plane’s CSI contents into the merge queue.
 - When that plane’s contents are fully merged, `completeContainer(c, mp)` removes it from live on `mp`, promotes those groups to the parent’s CSI for `mp`, and may start the parent on `mp`. Planes promote independently.
 
-So a container is live only while children are done and its own contents are still merging — not before, not after. Stage-2 generators wait on live state; along-axis directed merges can span containers. A container is live on `mp` only via `isContainerLive(c, mp)`. See generator README **Live containers**.
+So a container is live only while children are done and its own contents are still merging — not before, not after. Stage-3 generators wait on a shared live container; stage-2 perpendicular merges need either group in a live container. Along-axis directed merges can span containers. A container is live on `mp` only via `isContainerLive(c, mp)`. See generator README **Live containers**.
 
 CSI role buckets (compass side, `"body"`, `null`, `"mixed"`) stay in sync as groups enter, merge, change plane, and promote. Same-side and sides generators read those buckets. Orientation `total` / `count` remain for logs.
 
 ## Compound layout
 
-When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from the merge that just won: stage-1 along-axis link layout, or the stage-2 live-container type table. Orientation model: [`basic/group/README.md`](basic/group/README.md).
+When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from the merge that just won: stage-1 along-axis link layout, stage-2 cross-axis link layout, or the stage-3 live-container type table. Orientation model: [`basic/group/README.md`](basic/group/README.md).
 
 ## Related
 

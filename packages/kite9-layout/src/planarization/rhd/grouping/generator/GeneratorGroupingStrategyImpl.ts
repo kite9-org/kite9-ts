@@ -256,9 +256,11 @@ export class GeneratorGroupingStrategyImpl
     ms.generators.push(new AxisSingleMergeGenerator(ms, this));
     ms.generators.push(new AxisNeighbourMergeGenerator(ms, this));
 
-    // Stage 2 — live-container merges
-    ms.generators.push(new ContainerDirectedMergeGenerator(ms, this));
+    // Stage 2 — perpendicular (cross-axis directed)
     ms.generators.push(new PerpendicularDirectedMergeGenerator(ms, this));
+
+    // Stage 3 — live-container merges
+    ms.generators.push(new ContainerDirectedMergeGenerator(ms, this));
     ms.generators.push(new ContainerUndirectedLinkedMergeGenerator(ms, this));
     ms.generators.push(new ContainerContentsMergeGenerator(ms, this));
     ms.generators.push(new ContainerUndirectedNeighbourMergeGenerator(ms, this));

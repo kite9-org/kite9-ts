@@ -43,7 +43,8 @@ export * from "./rhd/grouping/generator/generators/ContainerUndirectedNeighbourM
 export * from "./rhd/grouping/generator/generators/PerpendicularDirectedMergeGenerator.js";
 
 export * from "./rhd/grouping/directed/rules/ContainerContentsScorer.js";
-export * from "./rhd/grouping/directed/rules/ContainerLinkedScorer.js";
+export * from "./rhd/grouping/directed/rules/ContainerUndirectedScorer.js";
+export * from "./rhd/grouping/directed/rules/PerpLinkedScorer.js";
 export * from "./rhd/grouping/directed/rules/ContainerResidualScorer.js";
 export * from "./rhd/grouping/directed/rules/ContainerSidesScorer.js";
 export * from "./rhd/grouping/directed/rules/DirectedMultiScorer.js";

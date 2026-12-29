@@ -100,9 +100,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 CONTAINER_SAME_SIDE (former axis buddy) ---
+  // --- 30 CONTAINER_SAME_SIDE (former axis buddy) ---
   checkLayout(
-    name("test_P0020_AxisAligned", axis),
+    name("test_P0030_AxisAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -120,9 +120,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 CONTAINER_SAME_SIDE ---
+  // --- 30 CONTAINER_SAME_SIDE ---
   checkLayout(
-    name("test_P0020_ContainerSameSide", axis),
+    name("test_P0030_ContainerSameSide", axis),
     <kite9-diagram id="dia">
       <kite9-container id="C">
         {glyph("A")}
@@ -152,9 +152,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 CONTAINER_SAME_SIDE (former axis buddy unsure) ---
+  // --- 30 CONTAINER_SAME_SIDE (former axis buddy unsure) ---
   checkLayout(
-    name("test_P0020_AxisAlignedUnsure", axis),
+    name("test_P0030_AxisAlignedUnsure", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -176,10 +176,10 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (cross-axis directed) ---
+  // --- 20 PERP_LINKED (cross-axis directed) ---
   // Seeds along one axis put A/B on that plane so a cross-axis link is linked.
   checkLayout(
-    name("test_P0030_PerpSingleNeighbour", axis),
+    name("test_P0020_PerpSingleNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -197,9 +197,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (former perp aligned) ---
+  // --- 20 PERP_LINKED (former perp aligned) ---
   checkLayout(
-    name("test_P0030_PerpAligned", axis),
+    name("test_P0020_PerpAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -224,7 +224,7 @@ for (const axis of AXES) {
   );
 
   checkLayout(
-    name("test_P0030_PerpAlignedHiddenIntervening", axis),
+    name("test_P0020_PerpAlignedHiddenIntervening", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("A2")}
@@ -248,9 +248,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (former perp multi) ---
+  // --- 20 PERP_LINKED (former perp multi) ---
   checkLayout(
-    name("test_P0030_PerpMultiNeighbour", axis),
+    name("test_P0020_PerpMultiNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -293,9 +293,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (former perp buddy unsure) ---
+  // --- 20 PERP_LINKED (former perp buddy unsure) ---
   checkLayout(
-    name("test_P0030_PerpAlignedUnsure", axis),
+    name("test_P0020_PerpAlignedUnsure", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("Av")}
@@ -321,9 +321,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (undirected) ---
+  // --- 40 CONTAINER_UNDIRECTED ---
   checkLayout(
-    name("test_P0030_UndirectedSingleNeighbour", axis),
+    name("test_P0040_UndirectedSingleNeighbour", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -345,9 +345,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_LINKED (former undirected buddy) ---
+  // --- 40 CONTAINER_UNDIRECTED (former undirected buddy) ---
   checkLayout(
-    name("test_P0030_UndirectedAligned", axis),
+    name("test_P0040_UndirectedAligned", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}
@@ -364,10 +364,10 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 40 CONTAINER_CONTENTS ---
+  // --- 50 CONTAINER_CONTENTS ---
   // Midchain must land before residual ordinal merges close the flat branches.
   checkLayout(
-    name("test_P0040_ContainerNeighbourMidChain", axis),
+    name("test_P0050_ContainerNeighbourMidChain", axis),
     <kite9-diagram id="dia">
       {["H", "left-branch", "right-branch", "A", "B", "X", "Y"].map((id) => (
         <kite9-glyph key={id} id={id} label={id} />
@@ -416,9 +416,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 50 CONTAINER_SIDES ---
+  // --- 60 CONTAINER_SIDES ---
   checkLayout(
-    name("test_P0050_ContainerSides", axis),
+    name("test_P0060_ContainerSides", axis),
     <kite9-diagram id="dia">
       <kite9-container id="C" layout={axis === "H" ? "down" : "right"}>
         {glyph("A")}
@@ -430,26 +430,41 @@ for (const axis of AXES) {
     </kite9-diagram>,
     {
       checks: soft,
-      assertRun({ positions }) {
+      assertRun({ layout, positions }) {
         expect(positions, "RHD leaf positions").toBeDefined();
         const a = leafBounds(positions!, "A");
         const b = leafBounds(positions!, "B");
         const x = leafBounds(positions!, "X");
+        const placedA = placementBounds(layout, "A");
+        const placedB = placementBounds(layout, "B");
+        const placedX = placementBounds(layout, "X");
         if (axis === "H") {
           expect(a.bottom, "A above B").toBeLessThanOrEqual(b.top);
           expect(b.right, "B left of X").toBeLessThanOrEqual(x.left);
+          expect(placedA.bottom, "rendered A above B").toBeLessThan(placedB.top);
+          expect(placedB.right, "rendered B left of X").toBeLessThan(placedX.left);
+          expect(
+            Math.max(placedB.top, placedX.top),
+            "rendered X shares a row with B",
+          ).toBeLessThanOrEqual(Math.min(placedB.bottom, placedX.bottom));
         } else {
           expect(a.right, "A left of B").toBeLessThanOrEqual(b.left);
           expect(b.bottom, "B above X").toBeLessThanOrEqual(x.top);
+          expect(placedA.right, "rendered A left of B").toBeLessThan(placedB.left);
+          expect(placedB.bottom, "rendered B above X").toBeLessThan(placedX.top);
+          expect(
+            Math.max(placedB.left, placedX.left),
+            "rendered X shares a column with B",
+          ).toBeLessThanOrEqual(Math.min(placedB.right, placedX.right));
         }
       },
     },
   );
 
-  // --- 60 AXIS_COMBINE ---
+  // --- 70 AXIS_COMBINE ---
   // Same-leaf X and Y compounds combine after both planes have finished.
   checkLayout(
-    name("test_P0060_AxisCombine", axis),
+    name("test_P0070_AxisCombine", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}

@@ -20,8 +20,8 @@ The three layout columns list how **A is placed relative to B** in the resultant
 | `AxisSingleMergeGenerator` | `AxisSingle` | `AXIS_SINGLE_NEIGHBOUR` | Mutual single directed partner in one direction (can span containers) | L, R, U, D | L, R | U, D |
 | `AxisNeighbourMergeGenerator` | `AxisNeighbour` | `AXIS_MULTI_NEIGHBOUR` | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
 | `ContainerDirectedMergeGenerator` | `ContainerDirected` | `CONTAINER_SAME_SIDE` | Same-side ports on a live container | L, R, U, D | L, R, U, D | L, R, U, D |
-| `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | `CONTAINER_LINKED` | Cross-axis directed nearest-neighbours that share a live container | U, D & L, R | U, D | L, R |
-| `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | `CONTAINER_LINKED` | Undirected links that share a live container | L, R, U, D | n/a¹ | n/a¹ |
+| `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | `PERP_LINKED` | Cross-axis directed nearest-neighbours when either group is in a live container | U, D & L, R | U, D | L, R |
+| `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | `CONTAINER_UNDIRECTED` | Undirected links that share a live container | L, R, U, D | n/a¹ | n/a¹ |
 | `ContainerContentsMergeGenerator` | `ContainerContents` | `CONTAINER_CONTENTS` | Ordered body / unlinked body and null contents on a live container | via container layout | same | same |
 | `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | `CONTAINER_CONTENTS` | Residual ordinal-adjacent body/contents pairs | L, R, U, D | L, R | U, D |
 | `ContainerSidesMergeGenerator` | `ContainerSides` | `CONTAINER_SIDES` | Side↔body, side↔null, opposite, L-shape, mixed↔side | via `identifyCombinedGroupLayout` | same | same |
@@ -29,13 +29,13 @@ The three layout columns list how **A is placed relative to B** in the resultant
 
 ¹ Generator still iterates; merges into an already-directed plane are usually rejected by `canGroupsMerge` / `getMergePlane` unless the partner is compatible. Resulting plane for two `UNDIRECTED` groups with no directed A↔B link is `UNDIRECTED` unless the container role pair commits an axis.
 
-Registration order in `setupMergeState`: AxisSingle → AxisNeighbour → ContainerDirected → PerpendicularDirected → ContainerUndirectedLinked → ContainerContents → ContainerNeighbour → ContainerSides → AxisCombine.
+Registration order in `setupMergeState`: AxisSingle → AxisNeighbour → PerpendicularDirected → ContainerDirected → ContainerUndirectedLinked → ContainerContents → ContainerNeighbour → ContainerSides → AxisCombine.
 
 ### Notes
 
 **Axis vs live-container (quick mental model)**
 
-For **Y-first** (axis = vertical): stage 1 builds columns via U/D; stage 2 groups those columns via same-side L/R stacks, then linked pairs.
+For **Y-first** (axis = vertical): stage 1 builds columns via U/D; stage 2 groups those columns via cross-axis L/R directed links; stage 3 continues with same-side stacks, then undirected links.
 For **X-first**, swap axes.
 
 **Live containers**
@@ -44,7 +44,7 @@ Each container is in **`UNDIRECTED` mode** (one CSI) or **`XY` mode** (X + Y CSI
 
 A plane is *mergeable* when its CSI has no incomplete child containers. `startContainerMerge(c, mp)` makes that plane live. When a plane completes, `completeContainer` promotes that plane’s groups to the parent (parent switches mode if needed). X and Y finish independently while mode stays XY. Completion is a lifecycle side-effect.
 
-- Stage-2 generators walk the **active** plane CSI and require `getCommonLiveContainers`.
+- Stage-3 generators walk the **active** plane CSI and require `getCommonLiveContainers`. `PerpendicularDirectedMergeGenerator` is stage 2 and proposes when either group is in a live container.
 - Along-axis generators can span containers and are not gated the same way — they propose directed merges as soon as the groups are live.
 
 ---
@@ -81,13 +81,13 @@ Reads CSI side buckets on a live container. Ordered peers: sort by `order`, prop
 
 ## PerpendicularDirected — cross-axis nearest neighbours
 
-For `X_FIRST`: nearest U/D neighbours. For `Y_FIRST`: nearest L/R neighbours. Scores as `CONTAINER_LINKED` when the pair shares a live container and the directed link is a mutual single or a compatible multi.
+Stage 2. For `X_FIRST`: nearest U/D neighbours. For `Y_FIRST`: nearest L/R neighbours. Scores as `PERP_LINKED` when either group is in a live container and the directed link is a mutual single or a compatible multi.
 
 ---
 
 ## ContainerUndirectedLinked — undirected links
 
-Mask: undirected, in-container, no direction. Gated on a shared live container. Floor `CONTAINER_LINKED`.
+Mask: undirected, in-container, no direction. Gated on a shared live container. Floor `CONTAINER_UNDIRECTED`.
 
 ---
 

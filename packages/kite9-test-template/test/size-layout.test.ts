@@ -242,7 +242,7 @@ describe("sizeLayout", () => {
         { id: "a", col: 3, row: 3 },
         { id: "b", col: 3, row: 4 },
         { id: "stack", col: 2, row: 2, colEnd: 4, rowEnd: 5 },
-        { id: "side", col: 6, row: 1, rowEnd: 6 },
+        { id: "side", col: 6, row: 3, rowEnd: 4 },
       ]),
     );
   });
@@ -284,9 +284,57 @@ describe("sizeLayout", () => {
         { id: "b", col: 3, row: 3 },
         { id: "a", col: 4, row: 3 },
         { id: "row", col: 2, row: 2, colEnd: 5, rowEnd: 4 },
-        { id: "c", col: 1, row: 6, colEnd: 6 },
+        { id: "c", col: 3, row: 6, colEnd: 4 },
       ]),
     );
+  });
+
+  it("places a container from its contents when the container has no RHD cell", () => {
+    const positioned: LayoutData = {
+      grid: { contentCols: 3, contentRows: 3 },
+      placements: [
+        { id: "A", col: 1, row: 1 },
+        { id: "B", col: 2, row: 1, colEnd: 3, rowEnd: 2 },
+        { id: "X", col: 3, row: 3 },
+      ],
+      contradictions: {},
+    };
+    const sized = sizeLayout(
+      {
+        getID: () => "diagram",
+        getContents: () => [
+          frame("C", Layout.RIGHT, [
+            glyphBox("A", "36px", "41px"),
+            glyphBox("B", "35px", "41px"),
+          ]),
+          glyphBox("X", "36px", "41px"),
+        ],
+        getMargin: () => 0,
+        getPadding: () => 0,
+        el: { style: {} },
+      } as unknown as Diagram,
+      positioned,
+      { measure: () => ({ w: 1, h: 1 }) },
+    );
+
+    const cell = (id: string) => {
+      const p = sized.placements.find((item) => item.id === id);
+      expect(p && "row" in p, id).toBe(true);
+      return p as { col: number; row: number; colEnd?: number; rowEnd?: number };
+    };
+    const a = cell("A");
+    const b = cell("B");
+    const c = cell("C");
+    const x = cell("X");
+    expect(a.row).toBeLessThanOrEqual(b.rowEnd ?? b.row);
+    expect(b.rowEnd ?? b.row, "B stays above X").toBeLessThan(x.row);
+    expect(c.row).toBeLessThanOrEqual(a.row);
+    expect(c.rowEnd ?? c.row, "C wraps B").toBeGreaterThanOrEqual(b.rowEnd ?? b.row);
+    expect(c.rowEnd ?? c.row, "C stays above X").toBeLessThan(x.row);
+    expect(
+      Math.max(b.col, x.col),
+      "X shares a column with B",
+    ).toBeLessThanOrEqual(Math.min(b.colEnd ?? b.col, x.colEnd ?? x.col));
   });
 
   it("splits a spanning row's tracks so bl|br stay under each half", () => {
@@ -322,14 +370,14 @@ describe("sizeLayout", () => {
     );
 
     expect(sized.grid).toEqual({ contentCols: 6, contentRows: 6 });
-    expect(sized.sizing?.grid.contentColSizes).toEqual([10, 12, 55, 54, 12, 10]);
+    expect(sized.sizing?.grid.contentColSizes).toEqual([10, 12, 58, 60, 12, 10]);
     expect(sized.placements).toEqual(
       expect.arrayContaining([
         { id: "b", col: 3, row: 3 },
         { id: "a", col: 4, row: 3 },
         { id: "row", col: 2, row: 2, colEnd: 5, rowEnd: 4 },
-        { id: "bl", col: 1, row: 6, colEnd: 3 },
-        { id: "br", col: 4, row: 6, colEnd: 6 },
+        { id: "bl", col: 3, row: 6 },
+        { id: "br", col: 4, row: 6 },
       ]),
     );
   });

@@ -5,7 +5,7 @@ import { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js
 import { MergePlane } from "../../directed/merge/MergePlane.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_LINKED } from "../../directed/merge/priorities.js";
+import { CONTAINER_UNDIRECTED } from "../../directed/merge/priorities.js";
 
 /**
  * Pairwise merges for undirected links that share a live container.
@@ -31,7 +31,7 @@ export class ContainerUndirectedLinkedMergeGenerator extends AbstractMergeGenera
   }
 
   public override getMyBestPriority(): number {
-    return CONTAINER_LINKED;
+    return CONTAINER_UNDIRECTED;
   }
 
   override getCode(): string {
