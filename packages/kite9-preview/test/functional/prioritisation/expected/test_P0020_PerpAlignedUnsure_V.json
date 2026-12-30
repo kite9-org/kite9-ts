@@ -1,32 +1,32 @@
 {
   "grid": {
     "contentCols": 14,
-    "contentRows": 7
+    "contentRows": 6
   },
   "placements": [
     {
       "id": "A",
       "col": 1,
-      "row": 5,
+      "row": 3,
       "colEnd": 2,
-      "rowEnd": 7
+      "rowEnd": 6
     },
     {
       "id": "Av",
       "col": 4,
-      "row": 6
+      "row": 5
     },
     {
       "id": "B",
       "col": 10,
-      "row": 3,
+      "row": 5,
       "colEnd": 12,
-      "rowEnd": 7
+      "rowEnd": 6
     },
     {
       "id": "Bv",
       "col": 14,
-      "row": 7
+      "row": 6
     },
     {
       "id": "H",
@@ -37,13 +37,13 @@
     {
       "id": "X",
       "col": 4,
-      "row": 7,
+      "row": 6,
       "colEnd": 5
     },
     {
       "id": "Y",
       "col": 7,
-      "row": 7,
+      "row": 6,
       "colEnd": 8
     },
     {
@@ -148,56 +148,28 @@
       "id": "B__hub__left__0",
       "onId": "B",
       "edge": "left",
-      "along": 12.5,
+      "along": 25,
       "type": "percentage"
     },
     {
       "id": "B__hub__left__1",
       "onId": "B",
       "edge": "left",
-      "along": 37.5,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__left__2",
-      "onId": "B",
-      "edge": "left",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__left__3",
-      "onId": "B",
-      "edge": "left",
-      "along": 87.5,
+      "along": 75,
       "type": "percentage"
     },
     {
       "id": "B__hub__right__0",
       "onId": "B",
       "edge": "right",
-      "along": 12.5,
+      "along": 25,
       "type": "percentage"
     },
     {
       "id": "B__hub__right__1",
       "onId": "B",
       "edge": "right",
-      "along": 37.5,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__right__2",
-      "onId": "B",
-      "edge": "right",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__right__3",
-      "onId": "B",
-      "edge": "right",
-      "along": 87.5,
+      "along": 75,
       "type": "percentage"
     },
     {
@@ -505,7 +477,6 @@
         40,
         40,
         40,
-        40,
         61,
         61
       ],
@@ -527,7 +498,6 @@
       ],
       "rowSizes": [
         61,
-        40,
         40,
         40,
         40,
@@ -641,13 +611,13 @@
           "track": "v2"
         },
         {
-          "yi": 5,
-          "track": "h3s:A.r"
+          "yi": 4,
+          "track": "h2s:A.r"
         }
       ]
     },
     "b-bv": {
-      "startId": "B__hub__right__3",
+      "startId": "B__hub__right__1",
       "endId": "Bv__hub__left",
       "route": [
         {
@@ -655,8 +625,8 @@
           "track": "v9"
         },
         {
-          "yi": 6,
-          "track": "h4s:B.r"
+          "yi": 5,
+          "track": "h3s:B.r"
         }
       ]
     },
@@ -667,14 +637,6 @@
         {
           "xi": 0,
           "track": "v0s:A.u"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 2,
-          "track": "h1s:B.l"
         },
         {
           "yi": 1,
@@ -689,6 +651,14 @@
         {
           "xi": 9,
           "track": "v6s:B.u"
+        },
+        {
+          "yi": 3,
+          "track": "h2"
+        },
+        {
+          "yi": 2,
+          "track": "h1s:A.r"
         },
         {
           "yi": 1,
@@ -709,8 +679,8 @@
           "track": "v2"
         },
         {
-          "yi": 6,
-          "track": "h4s:A.r"
+          "yi": 5,
+          "track": "h3s:A.r"
         }
       ]
     },
@@ -723,22 +693,22 @@
           "track": "v4"
         },
         {
-          "yi": 6,
-          "track": "h4s:X.r"
+          "yi": 5,
+          "track": "h3s:X.r"
         }
       ]
     },
     "yb": {
       "startId": "Y__hub__right",
-      "endId": "B__hub__left__3",
+      "endId": "B__hub__left__1",
       "route": [
         {
           "xi": 8,
           "track": "v6"
         },
         {
-          "yi": 6,
-          "track": "h4s:Y.r"
+          "yi": 5,
+          "track": "h3s:Y.r"
         }
       ]
     }

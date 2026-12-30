@@ -323,10 +323,11 @@ function groupContainerIds(g: Group): string[] {
   return [...ids];
 }
 
-/** CONTAINER_BOUNDS needs disjoint side containers; shared containers are ordering. */
-function sidesShareContainer(a: Group, b: Group): boolean {
-  const left = new Set(groupContainerIds(a));
-  return groupContainerIds(b).some((id) => left.has(id));
+/** Same container-id sets are ordering; any difference is bounds. */
+function sidesHaveSameContainers(a: Group, b: Group): boolean {
+  const left = [...new Set(groupContainerIds(a))].sort();
+  const right = [...new Set(groupContainerIds(b))].sort();
+  return left.length === right.length && left.every((id, i) => id === right[i]);
 }
 
 function isSidesMerge(kind: number): boolean {
@@ -412,10 +413,10 @@ function containerBoundsLayout(
 
 /**
  * CONTAINER_ORDERING follows a container's declared flow when present.
- * Otherwise it leaves the plane's ordering axis open for crossing scores.
+ * Otherwise layout stays open so placement can choose, or leave the
+ * sides unordered when they do not share a leaf cell.
  */
 function containerOrderingLayout(
-  plane: MergePlane,
   containers: readonly Rectangular[],
 ): Layout | null {
   const layouts: Layout[] = [];
@@ -423,7 +424,7 @@ function containerOrderingLayout(
     const layout = layoutFromContainer(c);
     if (layout != null) layouts.push(layout);
   }
-  if (layouts.length === 0) return orderingAxisLayout(plane);
+  if (layouts.length === 0) return null;
   return agreeLayouts(layouts);
 }
 
@@ -439,7 +440,7 @@ function classifyFallback(out: CompoundGroup, plane: MergePlane): number {
     const side = singleCompassRole(oa);
     const obSide = singleCompassRole(ob);
     if (side != null && obSide === side) {
-      return containerAxisSides(oa.container, plane).includes(side)
+      return containerOtherSides(oa.container, plane).includes(side)
         ? AXIS_CONTAINER_NEIGHBOUR
         : CONTAINER_SIDE_PERFECT;
     }
@@ -505,19 +506,21 @@ export function identifyCombinedGroupLayout(
   }
   let purpose = purposeForKind(kind);
   if (
-    purpose === LayoutPurpose.CONTAINER_BOUNDS &&
-    sidesShareContainer(out.a, out.b)
+    purpose === LayoutPurpose.CONTAINER_BOUNDS ||
+    purpose === LayoutPurpose.CONTAINER_ORDERING
   ) {
-    purpose = LayoutPurpose.CONTAINER_ORDERING;
+    purpose = sidesHaveSameContainers(out.a, out.b)
+      ? LayoutPurpose.CONTAINER_ORDERING
+      : LayoutPurpose.CONTAINER_BOUNDS;
   }
 
   if (purpose === LayoutPurpose.LAYERS) {
     const base = mergePriorityBase(kind);
     if (base === AXIS_CONTAINER_NEIGHBOUR) {
-      // Same construction-axis rank: fuse H layers via VERTICAL on X-first,
-      // and V layers via HORIZONTAL on Y-first.
+      // Edge nodes beside each other along the join axis: HORIZONTAL on
+      // X-first fuses a row, VERTICAL on Y-first fuses a column.
       out.setLayout(
-        orderingAxisLayout(outPlane),
+        constructionAxisLayout(outPlane),
         purposeForFusion(isLayerCapable(out.a) && isLayerCapable(out.b)),
       );
       return;
@@ -544,11 +547,11 @@ export function identifyCombinedGroupLayout(
   }
 
   if (purpose === LayoutPurpose.LAYER_ORDERING) {
-    // Ordering-axis same-side stacks along the side: left/right share a
-    // column, up/down share a row. That stack is the plane construction axis.
+    // Construction-axis same-side stacks along the side: left/right share a
+    // column, up/down share a row. That stack is the plane ordering axis.
     const layout =
       mergePriorityBase(kind) === CONTAINER_SIDE_PERFECT
-        ? constructionAxisLayout(outPlane)
+        ? orderingAxisLayout(outPlane)
         : layerOrderingLayout(out, outPlane);
     out.setLayout(layout, purpose);
     return;
@@ -563,5 +566,13 @@ export function identifyCombinedGroupLayout(
     return;
   }
 
-  out.setLayout(containerOrderingLayout(outPlane, containers), purpose);
+  if (purpose === LayoutPurpose.CONTAINER_BOUNDS) {
+    out.setLayout(
+      containerBoundsLayout(out, outPlane, kind, containers),
+      purpose,
+    );
+    return;
+  }
+
+  out.setLayout(containerOrderingLayout(containers), purpose);
 }

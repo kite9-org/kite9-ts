@@ -10,6 +10,7 @@ import {
   canOppositeSides,
   hasRole,
   isBodyOnly,
+  isCompassDirection,
   orientationFor,
   singleCompassRole,
 } from "../../basic/group/container-orientation.js";
@@ -477,6 +478,30 @@ export function pairHasLiveSameSidePartner(
     groupHasBlockingSameSidePartner(a, shared, ms, mp) ||
     groupHasBlockingSameSidePartner(b, shared, ms, mp)
   );
+}
+
+/**
+ * True when `g` is the only live occupant of every compass-side bucket it
+ * occupies on `container`. That is a side that has gathered all of its
+ * directed leavers on the container being assembled.
+ */
+export function isSideCompleteOnContainer(
+  g: Group,
+  container: Rectangular,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  if (!ms.isContainerLive(container, mp)) return false;
+  const csi = ms.getStateFor(container, mp);
+  if (csi == null) return false;
+  const o = orientationFor(g, container);
+  if (o == null) return false;
+  for (const role of o.roles) {
+    if (!isCompassDirection(role)) continue;
+    const bucket = csi.sideBuckets.get(role);
+    if (bucket == null || bucket.size !== 1 || !bucket.has(g)) return false;
+  }
+  return true;
 }
 
 /**
