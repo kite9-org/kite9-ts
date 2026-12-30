@@ -36,6 +36,20 @@ export class Layer {
     return this._position;
   }
 
+  /** Copy of live position and outgoing before-edges, for trial apply. */
+  snapshot(): { position: number; forward: Layer[] } {
+    return { position: this._position, forward: [...this.forward] };
+  }
+
+  /** Restore a snapshot and drop the cycle-probe cache. */
+  restore(snap: { position: number; forward: readonly Layer[] }): void {
+    this._position = snap.position;
+    this.forward.clear();
+    for (const layer of snap.forward) this.forward.add(layer);
+    this.cachePosition = null;
+    this.cacheItem = null;
+  }
+
   /**
    * Place `other` after this layer by at least one rank
    * (`other.position >= this.position + 1`).

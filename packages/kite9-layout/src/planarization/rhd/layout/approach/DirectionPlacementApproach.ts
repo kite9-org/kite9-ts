@@ -5,6 +5,7 @@ import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
 import {
   LEAF_OVERLAP_SKIP_ENABLED,
   type LayerPlacementContext,
+  type LayoutSkipReason,
 } from "../layer/LayerPlacementContext.js";
 import {
   aFirstForLayout,
@@ -13,14 +14,17 @@ import {
 
 /**
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).
- * Skips applyLayout when sides share no decision-axis rank, and also when
- * they share no 2D cell if {@link LEAF_OVERLAP_SKIP_ENABLED} is true.
- * Axis-only H/V from grouping always applies.
+ * Skips applyLayout when sides share no decision-axis rank. Before
+ * CONTAINER_BOUNDS, optional apply is refused only for no 2D leaf overlap.
+ * From CONTAINER_BOUNDS, a direction that worsens sibling container overlap
+ * is never applied, and a no-leaf-overlap apply is allowed only when the
+ * trial reduces those overlaps.
  */
 export class DirectionPlacementApproach extends AbstractPlacementApproach {
   /** Crossing cost for this polarity (same as {@link score} when not skipped). */
   exitScore = 0;
   skipped = false;
+  skipReason: LayoutSkipReason | null = null;
   rankStart: number | null = null;
   rankEnd: number | null = null;
 
@@ -72,11 +76,31 @@ export class DirectionPlacementApproach extends AbstractPlacementApproach {
   }
 
   override choose(): void {
-    const forceAllSides = this.overall.forcesAllSides();
-    super.choose();
-    if (this.aDirection != null && (!this.skipped || forceAllSides)) {
-      this.ctx.applyLayout(this.overall, this.aDirection, forceAllSides);
+    if (this.aDirection == null) {
+      this.skipped = true;
+      return;
     }
+    const forceAllSides = this.overall.forcesAllSides();
+    const gate = this.ctx.allowApplyLayout(
+      this.overall,
+      this.aDirection,
+      forceAllSides,
+      false,
+    );
+    if (!gate.allowed) {
+      this.skipped = true;
+      this.skipReason = gate.reason;
+      this.log.send(
+        gate.reason === "worse-container-overlap"
+          ? `Layout apply skipped for ${this.aDirection} (worse container overlap)`
+          : `Layout apply skipped for ${this.aDirection} (no leaf overlap)`,
+      );
+      return;
+    }
+    super.choose();
+    this.skipped = false;
+    this.skipReason = null;
+    this.ctx.applyLayout(this.overall, this.aDirection, forceAllSides);
   }
 
   /** Evaluate without mutating layout/layers — for recording scores. */

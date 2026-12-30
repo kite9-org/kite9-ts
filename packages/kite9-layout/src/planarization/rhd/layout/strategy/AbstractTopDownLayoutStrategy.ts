@@ -19,10 +19,7 @@ import type { LayoutQueue } from "../queue/LayoutQueue.js";
 import type { LayoutStrategy } from "./LayoutStrategy.js";
 import type { PlacementApproach } from "../approach/PlacementApproach.js";
 import { DirectionPlacementApproach } from "../approach/DirectionPlacementApproach.js";
-import {
-  LEAF_OVERLAP_SKIP_ENABLED,
-  type LayerPlacementContext,
-} from "../layer/LayerPlacementContext.js";
+import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isDirectedLayout,
   isHorizontalLayout,
@@ -203,11 +200,11 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     const leafOverlap = this.ctx.countLeafOverlap(gg, layout);
     const columnOverlap = this.ctx.countColumnOverlap(gg);
     const forceApply = gg.forcesAllSides();
-    const skipApply =
-      LEAF_OVERLAP_SKIP_ENABLED && !forceApply && leafOverlap === 0;
     const axis = isHorizontalLayout(layout) ? "H" : "V";
     const order = this.ctx.checkPolarity(gg, layout, forceApply);
-    if (!skipApply) {
+    const gate = this.ctx.allowApplyLayout(gg, layout, forceApply, true);
+    this.ctx.beginDecision();
+    if (gate.allowed) {
       this.ctx.applyLayout(gg, layout, forceApply);
     } else {
       this.ctx.clearAddedConstraints();
@@ -228,14 +225,15 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupSize: gg.size,
       leafOverlap,
       columnOverlap,
-      layoutSkipped: skipApply,
+      layoutSkipped: !gate.allowed,
+      ...(gate.reason != null ? { layoutSkipReason: gate.reason } : {}),
       existingOrderCorrect: order.existingOrderCorrect,
       ...this.ctx.decisionChecks(gg, order),
     });
     this.log.send(
-      skipApply
-        ? `Group layout = ${layout} (prescribed, skipped — no overlap)`
-        : `Group layout = ${layout} (prescribed)`,
+      gate.allowed
+        ? `Group layout = ${layout} (prescribed)`
+        : `Group layout skipped for ${layout} (worse container overlap)`,
     );
   }
 
@@ -266,9 +264,17 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       vertical: wantV,
     });
     const order = this.ctx.checkPolarity(gg, chosen, forceApply);
-    // Axis-only grouping layout always applies even when evaluator skipped.
     this.ctx.clearAddedConstraints();
+    this.ctx.beginDecision();
     best.approach.choose();
+    const skipped =
+      best.approach instanceof DirectionPlacementApproach
+        ? best.approach.skipped
+        : best.skipped;
+    const skipReason =
+      best.approach instanceof DirectionPlacementApproach
+        ? best.approach.skipReason
+        : null;
     // poll() stamps NetworkedItem.size onto linkManager.linkCount.
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
@@ -285,7 +291,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       groupSize: gg.size,
       leafOverlap,
       columnOverlap,
-      layoutSkipped: forceApply ? false : best.skipped,
+      layoutSkipped: skipped,
+      ...(skipReason != null ? { layoutSkipReason: skipReason } : {}),
       existingOrderCorrect: order.existingOrderCorrect,
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
@@ -346,19 +353,26 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
   }
 
   /**
-   * If the score winner cannot add layer constraints, prefer the best-scoring
-   * candidate that still can (among all four attempts).
+   * If the score winner cannot add layer constraints, or the apply gate
+   * refuses it, prefer the best-scoring candidate that still can.
    */
   private preferApplicable(
     gg: CompoundGroup,
     best: ScoredCandidate,
     scored: ScoredCandidate[],
   ): ScoredCandidate {
-    if (this.ctx.countApplicable(gg, best.layout) > 0) return best;
+    const forceApply = gg.forcesAllSides();
+    const winnerOk =
+      this.ctx.countApplicable(gg, best.layout) > 0 &&
+      this.ctx.allowApplyLayout(gg, best.layout, forceApply, false).allowed;
+    if (winnerOk) return best;
     let alt: ScoredCandidate | null = null;
     for (const c of scored) {
       if (c === best) continue;
       if (this.ctx.countApplicable(gg, c.layout) === 0) continue;
+      if (!this.ctx.allowApplyLayout(gg, c.layout, forceApply, false).allowed) {
+        continue;
+      }
       if (alt == null) {
         alt = c;
         continue;

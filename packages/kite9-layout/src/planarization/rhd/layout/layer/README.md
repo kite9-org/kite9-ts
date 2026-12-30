@@ -30,13 +30,15 @@ Only public apply API. Call sites: step 2 decided constraints, strategy `commitD
 
 | Incoming layout | When evaluator skips (no 2D overlap / no shared rank) | Overlap filter on compound edges |
 |-----------------|------------------------------------------------------|----------------------------------|
-| Open `null` | Do **not** call `applyLayout` | Tie slice only (if applied) |
-| Axis-only H/V from grouping | Still apply chosen polarity | **Off** — all side layers |
+| Open `null` | Do **not** call `applyLayout` when sides share no 2D leaf cell; from `CONTAINER_BOUNDS` apply if the trial reduces sibling container overlaps | Tie slice only (if applied) |
+| Axis-only H/V from grouping | Same skip as open `null`; axis-only no longer forces apply | **Off** — all side layers |
 | Closed directed from grouping | Applied in the purpose prescribed pass, always all sides | Off |
 | `CONTAINER_ORDERING` with shared leaf containers | Apply each shared container's leaves with that container's port polarity | Same overlap rule as the compound |
 | `PERP_LINKED` | Apply only the cross-axis linked endpoints | Same overlap rule as the compound |
 
-`forceAllSides` is read from the compound before `choose()` fills compass polarity. Container lift stays disabled. Sibling-box repair runs only in the `CONTAINER_BOUNDS` pass.
+Optional apply on `LAYERS` and `LAYER_ORDERING` is refused only for no 2D leaf overlap. From `CONTAINER_BOUNDS`, a chosen optional direction that worsens sibling container overlap is never applied, and optional ordering with no 2D leaf overlap applies only when the trial reduces those overlaps. Closed directed polarities still apply.
+
+`forceAllSides` is read from the compound before `choose()` fills compass polarity. Container lift stays disabled. Sibling-box repair runs only in the `CONTAINER_BOUNDS` pass. Repair ignores compound polarity: it constrains every layer of one overlapping container against every layer of the other, trials `right`, `left`, `down`, then `up`, and keeps the first cycle-free direction that separates the two boxes.
 
 ## Constructor maps
 

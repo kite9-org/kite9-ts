@@ -4,10 +4,11 @@
  * **Canonical source** for numeric bases, display names (`MERGE_PRIORITY_BASES` /
  * `mergePriorityLabel`), and docs — do not re-list values elsewhere; link here.
  *
- * LAYERS scores along-axis directed merges and construction-axis container
- * sides. LAYER_ORDERING scores ordering-axis same-side stacks and cross-axis
- * directed links. CONTAINER_BOUNDS / CONTAINER_ORDERING score remaining live
- * container merges. Scores are exact bases — no container nudge.
+ * LAYERS scores along-axis directed merges and same-side neighbour fusion
+ * along the construction axis. LAYER_ORDERING scores construction-axis
+ * same-side stacks and cross-axis directed links. CONTAINER_BOUNDS /
+ * CONTAINER_ORDERING score remaining live container merges. Scores are
+ * exact bases — no container nudge.
  */
 
 /** Last-resort / unscored merge option (matches {@link AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY}). */
@@ -15,7 +16,7 @@ export const ILLEGAL_PRIORITY = 1000;
 
 /** LAYERS — mutual directed nearest neighbour along the plane axis. */
 export const AXIS_SINGLE_NEIGHBOUR = 0;
-/** LAYERS — same construction-axis side of a live container, fused into one layer. */
+/** LAYERS — edge nodes beside each other along the join axis, fused into one layer. */
 export const AXIS_CONTAINER_NEIGHBOUR = 1;
 /**
  * LAYERS — opposite construction-axis sides of a live container with an empty
@@ -24,7 +25,7 @@ export const AXIS_CONTAINER_NEIGHBOUR = 1;
 export const AXIS_CONTAINER_OPPOSITE_SIDES = 2;
 /** LAYERS — compatible directed multi along the axis. */
 export const AXIS_MULTI_NEIGHBOUR = 10;
-/** LAYER_ORDERING — same ordering-axis side on a shared live container. */
+/** LAYER_ORDERING — same construction-axis side on a shared live container. */
 export const CONTAINER_SIDE_PERFECT = 20;
 /** LAYER_ORDERING — cross-axis directed link (mutual nearest single or compatible multi). */
 export const PERP_LINKED = 30;
@@ -37,8 +38,8 @@ export const CONTAINER_AXIS_SIDE = 70;
 /** CONTAINER_BOUNDS / ORDERING — attach the perpendicular sides. */
 export const CONTAINER_PERP_SIDE = 80;
 /**
- * Ordering-axis same-side pair that still leaves a live PERP_LINKED group
- * outside the proposed compound, on the same plane and a shared container.
+ * Construction-axis same-side pair that still leaves a live group on a
+ * perpendicular side of a container the pair also meets.
  */
 export const CONTAINER_SIDE_PERP_LINKS = 90;
 /** X∪Y same-leaves combine after both planes finish. */
@@ -94,8 +95,9 @@ export function mergePriorityBase(score: number): number {
 /**
  * Purpose for a classified merge kind. `AXIS_COMBINE` and unknown illegal
  * scores are handled by the caller; illegal kinds should be classified first.
- * Sides merges whose two ends share a container are reclassified as
- * `CONTAINER_ORDERING` by `identifyCombinedGroupLayout`.
+ * Container merges whose two ends have the same container ids are
+ * `CONTAINER_ORDERING`; any difference is `CONTAINER_BOUNDS`. Compound
+ * purpose `LAYERS` is written only when that compound fuses a layer.
  */
 export function layoutPurposeForMergeKind(kind: number):
   | "LAYERS"

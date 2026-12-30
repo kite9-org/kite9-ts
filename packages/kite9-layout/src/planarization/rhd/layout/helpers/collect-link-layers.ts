@@ -399,8 +399,15 @@ function applyPrescribedDirected(
   const leafOverlap = ctx.countLeafOverlap(g, ld);
   const columnOverlap = ctx.countColumnOverlap(g);
   const order = ctx.checkPolarity(g, ld, true);
-  // Always apply (all side layers), even with no 2D overlap.
-  ctx.applyLayout(g, ld, true);
+  // Closed directed polarity: consult the apply gate with required=true,
+  // so authored order still applies even when sides share no leaf cell.
+  const gate = ctx.allowApplyLayout(g, ld, true, true);
+  ctx.beginDecision();
+  if (gate.allowed) {
+    ctx.applyLayout(g, ld, true);
+  } else {
+    ctx.clearAddedConstraints();
+  }
   ctx.recordDecision({
     groupNumber: g.groupNumber,
     axis: horiz ? "H" : "V",
@@ -417,7 +424,8 @@ function applyPrescribedDirected(
     groupSize: g.size,
     leafOverlap,
     columnOverlap,
-    layoutSkipped: false,
+    layoutSkipped: !gate.allowed,
+    ...(gate.reason != null ? { layoutSkipReason: gate.reason } : {}),
     existingOrderCorrect: order.existingOrderCorrect,
     ...ctx.decisionChecks(g, order),
   });

@@ -1,26 +1,25 @@
 {
   "grid": {
     "contentCols": 8,
-    "contentRows": 3
+    "contentRows": 2
   },
   "placements": [
     {
       "id": "A",
       "col": 1,
-      "row": 1,
+      "row": 2,
       "colEnd": 2
     },
     {
       "id": "B",
       "col": 7,
-      "row": 1,
-      "colEnd": 8,
-      "rowEnd": 3
+      "row": 2,
+      "colEnd": 8
     },
     {
       "id": "X",
       "col": 4,
-      "row": 1,
+      "row": 2,
       "colEnd": 5
     },
     {
@@ -66,31 +65,17 @@
       "type": "percentage"
     },
     {
-      "id": "B__hub__left__0",
+      "id": "B__hub__left",
       "onId": "B",
       "edge": "left",
-      "along": 25,
+      "along": 50,
       "type": "percentage"
     },
     {
-      "id": "B__hub__left__1",
-      "onId": "B",
-      "edge": "left",
-      "along": 75,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__right__0",
+      "id": "B__hub__right",
       "onId": "B",
       "edge": "right",
-      "along": 25,
-      "type": "percentage"
-    },
-    {
-      "id": "B__hub__right__1",
-      "onId": "B",
-      "edge": "right",
-      "along": 75,
+      "along": 50,
       "type": "percentage"
     },
     {
@@ -178,9 +163,8 @@
         40
       ],
       "contentRowSizes": [
-        61,
         40,
-        40
+        61
       ],
       "colSizes": [
         40,
@@ -193,9 +177,8 @@
         40
       ],
       "rowSizes": [
-        61,
         40,
-        40
+        61
       ],
       "minCol": 40,
       "minRow": 40
@@ -252,13 +235,13 @@
           "track": "v2"
         },
         {
-          "yi": 0,
+          "yi": 1,
           "track": "h0s:A.r"
         }
       ]
     },
     "bx": {
-      "startId": "B__hub__left__0",
+      "startId": "B__hub__left",
       "endId": "X__hub__right",
       "route": [
         {
@@ -266,26 +249,22 @@
           "track": "v4"
         },
         {
-          "yi": 0,
+          "yi": 1,
           "track": "h0s:B.l"
         }
       ]
     },
     "ab": {
-      "startId": "A__hub__down__1",
-      "endId": "B__hub__left__1",
+      "startId": "A__hub__up__1",
+      "endId": "B__hub__up__0",
       "route": [
         {
           "xi": 1,
-          "track": "v1s:A.d"
+          "track": "v1s:A.u"
         },
         {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 2,
-          "track": "h1s:B.l"
+          "yi": 0,
+          "track": "h0"
         },
         {
           "xi": 2,
@@ -293,7 +272,7 @@
         },
         {
           "xi": 3,
-          "track": "v2s:X.d"
+          "track": "v2s:X.u"
         },
         {
           "xi": 4,
@@ -302,6 +281,10 @@
         {
           "xi": 5,
           "track": "v4"
+        },
+        {
+          "xi": 6,
+          "track": "v4s:B.u"
         }
       ]
     }

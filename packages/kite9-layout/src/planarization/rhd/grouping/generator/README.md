@@ -118,10 +118,10 @@ Ordered `"body"` chains and unlinked body-only contents. Residual ordinal pairs 
 
 ## ContainerAxisSides — axis side to content
 
-Proposes construction-axis side-to-content pairs from role sets. Floor `CONTAINER_AXIS_SIDE`. On X-first a left or right side joins body/content; on Y-first an up or down side joins body/content. Scoring withholds while either group still has a same-side partner on a live container the pair shares. Layout is `identifyCombinedGroupLayout` after the merge.
+Proposes construction-axis side-to-content pairs from role sets. Floor `CONTAINER_AXIS_SIDE`. On X-first a left or right side joins body/content; on Y-first an up or down side joins body/content. Scoring withholds while either group still has a same-side partner on a live container the pair shares, or on another live container whose side still has an outgoing directed axis link. Layout is `identifyCombinedGroupLayout` after the merge.
 
 ---
 
 ## ContainerPerpSide — perpendicular sides
 
-Proposes pairs where at least one group carries a perpendicular side. Floor `CONTAINER_PERP_SIDE`. These wait until axis-side options are gone, and scoring withholds while either group still has a same-side partner on a live container the pair shares. Layout is `identifyCombinedGroupLayout` after the merge.
+Proposes pairs where at least one group carries a perpendicular side. Floor `CONTAINER_PERP_SIDE`. These wait until axis-side options are gone, and scoring withholds while either group still has a same-side partner on a live container the pair shares, or on another live container whose side still has an outgoing directed axis link. Layout is `identifyCombinedGroupLayout` after the merge.

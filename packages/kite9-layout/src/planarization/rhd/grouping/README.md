@@ -32,10 +32,10 @@ Merges follow four purposes:
 
 1. **LAYERS** — compounds that fuse a diagram layer: along-axis directed merges, same-side neighbour fusion along the construction axis, empty-middle opposite-side spans, and opposite single-leaver sides. A layer-rung merge that cannot fuse is `LAYER_ORDERING`.
 2. **LAYER_ORDERING** — construction-axis same-side stacks and cross-axis directed merges. Perpendicular merges score when either group is in a live container.
-3. **CONTAINER_BOUNDS** — axis-side and perpendicular-side merges whose two ends belong to different containers. These set the container extents: construction-axis sides on the plane’s construction axis, perpendicular sides on the ordering axis.
-4. **CONTAINER_ORDERING** — remaining merges inside a shared live container: undirected links, body and contents, and side joins whose two ends share a container.
+3. **CONTAINER_BOUNDS** — container merges whose two ends have different container-id sets. These set the container extents: construction-axis sides on the plane’s construction axis, perpendicular sides on the ordering axis.
+4. **CONTAINER_ORDERING** — remaining merges whose two ends have the same container-id sets: undirected links, body and contents, and side joins inside those containers.
 
-`CONTAINER_BOUNDS` and `CONTAINER_ORDERING` score only when `getCommonLiveContainers(a, b, mp)` is non-empty. Axis-side and perpendicular-side generators are shared; `identifyCombinedGroupLayout` writes `CONTAINER_BOUNDS` only when the ends sit in different containers, otherwise `CONTAINER_ORDERING`.
+`CONTAINER_BOUNDS` and `CONTAINER_ORDERING` score only when `getCommonLiveContainers(a, b, mp)` is non-empty. `identifyCombinedGroupLayout` writes `CONTAINER_BOUNDS` when the ends have different container ids, otherwise `CONTAINER_ORDERING`.
 
 Generators cast a wide net; scorers are the gate. Details:
 

@@ -240,10 +240,17 @@ export type PlacementLayerDecision = {
    */
   columnOverlap: number;
   /**
-   * True when there was no 2D leaf overlap (or no shared decision-axis rank) —
-   * layout constraints were not applied.
+   * True when layout constraints were not applied for this decision.
    */
   layoutSkipped?: boolean;
+  /**
+   * Why apply was skipped. `no-leaf-overlap` when the sides share no live
+   * cell; from CONTAINER_BOUNDS that skip is lifted when the trial reduces
+   * sibling container overlaps. `worse-container-overlap` when a
+   * CONTAINER_BOUNDS or CONTAINER_ORDERING trial adds or increases those
+   * overlaps.
+   */
+  layoutSkipReason?: "no-leaf-overlap" | "worse-container-overlap";
   /**
    * Before this decision: every required A-layer already sits strictly before
    * the matching B-layer on the decision axis (B before A for LEFT/UP).
@@ -293,6 +300,16 @@ export type PlacementLayerDecision = {
   siblingOverlap?: boolean;
   /** Overlapping sibling container ids, and foreign leaf labels when known. */
   siblingOverlapIds?: string[];
+  /**
+   * Sibling container pairs whose boxes overlapped before this decision.
+   * Recorded only for CONTAINER_BOUNDS and CONTAINER_ORDERING.
+   */
+  siblingOverlapsBefore?: PlacementSiblingOverlap[];
+  /**
+   * Sibling container pairs whose boxes overlapped after this decision.
+   * Recorded only for CONTAINER_BOUNDS and CONTAINER_ORDERING.
+   */
+  siblingOverlapsAfter?: PlacementSiblingOverlap[];
   /** True for a CONTAINER_BOUNDS sibling-separation repair row. */
   containerRepair?: boolean;
   /** Repair outcome: `repaired` or `overlap remains`. */

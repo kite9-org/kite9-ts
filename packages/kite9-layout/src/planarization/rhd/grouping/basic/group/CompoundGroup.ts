@@ -85,7 +85,7 @@ export interface CompoundGroup extends Group {
 
   /**
    * Axis-only H/V from grouping, or directed polarity grouping already chose.
-   * Placement always applies these on every side layer.
+   * Placement uses all side layers for these, subject to the apply gates.
    */
   forcesAllSides(): boolean;
 

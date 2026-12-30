@@ -1,7 +1,7 @@
 {
   "grid": {
     "contentCols": 11,
-    "contentRows": 4
+    "contentRows": 6
   },
   "placements": [
     {
@@ -16,12 +16,12 @@
       "col": 10,
       "row": 1,
       "colEnd": 11,
-      "rowEnd": 2
+      "rowEnd": 4
     },
     {
       "id": "H",
       "col": 1,
-      "row": 4,
+      "row": 6,
       "colEnd": 11
     },
     {
@@ -96,28 +96,42 @@
       "id": "B__hub__left__0",
       "onId": "B",
       "edge": "left",
-      "along": 25,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "B__hub__left__1",
       "onId": "B",
       "edge": "left",
-      "along": 75,
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "B__hub__left__2",
+      "onId": "B",
+      "edge": "left",
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
       "id": "B__hub__right__0",
       "onId": "B",
       "edge": "right",
-      "along": 25,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "B__hub__right__1",
       "onId": "B",
       "edge": "right",
-      "along": 75,
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "B__hub__right__2",
+      "onId": "B",
+      "edge": "right",
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
@@ -379,6 +393,8 @@
         61,
         40,
         40,
+        40,
+        40,
         61
       ],
       "colSizes": [
@@ -396,6 +412,8 @@
       ],
       "rowSizes": [
         61,
+        40,
+        40,
         40,
         40,
         61
@@ -483,6 +501,14 @@
         {
           "yi": 2,
           "track": "h2"
+        },
+        {
+          "yi": 3,
+          "track": "h2s:B.l"
+        },
+        {
+          "yi": 4,
+          "track": "h3"
         }
       ]
     },
@@ -495,8 +521,8 @@
           "track": "v6s:B.d"
         },
         {
-          "yi": 2,
-          "track": "h2"
+          "yi": 4,
+          "track": "h3"
         },
         {
           "xi": 8,

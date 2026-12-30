@@ -3,6 +3,7 @@
  */
 
 import { Layout } from "@kite9/model";
+import type { CompoundGroup } from "../../grouping/basic/group/CompoundGroup.js";
 import {
   isCompoundGroup,
   isLeafGroup,
@@ -12,6 +13,10 @@ import {
   leafContainer,
   type LeafGroup,
 } from "../../grouping/basic/group/LeafGroup.js";
+import {
+  mergePriorityBase,
+  PERP_LINKED,
+} from "../../grouping/directed/merge/priorities.js";
 import { Layer } from "./Layer.js";
 
 export function collectLeaves(group: Group, out: LeafGroup[] = []): LeafGroup[] {
@@ -24,6 +29,50 @@ export function collectLeaves(group: Group, out: LeafGroup[] = []): LeafGroup[] 
     collectLeaves(group.b, out);
   }
   return out;
+}
+
+/**
+ * Leaves that a polarity should constrain. `PERP_LINKED` keeps only the
+ * endpoints of the cross-axis directed links, so a later join does not widen
+ * that order across every descendant of the two sides.
+ */
+export function polarityLeaves(gg: CompoundGroup): {
+  leavesA: LeafGroup[];
+  leavesB: LeafGroup[];
+} {
+  const leavesA = collectLeaves(gg.a);
+  const leavesB = collectLeaves(gg.b);
+  if (
+    gg.mergePriority == null ||
+    mergePriorityBase(gg.mergePriority) !== PERP_LINKED
+  ) {
+    return { leavesA, leavesB };
+  }
+  const inA = new Set(leavesA);
+  const inB = new Set(leavesB);
+  const linkedA = new Set<LeafGroup>();
+  const linkedB = new Set<LeafGroup>();
+  for (const leaf of leavesA) {
+    leaf.processLowestLevelLinks({
+      process(_origin, _dest, ld) {
+        if (ld.direction == null) return;
+        ld.processLowestLevel({
+          process(origin, destination) {
+            if (!isLeafGroup(origin) || !isLeafGroup(destination)) return;
+            if (inA.has(origin) && inB.has(destination)) {
+              linkedA.add(origin);
+              linkedB.add(destination);
+            } else if (inB.has(origin) && inA.has(destination)) {
+              linkedB.add(origin);
+              linkedA.add(destination);
+            }
+          },
+        });
+      },
+    });
+  }
+  if (linkedA.size === 0 || linkedB.size === 0) return { leavesA, leavesB };
+  return { leavesA: [...linkedA], leavesB: [...linkedB] };
 }
 
 /** Distinct owning rectangular IDs under `group`, sorted alphabetically. */

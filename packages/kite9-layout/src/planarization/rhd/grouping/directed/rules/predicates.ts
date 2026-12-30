@@ -16,6 +16,7 @@ import {
 import { fusesLayers } from "../../basic/group/CompoundGroup.js";
 import {
   isCompoundGroup,
+  isLeafGroup,
   type ContainerOrientation,
   type ContainerRole,
   type Group,
@@ -399,9 +400,71 @@ export function hasLiveSameSidePartner(
   return false;
 }
 
+function connectionLeavesContainer(
+  from: { getContainer(): Rectangular | null },
+  container: Rectangular,
+): boolean {
+  if (from === container) return true;
+  let current: Rectangular | null = from.getContainer();
+  while (current != null) {
+    if (current === container) return true;
+    current = current.getContainer();
+  }
+  return false;
+}
+
 /**
- * True when either group still has a construction-axis same-side partner
- * on a live container the proposed pair shares.
+ * True when a lowest-level directed link leaves `g` along `side` of
+ * `container`. Incoming hub ports face the partner but do not leave.
+ */
+function hasOutgoingDirectedLinkOnSide(
+  g: Group,
+  container: Rectangular,
+  side: Direction,
+): boolean {
+  let found = false;
+  g.processLowestLevelLinks({
+    process(origin, _dest, ld) {
+      if (found) return;
+      if (ld.direction !== side) return;
+      if (!isLeafGroup(origin)) return;
+      const o = orientationFor(origin, container);
+      if (o == null || !hasRole(o, side)) return;
+      for (const connection of ld.connections) {
+        if (connectionLeavesContainer(connection.getFrom(), container)) {
+          found = true;
+          return;
+        }
+      }
+    },
+  });
+  return found;
+}
+
+function groupHasBlockingSameSidePartner(
+  g: Group,
+  shared: ReadonlySet<Rectangular>,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  for (const container of ms.containersFor(g)) {
+    if (!hasLiveSameSidePartner(g, container, ms, mp)) continue;
+    if (shared.has(container)) return true;
+    const o = orientationFor(g, container);
+    const side = o == null ? null : singleCompassRole(o);
+    if (side == null) continue;
+    if (!axisDirectedAcceptsLink(side, mp)) continue;
+    if (hasOutgoingDirectedLinkOnSide(g, container, side)) return true;
+  }
+  return false;
+}
+
+/**
+ * True when side assembly should wait. A same-side partner on a live
+ * container the pair shares always blocks. A partner on another live
+ * container blocks only when that side still has an outgoing directed
+ * axis link, so a multi-port source stacks before a neighbour completes.
+ * Incoming hub ports do not block completing the source container.
  */
 export function pairHasLiveSameSidePartner(
   a: Group,
@@ -409,15 +472,11 @@ export function pairHasLiveSameSidePartner(
   ms: DirectedMergeState,
   mp: MergePlane,
 ): boolean {
-  for (const container of ms.getCommonLiveContainers(a, b, mp)) {
-    if (
-      hasLiveSameSidePartner(a, container, ms, mp) ||
-      hasLiveSameSidePartner(b, container, ms, mp)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  const shared = new Set(ms.getCommonLiveContainers(a, b, mp));
+  return (
+    groupHasBlockingSameSidePartner(a, shared, ms, mp) ||
+    groupHasBlockingSameSidePartner(b, shared, ms, mp)
+  );
 }
 
 /**

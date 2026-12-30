@@ -1,7 +1,7 @@
 {
   "grid": {
     "contentCols": 6,
-    "contentRows": 12
+    "contentRows": 8
   },
   "placements": [
     {
@@ -12,24 +12,24 @@
     {
       "id": "B",
       "col": 4,
-      "row": 5
+      "row": 3
     },
     {
       "id": "C",
       "col": 2,
       "row": 2,
       "colEnd": 5,
-      "rowEnd": 7
+      "rowEnd": 5
     },
     {
       "id": "X",
       "col": 3,
-      "row": 10
+      "row": 8
     },
     {
       "id": "Y",
       "col": 4,
-      "row": 12
+      "row": 8
     },
     {
       "id": "A__hub__left",
@@ -91,56 +91,42 @@
       "id": "C__hub__left__0",
       "onId": "C",
       "edge": "left",
-      "along": 12.5,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "C__hub__left__1",
       "onId": "C",
       "edge": "left",
-      "along": 37.5,
+      "along": 50,
       "type": "percentage"
     },
     {
       "id": "C__hub__left__2",
       "onId": "C",
       "edge": "left",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "C__hub__left__3",
-      "onId": "C",
-      "edge": "left",
-      "along": 87.5,
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
       "id": "C__hub__right__0",
       "onId": "C",
       "edge": "right",
-      "along": 12.5,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "C__hub__right__1",
       "onId": "C",
       "edge": "right",
-      "along": 37.5,
+      "along": 50,
       "type": "percentage"
     },
     {
       "id": "C__hub__right__2",
       "onId": "C",
       "edge": "right",
-      "along": 62.5,
-      "type": "percentage"
-    },
-    {
-      "id": "C__hub__right__3",
-      "onId": "C",
-      "edge": "right",
-      "along": 87.5,
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
@@ -272,12 +258,8 @@
         12,
         61,
         40,
-        61,
-        40,
         12,
         10,
-        40,
-        61,
         40,
         61
       ],
@@ -294,12 +276,8 @@
         12,
         61,
         40,
-        61,
-        40,
         12,
         10,
-        40,
-        61,
         40,
         61
       ],
@@ -379,12 +357,8 @@
           "track": "h4"
         },
         {
-          "yi": 7,
+          "yi": 6,
           "track": "h5"
-        },
-        {
-          "yi": 8,
-          "track": "h6"
         }
       ]
     },
@@ -397,20 +371,16 @@
           "track": "v3s:B.d"
         },
         {
+          "yi": 3,
+          "track": "h3"
+        },
+        {
           "yi": 5,
           "track": "h4"
         },
         {
-          "yi": 7,
+          "yi": 6,
           "track": "h5"
-        },
-        {
-          "yi": 8,
-          "track": "h6"
-        },
-        {
-          "yi": 10,
-          "track": "h7"
         }
       ]
     }

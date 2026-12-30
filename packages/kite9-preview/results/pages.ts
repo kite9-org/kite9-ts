@@ -232,13 +232,25 @@ function formatDecisionOptions(
     .join(", ");
 }
 
+function formatSkipReason(r: PlacementLayerDecision): string {
+  if (r.layoutSkipReason === "worse-container-overlap") {
+    return "skipped: worse container overlap";
+  }
+  if (r.layoutSkipReason === "no-leaf-overlap" || r.leafOverlap === 0) {
+    return "skipped: no leaf overlap";
+  }
+  return "skipped: constraints not applied";
+}
+
 function formatEvaluation(r: PlacementLayerDecision): string {
   const opts = formatDecisionOptions(r.options);
-  if (r.layoutSkipped) return `${opts} · no overlap`;
-  if (r.rankStart != null && r.rankEnd != null) {
-    return `${opts} · [${r.rankStart}..${r.rankEnd})`;
+  if (r.layoutSkipped) {
+    return stackedLines([opts, formatSkipReason(r)]);
   }
-  return opts;
+  if (r.rankStart != null && r.rankEnd != null) {
+    return stackedLines([opts, `[${r.rankStart}..${r.rankEnd})`]);
+  }
+  return escapeHtml(opts);
 }
 
 function formatYesNo(value: boolean | undefined): string {
@@ -247,48 +259,111 @@ function formatYesNo(value: boolean | undefined): string {
 }
 
 function containerCheckActive(r: PlacementLayerDecision): boolean {
-  if (r.containerRepair) return true;
   return (
+    r.containerRepair === true ||
     r.layoutPurpose === "CONTAINER_BOUNDS" ||
     r.layoutPurpose === "CONTAINER_ORDERING"
   );
 }
 
-/** Red only when this row reports remaining sibling overlap. */
-function containerCheckViolated(r: PlacementLayerDecision): boolean {
-  if (!containerCheckActive(r)) return false;
-  if (r.containerRepair) return r.repairOutcome === "overlap remains";
-  return r.siblingOverlap === true;
+function overlapsAfter(r: PlacementLayerDecision): PlacementSiblingOverlap[] {
+  if (r.siblingOverlapsAfter != null) return r.siblingOverlapsAfter;
+  if (r.siblingOverlap && (r.siblingOverlapIds?.length ?? 0) >= 2) {
+    const ids = r.siblingOverlapIds ?? [];
+    return [{ a: ids[0]!, b: ids[1]!, parentId: null }];
+  }
+  return [];
+}
+
+/**
+ * Red when the container check blocked apply, or a repair left overlap.
+ * Otherwise green.
+ */
+function containerCheckTone(
+  r: PlacementLayerDecision,
+): "ok" | "violated" | null {
+  if (!containerCheckActive(r)) return null;
+  if (r.containerRepair) {
+    return r.repairOutcome === "overlap remains" ? "violated" : "ok";
+  }
+  if (r.layoutSkipReason === "worse-container-overlap") return "violated";
+  return "ok";
 }
 
 function stackedLines(lines: readonly string[]): string {
   return lines.map((line) => `<div>${escapeHtml(line)}</div>`).join("");
 }
 
-function formatContainerCheck(r: PlacementLayerDecision): string {
-  if (r.containerRepair) {
-    const lines = [r.repairOutcome ?? "repair"];
-    if (r.siblingOverlap) lines.push(...(r.siblingOverlapIds ?? []));
-    return stackedLines(lines);
+function overlapChipSide(
+  id: string,
+  sideA: ReadonlySet<string>,
+  sideB: ReadonlySet<string>,
+): "a" | "b" | "other" {
+  const inA = sideA.has(id);
+  const inB = sideB.has(id);
+  if (inA && !inB) return "a";
+  if (inB && !inA) return "b";
+  if (inA && inB) return "a";
+  return "other";
+}
+
+function renderOverlapChip(
+  id: string,
+  sideA: ReadonlySet<string>,
+  sideB: ReadonlySet<string>,
+): string {
+  const side = overlapChipSide(id, sideA, sideB);
+  const shared = sideA.has(id) && sideB.has(id) ? ` class="shared"` : "";
+  return `<table class="side-names side-${side}"><tbody><tr><td${shared}>${escapeHtml(id)}</td></tr></tbody></table>`;
+}
+
+function overlapContainerIds(
+  pairs: readonly PlacementSiblingOverlap[],
+): string[] {
+  const ids = new Set<string>();
+  for (const pair of pairs) {
+    ids.add(pair.a);
+    ids.add(pair.b);
   }
+  return [...ids].sort();
+}
+
+function renderOverlapContainers(
+  pairs: readonly PlacementSiblingOverlap[],
+  sideA: ReadonlySet<string>,
+  sideB: ReadonlySet<string>,
+): string {
+  const ids = overlapContainerIds(pairs);
+  if (ids.length === 0) return `<div class="muted">none</div>`;
+  return `<div class="overlap-ids">${ids
+    .map((id) => renderOverlapChip(id, sideA, sideB))
+    .join("")}</div>`;
+}
+
+function formatContainerCheck(r: PlacementLayerDecision): string {
   if (!containerCheckActive(r)) {
     return "—";
   }
-  const lines: string[] = [];
-  if (r.containerMembership != null) {
-    lines.push(
-      r.containerMembershipOk === false
-        ? `${r.containerMembership} · mismatch`
-        : r.containerMembership,
+  const sideA = new Set(r.sideA ?? []);
+  const sideB = new Set(r.sideB ?? []);
+  const parts: string[] = [];
+  if (r.containerRepair) {
+    parts.push(`<div>${escapeHtml(r.repairOutcome ?? "repair")}</div>`);
+  }
+  if (r.siblingOverlapsBefore != null || r.siblingOverlapsAfter != null) {
+    parts.push(`<div class="overlap-phase muted">before</div>`);
+    parts.push(
+      renderOverlapContainers(r.siblingOverlapsBefore ?? [], sideA, sideB),
     );
+    parts.push(`<div class="overlap-phase muted">after</div>`);
+    parts.push(renderOverlapContainers(overlapsAfter(r), sideA, sideB));
+  } else if (r.siblingOverlap) {
+    parts.push(`<div class="overlap-phase muted">after</div>`);
+    parts.push(renderOverlapContainers(overlapsAfter(r), sideA, sideB));
+  } else if (r.siblingOverlap === false) {
+    parts.push(`<div class="muted">no overlap</div>`);
   }
-  if (r.siblingOverlap) {
-    lines.push("overlap");
-    lines.push(...(r.siblingOverlapIds ?? []));
-  } else if (r.siblingOverlap === false && r.containerMembership != null) {
-    lines.push("no overlap");
-  }
-  return lines.length > 0 ? stackedLines(lines) : "—";
+  return parts.length > 0 ? parts.join("") : "—";
 }
 
 function formatGroupCell(r: PlacementLayerDecision): string {
@@ -458,6 +533,13 @@ function renderLayerDecisionsTable(
       const sideA = r.sideA ?? [];
       const sideB = r.sideB ?? [];
       const shared = new Set(sideA.filter((n) => sideB.includes(n)));
+      const checkTone = containerCheckTone(r);
+      const checkClass =
+        checkTone === "violated"
+          ? " assumption-violated"
+          : checkTone === "ok"
+            ? " check-ok"
+            : "";
       return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="group-cell">${formatGroupCell(r)}</td>
@@ -468,8 +550,8 @@ function renderLayerDecisionsTable(
           <td class="chosen${skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
           <td class="num">${escapeHtml(formatYesNo(r.existingOrderCorrect))}</td>
           <td class="cycle${r.inducesCycle ? " assumption-violated" : ""}">${formatInducesCycle(r)}</td>
-          <td class="cycle${containerCheckViolated(r) ? " assumption-violated" : ""}">${formatContainerCheck(r)}</td>
-          <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
+          <td class="cycle container-check${checkClass}">${formatContainerCheck(r)}</td>
+          <td class="eval${skipped ? " skipped" : ""}">${formatEvaluation(r)}</td>
           <td class="muted">${escapeHtml(r.layoutPurpose ?? "null")}</td>
           <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
           <td class="matrix">${renderAxisCell(r, "H", r.hMatrix)}</td>

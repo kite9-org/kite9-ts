@@ -56,17 +56,17 @@ Always run `mergeOrientations` first, keeping entries for containers still incom
 
 **LAYER_ORDERING — construction-axis same-side and perpendicular merge.** Cross-axis directed links stay on the plane’s ordering axis: X-first → `VERTICAL` / `UP`/`DOWN`, Y-first → `HORIZONTAL` / `LEFT`/`RIGHT`. Construction-axis same-side stacks use the ordering axis so the ports share a rank: X-first left/right → `VERTICAL`, Y-first up/down → `HORIZONTAL`.
 
-**Live-container merge.** Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Purpose follows the winning merge kind in [`merge/priorities.ts`](merge/priorities.ts). A sides merge is `CONTAINER_BOUNDS` only when the two ends belong to different containers; if both ends share a container, purpose is `CONTAINER_ORDERING`. Layout must stay on the axis that purpose owns for the merge plane:
+**Live-container merge.** Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Purpose follows the winning merge kind in [`merge/priorities.ts`](merge/priorities.ts). A container merge is `CONTAINER_BOUNDS` when the two ends have different container-id sets; if the sets match, purpose is `CONTAINER_ORDERING`. Layout must stay on the axis that purpose owns for the merge plane:
 
 | Type | Purpose | Layout |
 |------|---------|--------|
 | Construction-axis same-side neighbours | `LAYERS` when both children are layer-capable, else `LAYER_ORDERING` | Construction axis (`X_FIRST` → `HORIZONTAL`, `Y_FIRST` → `VERTICAL`) so up/down share a row and left/right share a column. |
 | Opposite construction-axis sides | `LAYERS` when both children are layer-capable, else `LAYER_ORDERING` | Construction axis spanning the container. Port polarity is kept when both sides are single compass roles. |
 | Construction-axis same-side stack | `LAYER_ORDERING` | Plane ordering axis (`X_FIRST` → `VERTICAL`, `Y_FIRST` → `HORIZONTAL`) so the side shares a rank. |
-| Undirected link | `CONTAINER_ORDERING` | Plane ordering axis, left open for crossing scores |
-| Ordered body / contents | `CONTAINER_ORDERING` | `container.getLayout()` when set, else the plane ordering axis |
-| Axis side to content | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends are in different containers, else `CONTAINER_ORDERING` | Construction axis (`X_FIRST` → left/right, `Y_FIRST` → up/down). Port polarity is kept only when it lies on that axis. |
-| Perpendicular sides | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends are in different containers, else `CONTAINER_ORDERING` | Ordering axis (`X_FIRST` → up/down, `Y_FIRST` → left/right). Port polarity is kept only when it lies on that axis. |
+| Undirected link | `CONTAINER_ORDERING` | `container.getLayout()` when set, otherwise layout stays open |
+| Ordered body / contents | `CONTAINER_ORDERING` | `container.getLayout()` when set, otherwise layout stays open |
+| Axis side to content | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends have different container ids, else `CONTAINER_ORDERING` | Construction axis (`X_FIRST` → left/right, `Y_FIRST` → up/down). Port polarity is kept only when it lies on that axis. |
+| Perpendicular sides | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends have different container ids, else `CONTAINER_ORDERING` | Ordering axis (`X_FIRST` → up/down, `Y_FIRST` → left/right). Port polarity is kept only when it lies on that axis. |
 
 X-first constructs left/right layers, then orders on up/down. Y-first constructs up/down layers, then orders on left/right. Axis-side bounds finish the construction-axis extents; perpendicular-side bounds set the remaining extents.
 
