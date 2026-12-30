@@ -1,12 +1,13 @@
 # RHD layout & placement
 
-Given the binary **compound group** tree from [`../grouping/`](../grouping/README.md), `layoutRhd` in `src/layout.ts` places leaves in three steps:
+Given the binary **compound group** tree from [`../grouping/`](../grouping/README.md), `layoutRhd` in `src/layout.ts` places leaves in purpose order:
 
-1. Create unordered H/V **layers** via [`createLayers`](helpers/collect-link-layers.ts) (aligned compound merges).
-2. Apply anything already decided at `FIXED_ON_CREATION` ([`applyDecidedConstraints`](helpers/collect-link-layers.ts)).
-3. Decide remaining **compass polarity** (L/R/U/D) for open / `AXIS_FORCED` compounds top-down.
+1. **LAYERS** — create unordered H/V **layers** via [`createLayers`](helpers/collect-link-layers.ts) from compounds whose purpose is `LAYERS`, then apply LAYERS directed polarities.
+2. **LAYER_ORDERING** — apply cross-axis directed polarities, then score same-side compounds stacked along the side (`VERTICAL` on X-first, `HORIZONTAL` on Y-first).
+3. **CONTAINER_BOUNDS** — apply axis-side polarities on the construction axis and other-side polarities on the ordering axis when the two ends belong to different containers; check that membership; repair overlapping sibling container boxes.
+4. **CONTAINER_ORDERING** — score undirected, contents, same-container side joins, and remaining open polarity; check that both ends have the same containers.
 
-Paint `LayoutData` is a separate conversion (`rhdToLayoutData`) after those three steps.
+Paint `LayoutData` is a separate conversion (`rhdToLayoutData`) after those passes.
 
 ## Directories
 
@@ -23,7 +24,7 @@ queue  →  strategy  →  approach  →  layer
 | [`strategy/`](strategy/) | Top-down polarity walk (`DirectionLayoutStrategy` / `AbstractTopDown`); orchestrates queue + approach |
 | [`approach/`](approach/) | Score/apply one compound polarity (`DirectionPlacementApproach`); reads/writes via `layer/` |
 | [`queue/`](queue/) | Which compound to place next (`MostNetworkedFirstLayoutQueue`); used only by strategy |
-| [`layer/`](layer/) | Live H/V `Layer` state (`LayerPlacementContext`) + pure scoring (`LayoutEvaluator`) — see [`layer/README.md`](layer/README.md) |
+| [`layer/`](layer/) | Live H/V `Layer` state (`LayerPlacementContext`) + container boxes + pure scoring (`LayoutEvaluator`) — see [`layer/README.md`](layer/README.md) |
 | [`helpers/`](helpers/) | Seed/apply decided layers, NGA dump, `rhdToLayoutData`; uses `layer/`, not strategy/approach |
 
 ## 1. Create layers
@@ -34,55 +35,44 @@ queue  →  strategy  →  approach  →  layer
 createLayers(top) → { unorderedH, unorderedV, consumed }
 ```
 
-`consumed` here is only the aligned directed compounds that **fused** layers (diagnostics). It is **not** what skips the polarity queue — that is `decided` from step 2.
+`consumed` here is only the directed compounds that **fused** layers (diagnostics). It is **not** what skips the polarity queue — that is `decided` from the prescribed pass.
 
-Before polarity is decided, every leaf sits in exactly one **H** layer and one **V** layer. `createLayers` **seeds** each unique leaf as its own layer per axis, then **fuses** via aligned compounds (union-find; dual-parent DAGs do not duplicate leaves):
+Before polarity is decided, every leaf sits in exactly one **H** layer and one **V** layer. `createLayers` **seeds** each unique leaf as its own layer per axis, then **fuses** via compounds whose purpose is `LAYERS` (union-find; dual-parent DAGs do not duplicate leaves):
 
 | Axis | What fuses leaf layers |
 |------|------------------------|
-| Unordered **H** | UP / DOWN / `VERTICAL` aligned compounds |
-| Unordered **V** | LEFT / RIGHT / `HORIZONTAL` aligned compounds |
-| Unaligned / wrong-axis / non-axis | Barrier — sides stay separate; no fuse across this node |
+| Unordered **H** | UP / DOWN / `VERTICAL` compounds with purpose `LAYERS` |
+| Unordered **V** | LEFT / RIGHT / `HORIZONTAL` compounds with purpose `LAYERS` |
+| Other purpose / wrong-axis / non-axis | Barrier — sides stay separate; no fuse across this node |
 
-A joining compound fuses only when each side’s leaves already lie in a **single** component (inner aligned merges first). Unaligned / wrong-axis nodes never merge sides.
+A joining compound fuses only when each side’s leaves already lie in a **single** component (inner fusing merges first). Non-fusing / wrong-axis nodes never merge sides. A same-side neighbour merge also fuses the leaves that occupy the shared container side (left/right when joining H layers, up/down when joining V layers). An opposite-sides merge fuses the leaves on the two spanned sides (up/down when joining H layers, left/right when joining V layers), even when each child already spans more than one layer.
 
 Each result bucket becomes a [`Layer`](layer/Layer.ts) in [`LayerPlacementContext`](layer/LayerPlacementContext.ts) (leaf → layer index). All layers begin in a single overlapping bucket for each dimension (`position` 0); later steps only **order** them relative to each other.
 
-## 2. Apply decided constraints
+## 2–4. Purpose passes
 
-[`applyDecidedConstraints(ctx, top)`](helpers/collect-link-layers.ts) walks the compound tree. Anything with `LayoutSetPoint.FIXED_ON_CREATION` that does not need a scored choice is handled here:
-
-| Incoming state | Action |
-|----------------|--------|
-| Directed (L/R/U/D) `FIXED_ON_CREATION` | Always `applyLayout` (all side layers, no overlap gate) + **record decision** (no `PlacementApproach` / score matrix) |
-| `null` `FIXED_ON_CREATION` | Decided, nothing to apply (no decision row) |
-| `AXIS_FORCED` H/V / open `null` | Left for step 3 |
-
-Directed applies add unit **before** constraints between the leaf layers of side A and side B (`Layer.addBefore`). Cycles are skipped. The tree walk is **bottom-up** (children before parents), so nested prescribed decisions appear first in the layer-decisions table and inner constraints are applied before outer ones.
-
-Returns **`decided`**: every compound that was handled here. `layoutRhd` passes that list into [`AbstractTopDownLayoutStrategy`](strategy/AbstractTopDownLayoutStrategy.ts) so those groups are excluded from the polarity queue (they do not appear again as queue decisions).
-
-## 3. Decide remaining compass polarity top-down
-
-[`DirectionLayoutStrategy`](strategy/DirectionLayoutStrategy.ts) / [`AbstractTopDownLayoutStrategy`](strategy/AbstractTopDownLayoutStrategy.ts) walks the compound tree with [`MostNetworkedFirstLayoutQueue`](queue/MostNetworkedFirstLayoutQueue.ts), given **`decided`** from step 2:
-
-1. Offer the **top** compound (`decided` compounds are `complete`d immediately without scoring, then their children are still offered — see below).
-2. `poll` → score/apply that compound’s layout → **append** a decision row (after the prescribed ones from step 2).
-3. `complete` (updates network scores for peers).
-4. Offer compound **children** only (leaves are not queued).
-5. Repeat until empty.
-
-Compounds in `decided` are not queued for polarity, but their children are still offered so open axis-only descendants (e.g. `HORIZONTAL` under a decided `DOWN`) can be scored. Among ready peers, the queue prefers most networked (links into already-completed groups), then **`AXIS_FORCED` before open null**, then largest, then lowest group number. Readiness is owned by the queue: a group is ready when every parent from `Group.getParents()` is in `completedGroups` (both H and V parents when dual-parented).
-
-Per non-decided compound:
+Each purpose walks closed directed polarities bottom-up ([`applyDecidedConstraints`](helpers/collect-link-layers.ts)), then scores remaining compounds of that purpose with [`MostNetworkedFirstLayoutQueue`](queue/MostNetworkedFirstLayoutQueue.ts). Compounds of a later purpose are deferred so earlier-purpose descendants can still be placed.
 
 | Incoming state | Action |
 |----------------|--------|
-| open `null` / `AXIS_FORCED` H/V | Score candidate polarities (hinted, reverse, rotates filtered to allowed axis); pick best; apply |
+| Directed closed polarity of this purpose | Always `applyLayout` (all side layers, no overlap gate) + **record decision** |
+| `null` closed non-layout (axis combine) | Decided, nothing to apply (no decision row) |
+| Axis-only H/V / open `null` of this purpose | Scored in the purpose queue |
 
-**Open / `AXIS_FORCED`:** score via [`LayoutEvaluator`](layer/LayoutEvaluator.ts) + [`DirectionPlacementApproach`](approach/DirectionPlacementApproach.ts). **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis — except **`AXIS_FORCED`**, which always applies. Otherwise build a **link-count matrix** on the overlapping-rank slice first: rows/cols are Above/Left, one slot per (side, live rank) with co-located same-side layers combined (A before B on ties), and Below/Right; cells are undirected `numberOfLinks`. Then score A-before-B / B-before-A by assigning positions (min-normalize each side, gap 1; Above/Left at `min−1`, Below/Right at `max+1`) and summing `links[i][j] * |pos_i−pos_j|`. Lower is better; ties break on 2D leaf overlap then “natural” hint. Decisions persist `hMatrix` / `vMatrix` for each axis that was scored, `addedConstraints` for the before-edges that decision newly inserted, and `constraintAttempts` for every newly considered edge, including cycle skips (including container lift).
+Directed applies add unit **before** constraints between the leaf layers of side A and side B (`Layer.addBefore`). A `PERP_LINKED` apply keeps only the endpoints of the cross-axis directed links, so a later join does not widen that order across every descendant of the two sides. Cycles are skipped. The positions view leaves **Induces cycle** blank on `LAYERS` rows; `LAYER_ORDERING` and later purposes record it. **Container check** is blank until `CONTAINER_BOUNDS`.
 
-Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the overlapping-rank layers for normal compounds; **`AXIS_FORCED` uses all side layer ids** (no overlap filter). After steps 2–3, `Layer.position` is already a dense-enough rank on each axis; [`output()`](layer/README.md) buckets those ranks into `hOrder`/`vOrder` and per-leaf `(x,y)` when building the placement result.
+Among ready peers, the queue prefers most networked (links into already-completed groups), then **axis-only H/V before open null**, then largest, then lowest group number. Readiness is owned by the queue: a group is ready when every parent from `Group.getParents()` is in `completedGroups` (both H and V parents when dual-parented). Later-purpose parents are marked complete for the current pass without applying their layout.
+
+**Open / axis-only:** score via [`LayoutEvaluator`](layer/LayoutEvaluator.ts) + [`DirectionPlacementApproach`](approach/DirectionPlacementApproach.ts). **skip** `applyLayout` when A and B share no live **(h,v)** cell (2D leaf overlap) or no shared rank on the decision axis — except **axis-only H/V**, which always applies. Otherwise build a **link-count matrix** on the overlapping-rank slice first: rows/cols are Above/Left, one slot per (side, live rank) with co-located same-side layers combined (A before B on ties), and Below/Right; cells are undirected `numberOfLinks`. Then score A-before-B / B-before-A by assigning positions (min-normalize each side, gap 1; Above/Left at `min−1`, Below/Right at `max+1`) and summing `links[i][j] * |pos_i−pos_j|`. Lower is better; ties break on 2D leaf overlap then “natural” hint. Decisions persist `hMatrix` / `vMatrix` for each axis that was scored, `addedConstraints` for the before-edges that decision newly inserted, `constraintAttempts` for every newly considered edge, including cycle skips, plus purpose-specific container membership and sibling-overlap fields.
+
+## Container boxes
+
+[`LayerPlacementContext`](layer/LayerPlacementContext.ts) keeps a live rank box per container. Sibling containers must not have overlapping bounded areas of their leaves.
+
+- `CONTAINER_BOUNDS`: side-container ids of A and B are disjoint. After the bounds pass, overlapping sibling boxes are repaired with separating before-edges; each repair is a layer-decision row.
+- `CONTAINER_ORDERING`: side-container ids of A and B match. Ordering happens inside that shared container. When the two sides share leaf containers, apply constrains each shared container's own leaves with that container's port polarity, so one glyph's RIGHT port and another's LEFT port are not forced into a single whole-group split.
+
+Membership mismatches are recorded and left as-is.
 
 ## After placement → `LayoutData`
 
@@ -90,6 +80,6 @@ Committing a chosen polarity uses `applyLayout` / `Layer.addBefore` on the overl
 
 - Grid size from max leaf ranks
 - Element placements (cols/rows spanned by each connected rectangular)
-- Debug: ordered/unordered layers, NGA before/after placement logs, layer decisions
+- Debug: ordered/unordered layers, NGA before/after placement logs, layer decisions, container boxes
 
 That `LayoutData` is what paint and routing consume (`layout()` in `src/layout.ts` is `rhdToLayoutData(layoutRhd(diagram))`).

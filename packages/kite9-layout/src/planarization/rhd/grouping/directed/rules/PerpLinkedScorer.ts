@@ -7,9 +7,9 @@ import { PERP_LINKED } from "../merge/priorities.js";
 import {
   axisDirectedAcceptsLink,
   compatibleDirectedSubgroup,
-  alreadyJoinedOnOtherPlane,
   eitherInLiveContainer,
   mutualDirectedNearest,
+  perpLinkAllowsMerge,
 } from "./predicates.js";
 
 /**
@@ -26,7 +26,7 @@ export class PerpLinkedScorer implements DirectedMergeScorer {
     const b = mo.mk.b;
     const mp = mo.mergePlane();
     if (!eitherInLiveContainer(a, b, ms, mp)) return null;
-    if (alreadyJoinedOnOtherPlane(a, b, mp)) return null;
+    if (!perpLinkAllowsMerge(a, b, mp)) return null;
 
     const link = a.getLink(b);
     if (link == null || link.direction == null) return null;

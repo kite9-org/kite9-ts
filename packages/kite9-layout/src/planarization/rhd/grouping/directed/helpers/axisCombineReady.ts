@@ -34,7 +34,7 @@ export const DIRECTED_LEAVERS_MASK = DirectedLinkManager.createMask(
  * Combining before all of C’s side peers sit in the same compound would axis-glue
  * a subset while other side stubs of C still need same-plane merges.
  *
- * Why not body/null peers: body-connected contents of C (e.g. A–B–C inside C with
+ * Why not body peers: body-connected contents of C (e.g. A–B–C inside C with
  * directed links) are not side entries. They may axis-combine among themselves
  * once their own directed leavers are gone (“finish the inside before C”), and
  * they need not be in A when a side stub of C combines with something else.

@@ -1,16 +1,21 @@
 import type { Rectangular } from "@kite9/model";
-import { orientationFor } from "../../basic/group/container-orientation.js";
+import {
+  orientationFor,
+  singleCompassRole,
+} from "../../basic/group/container-orientation.js";
 import type { Group } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
 import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
+import { containerAxisSides } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_SAME_SIDE } from "../../directed/merge/priorities.js";
+import { CONTAINER_SIDE_PERFECT } from "../../directed/merge/priorities.js";
 
 /**
- * Same-side port stacks on a live container. Layout stacks perpendicular to
- * the shared compass side. Floor {@link CONTAINER_SAME_SIDE}.
+ * Same construction-axis side on a live container: left/right on X-first,
+ * up/down on Y-first. Layout stacks along the side on the plane’s ordering
+ * axis. Floor {@link CONTAINER_SIDE_PERFECT}.
  */
 export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
   alreadyDone: Map<Rectangular, Map<MergePlane, Set<Group>>> = new Map();
@@ -59,10 +64,14 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
       }
     }
 
-    for (const [, bucket] of csi.sideBuckets) {
-      const items = [...bucket].filter((g) =>
-        mergePlaneMatches(mp, DirectedGroupAxis.getState(g)),
-      );
+    const axis = new Set(containerAxisSides(c, mp));
+    for (const [side, bucket] of csi.sideBuckets) {
+      if (!axis.has(side)) continue;
+      const items = [...bucket].filter((g) => {
+        if (!mergePlaneMatches(mp, DirectedGroupAxis.getState(g))) return false;
+        const o = orientationFor(g, c);
+        return o != null && singleCompassRole(o) === side;
+      });
       const ordered = items
         .filter((g) => orientationFor(g, c)!.order != null)
         .sort(
@@ -86,7 +95,7 @@ export class ContainerDirectedMergeGenerator extends AbstractMergeGenerator {
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_SAME_SIDE;
+    return CONTAINER_SIDE_PERFECT;
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {

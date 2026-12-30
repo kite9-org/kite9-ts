@@ -7,54 +7,43 @@ Binary-tree nodes for RHD grouping: leaves are diagram attachments; compounds me
 Every [`Group`](Group.ts) carries an **array** of incomplete-container roles (empty = none left):
 
 ```ts
-type ContainerOrientationDirection = Direction | "body" | "mixed" | null;
+type ContainerRole = Direction | "body";
 
 containerOrientations: {
   container: Rectangular;
-  direction: ContainerOrientationDirection;
-  order: number | null;   // rank in same-direction bucket, or null if unordered/mixed
-  total: number;          // live groups in that bucket
-  count: number;          // leaves aggregated in this group for that bucket
+  roles: readonly ContainerRole[];  // sides and body this group still occupies
+  order: number | null;             // rank in a single-role bucket, or null if unordered
+  total: number;                    // live groups in that bucket
+  count: number;                    // leaves aggregated in this group for that container
 }[]
 ```
 
-| `direction` | Meaning |
-|-------------|---------|
+| Role | Meaning |
+|------|---------|
 | `Direction` (L/R/U/D) | Port / `-dlN` / same-side compound facing that side |
-| `"body"` | Ordered container content (layout from `getLayout()` only) |
-| `"mixed"` | Joined differing roles on the same container |
-| `null` | Undirected hub / unordered ownership of that container |
+| `"body"` | Container content, including hubs, bare leaves, and promoted children |
 | *(no entry)* | Container complete or never owned |
 
-**One entry per incomplete container.** Completed containers are stripped on compound build / promote. Generators use this array plus the reverse index `csi.contents`. Helpers live in [`container-orientation.ts`](container-orientation.ts).
+A compound that joins differing roles keeps the union, for example `{left, body}` after a left side joins the body. **One entry per incomplete container.** Completed containers are stripped on compound build / promote. Generators use this array plus the reverse index `csi.contents`. Helpers live in [`container-orientation.ts`](container-orientation.ts).
 
 ### Leaf creation
 
 | Site | Entry |
 |------|--------|
-| Container ports | `{ container, direction: port side, order: placement rank if known else null, count: 1 }` |
-| `-dlN` directed ends | `{ container: element, direction: outward link dir, order: null, total: same-side peer count, count: 1 }` |
-| Ordered body children (directed container layout) | `{ container, direction: "body", order: contents-walk rank, count: 1 }` |
-| `-hub`, `-bareleaf`, `-und`, unordered | `{ container, direction: null, order: null, total: 1, count: 1 }` |
+| Container ports | `{ container, roles: [port side], order: placement rank if known else null, count: 1 }` |
+| `-dlN` directed ends | `{ container: element, roles: [outward link dir], order: null, total: same-side peer count, count: 1 }` |
+| Ordered body children (directed container layout) | `{ container, roles: ["body"], order: contents-walk rank, count: 1 }` |
+| `-hub`, `-bareleaf`, `-und`, unordered | `{ container, roles: ["body"], order: null, total: 1, count: 1 }` |
 
-On compound build, [`mergeOrientations`](container-orientation.ts) unions still-incomplete entries (same direction → sum `count` / min `order`; differing kinds → `"mixed"`);
+On compound build, [`mergeOrientations`](container-orientation.ts) unions still-incomplete entries (same role set → sum `count` / min `order`; differing sets → union of roles, `order` cleared).
 
 ## `setLayout` (compounds)
 
-[`CompoundGroup.setLayout(layout, setPoint, aligned)`](CompoundGroup.ts) writes three fields together on a compound. Implementation: [`AbstractCompoundGroup`](AbstractCompoundGroup.ts).
+[`CompoundGroup.setLayout(layout, purpose)`](CompoundGroup.ts) writes layout and [`LayoutPurpose`](CompoundGroup.ts) together on a compound. Implementation: [`AbstractCompoundGroup`](AbstractCompoundGroup.ts).
 
 | Argument | Meaning |
 |----------|---------|
 | `layout` | Compass polarity (`LEFT`/`RIGHT`/`UP`/`DOWN`), axis (`HORIZONTAL`/`VERTICAL`), or `null` (explicit non-layout) |
-| `setPoint` | How firmly that decision was made — see below |
-| `aligned` | Whether this compound can fuse into a single diagram layer later |
+| `purpose` | Why grouping assigned the layout: `LAYERS`, `LAYER_ORDERING`, `CONTAINER_BOUNDS`, or `CONTAINER_ORDERING`. Axis-combine writes `null`. |
 
-**`LayoutSetPoint`**
-
-| Value | Behaviour |
-|-------|-----------|
-| `FIXED_ON_CREATION` | Immutable. Once set, further `setLayout` calls no-op. Used for polarity (or null FIXED) decided at merge time. |
-| `AXIS_FORCED` | H/V axis only; compass polarity chosen later in placement. Overwritable until FIXED. |
-| `PLACEMENT_APPROACH` | Layout deferred / chosen during placement. |
-
-**`aligned`** is independent of polarity: a compound can be `down` with `aligned=false`. True only when both children are layer-capable (and driving orientations are 1/1 when present) — decided in [../../directed/README.md](../../directed/README.md).
+Purpose is sticky once grouping sets it. Compass polarity written by grouping stays closed. Axis-only H/V (and still-open null) may be filled later by placement without changing purpose. Purpose `LAYERS` means this compound fuses into one diagram layer: both children are layer-capable, and driving orientations are 1/1 when present. Opposite single-leaver sides that fuse are written as `LAYERS`. Merge-kind mapping: [../../directed/merge/priorities.ts](../../directed/merge/priorities.ts) and [../../directed/README.md](../../directed/README.md).

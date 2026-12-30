@@ -1,9 +1,6 @@
 import type { Layout } from "@kite9/model";
 import type { Kite9Log } from "../../../../logging/Kite9Log.js";
-import {
-  LayoutSetPoint,
-  type CompoundGroup,
-} from "../../grouping/basic/group/CompoundGroup.js";
+import type { CompoundGroup } from "../../grouping/basic/group/CompoundGroup.js";
 import { AbstractPlacementApproach } from "./AbstractPlacementApproach.js";
 import {
   LEAF_OVERLAP_SKIP_ENABLED,
@@ -18,7 +15,7 @@ import {
  * Scores a compound polarity with {@link evaluateLayout} (layer-span cost).
  * Skips applyLayout when sides share no decision-axis rank, and also when
  * they share no 2D cell if {@link LEAF_OVERLAP_SKIP_ENABLED} is true.
- * {@link LayoutSetPoint.AXIS_FORCED} always applies.
+ * Axis-only H/V from grouping always applies.
  */
 export class DirectionPlacementApproach extends AbstractPlacementApproach {
   /** Crossing cost for this polarity (same as {@link score} when not skipped). */
@@ -75,9 +72,7 @@ export class DirectionPlacementApproach extends AbstractPlacementApproach {
   }
 
   override choose(): void {
-    // Capture before setLayout upgrades AXIS_FORCED → PLACEMENT_APPROACH.
-    const forceAllSides =
-      this.overall.getLayoutSetPoint() === LayoutSetPoint.AXIS_FORCED;
+    const forceAllSides = this.overall.forcesAllSides();
     super.choose();
     if (this.aDirection != null && (!this.skipped || forceAllSides)) {
       this.ctx.applyLayout(this.overall, this.aDirection, forceAllSides);

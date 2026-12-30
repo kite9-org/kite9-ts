@@ -25,9 +25,14 @@ import {
 } from "./planarization/rhd/layout/layer/LayerPlacementContext.js";
 import {
   applyDecidedConstraints,
+  closedNonLayoutCompounds,
   createLayers,
   type CreateLayersResult,
 } from "./planarization/rhd/layout/helpers/collect-link-layers.js";
+import {
+  LAYOUT_PURPOSE_ORDER,
+  LayoutPurpose,
+} from "./planarization/rhd/grouping/basic/group/CompoundGroup.js";
 import { formatGroupTree } from "./planarization/rhd/layout/helpers/format-group-tree.js";
 import { rhdToLayoutData } from "./planarization/rhd/layout/helpers/rhd-to-layout-data.js";
 
@@ -99,12 +104,20 @@ export function layoutRhd(diagram: Diagram): LayoutResult {
   emitGroupTreeLog(ngaLog, "before placement", layoutBeforeLog);
 
   const ctx = new LayerPlacementContext(unorderedH, unorderedV);
-  const decided = applyDecidedConstraints(ctx, top);
+  const decided = closedNonLayoutCompounds(top);
   const placementStrategy = new DirectionLayoutStrategy(ctx, decided);
-  placementStrategy.layout(
-    grouping,
-    new MostNetworkedFirstLayoutQueue(top.groupNumber),
-  );
+  for (const purpose of LAYOUT_PURPOSE_ORDER) {
+    decided.push(...applyDecidedConstraints(ctx, top, purpose));
+    placementStrategy.setDecided(decided);
+    placementStrategy.layout(
+      grouping,
+      new MostNetworkedFirstLayoutQueue(top.groupNumber),
+      purpose,
+    );
+    if (purpose === LayoutPurpose.CONTAINER_BOUNDS) {
+      ctx.repairSiblingOverlaps(top);
+    }
+  }
   const placement = ctx.output(top);
   const layoutResultLog = formatGroupTree(top, placement.position);
   emitGroupTreeLog(ngaLog, "after placement", layoutResultLog);

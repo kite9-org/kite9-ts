@@ -33,6 +33,8 @@ export * from "./rhd/grouping/generator/GeneratorGroupingStrategyImpl.js";
 export * from "./rhd/grouping/generator/merge/GeneratorMergeState.js";
 export * from "./rhd/grouping/generator/MergeGenerator.js";
 export * from "./rhd/grouping/generator/generators/AxisCombineMergeGenerator.js";
+export * from "./rhd/grouping/generator/generators/AxisContainerNeighbourMergeGenerator.js";
+export * from "./rhd/grouping/generator/generators/AxisContainerOppositeSidesMergeGenerator.js";
 export * from "./rhd/grouping/generator/generators/AxisNeighbourMergeGenerator.js";
 export * from "./rhd/grouping/generator/generators/AxisSingleMergeGenerator.js";
 export * from "./rhd/grouping/generator/generators/ContainerContentsMergeGenerator.js";
@@ -42,6 +44,8 @@ export * from "./rhd/grouping/generator/generators/ContainerUndirectedLinkedMerg
 export * from "./rhd/grouping/generator/generators/ContainerUndirectedNeighbourMergeGenerator.js";
 export * from "./rhd/grouping/generator/generators/PerpendicularDirectedMergeGenerator.js";
 
+export * from "./rhd/grouping/directed/rules/AxisContainerNeighbourScorer.js";
+export * from "./rhd/grouping/directed/rules/AxisContainerOppositeSidesScorer.js";
 export * from "./rhd/grouping/directed/rules/ContainerContentsScorer.js";
 export * from "./rhd/grouping/directed/rules/ContainerUndirectedScorer.js";
 export * from "./rhd/grouping/directed/rules/PerpLinkedScorer.js";
@@ -50,6 +54,7 @@ export * from "./rhd/grouping/directed/rules/ContainerSidesScorer.js";
 export * from "./rhd/grouping/directed/rules/DirectedMultiScorer.js";
 export * from "./rhd/grouping/directed/rules/DirectedSingleScorer.js";
 export * from "./rhd/grouping/directed/rules/SameOrientationScorer.js";
+export * from "./rhd/grouping/directed/rules/ContainerOtherSidesScorer.js";
 export * from "./rhd/grouping/directed/rules/predicates.js";
 
 export * from "./rhd/layout/approach/AbstractPlacementApproach.js";

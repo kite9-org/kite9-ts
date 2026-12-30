@@ -2,17 +2,16 @@ import { orientationFor } from "../../basic/group/container-orientation.js";
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_CONTENTS } from "../merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../merge/priorities.js";
 import { isContentsPair, orderedBodyOnPlane, passesLeaversGate } from "./predicates.js";
 
 /**
- * Unlinked body and residual inner contents on a shared live container:
- * ordered `"body"` peers, `direction: null` hubs/bare leaves, and mixed
- * residuals with no remaining compass side.
+ * Unlinked body contents on a shared live container: ordered `"body"` peers
+ * and unordered body hubs/bare leaves.
  */
 export class ContainerContentsScorer implements DirectedMergeScorer {
   minimumPossibleScore(): number {
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 
   score(mo: DirectedMergeOption, ms: DirectedMergeState): number | null {
@@ -25,7 +24,7 @@ export class ContainerContentsScorer implements DirectedMergeScorer {
     if (!passesLeaversGate(a, b, mp, ms)) return null;
     const oa = orientationFor(a, container);
     const ob = orientationFor(b, container);
-    if (oa?.direction === "body" && ob?.direction === "body") {
+    if (oa != null && ob != null && oa.roles.length === 1 && oa.roles[0] === "body" && ob.roles.length === 1 && ob.roles[0] === "body") {
       if (
         oa.order != null &&
         ob.order != null &&
@@ -37,6 +36,6 @@ export class ContainerContentsScorer implements DirectedMergeScorer {
         return null;
       }
     }
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 }

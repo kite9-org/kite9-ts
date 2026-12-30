@@ -2,7 +2,12 @@ import type { Layout } from "@kite9/model";
 import { LogicException } from "../../../../../logging/LogicException.js";
 import type { LinkDetail, LinkProcessor } from "../../../links/LinkManager.js";
 import { AbstractGroup } from "./AbstractGroup.js";
-import { LayoutSetPoint, type CompoundGroup } from "./CompoundGroup.js";
+import {
+  isAxisOnlyLayout,
+  isDirectedPolarity,
+  LayoutPurpose,
+  type CompoundGroup,
+} from "./CompoundGroup.js";
 import type { Group } from "./Group.js";
 
 /**
@@ -15,8 +20,11 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
   readonly height: number;
   readonly mergePriority: number | null;
   layout: Layout | null = null;
-  aligned = false;
-  private _layoutSetPoint: LayoutSetPoint | null = null;
+  private _purpose: LayoutPurpose | null = null;
+  private _written = false;
+  private _closed = false;
+  private _groupingDirected = false;
+  private _groupingAxisOnly = false;
 
   abstract readonly internalLinkA: LinkDetail | null;
   abstract readonly internalLinkB: LinkDetail | null;
@@ -37,17 +45,42 @@ export abstract class AbstractCompoundGroup extends AbstractGroup implements Com
     this.mergePriority = mergePriority;
   }
 
-  setLayout(layout: Layout | null, t: LayoutSetPoint, aligned: boolean): void {
-    if (this._layoutSetPoint === LayoutSetPoint.FIXED_ON_CREATION) {
-      return;
-    }
+  setLayout(layout: Layout | null, purpose: LayoutPurpose | null): void {
+    if (this._closed) return;
+    const firstWrite = !this._written;
     this.layout = layout;
-    this._layoutSetPoint = t;
-    this.aligned = aligned;
+    if (this._purpose == null && purpose != null) {
+      this._purpose = purpose;
+    }
+    this._written = true;
+    if (firstWrite && isDirectedPolarity(layout)) {
+      this._groupingDirected = true;
+    }
+    if (firstWrite && isAxisOnlyLayout(layout)) {
+      this._groupingAxisOnly = true;
+    }
+    this._closed =
+      isDirectedPolarity(layout) ||
+      (firstWrite && layout == null && this._purpose == null);
   }
 
-  getLayoutSetPoint(): LayoutSetPoint | null {
-    return this._layoutSetPoint;
+  getLayoutPurpose(): LayoutPurpose | null {
+    return this._purpose;
+  }
+
+  isLayoutClosed(): boolean {
+    return this._closed;
+  }
+
+  forcesAllSides(): boolean {
+    return this._groupingDirected || this._groupingAxisOnly || isAxisOnlyLayout(this.layout);
+  }
+
+  effectivePurpose(): LayoutPurpose | null {
+    if (this._written && this.layout == null && this._purpose == null) {
+      return null;
+    }
+    return this._purpose ?? LayoutPurpose.CONTAINER_ORDERING;
   }
 
   addLeafGroupOrdinalsToSet(s: Set<number>): void {

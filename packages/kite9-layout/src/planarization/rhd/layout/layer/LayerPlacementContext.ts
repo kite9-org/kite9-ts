@@ -5,21 +5,28 @@
 import {
   Layout,
   type PlacementConstraintAttempt,
+  type PlacementContainerBox,
   type PlacementLayerDecision,
   type PlacementScoreMatrix,
+  type PlacementSiblingOverlap,
   type Rectangular,
 } from "@kite9/model";
 import { LogicException } from "../../../../logging/LogicException.js";
-import type { Group } from "../../grouping/basic/group/Group.js";
+import { isCompoundGroup, type Group } from "../../grouping/basic/group/Group.js";
 import {
   leafContainer,
   type LeafGroup,
 } from "../../grouping/basic/group/LeafGroup.js";
 import {
-  LayoutSetPoint,
+  LayoutPurpose,
+  recordsContainerCheck,
+  recordsInducesCycle,
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
+import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
+import { MergePlane } from "../../grouping/directed/merge/MergePlane.js";
 import { Layer } from "./Layer.js";
+import { containerOrderingSlices } from "../helpers/container-ordering-sides.js";
 import {
   evaluateLayout,
   type LayoutEvaluateAxis,
@@ -31,6 +38,7 @@ import {
   checkPolarityOrder,
   collectLeaves,
   countApplicableConstraints,
+  polarityLeaves,
   densifyOrder,
   isDirectedLayout,
   isHorizontalLayout,
@@ -40,11 +48,16 @@ import {
   makeLayers,
   rankByLayer,
   sharesLiveRank,
+  sideContainerIds,
   type PolarityOrderCheck,
   type SideConstraintAttempt,
 } from "./layer-functions.js";
 
 export type LayerPos = { x: number; y: number };
+
+function sameAxis(a: Layout, b: Layout): boolean {
+  return isHorizontalLayout(a) === isHorizontalLayout(b);
+}
 
 /**
  * Temporary experiment: compound leaf edges still apply, container lift does not.
@@ -85,6 +98,8 @@ export type LayerPlacementResult = {
   hLayerOf: Map<number, number>;
   vLayerOf: Map<number, number>;
   decisions: PlacementLayerDecision[];
+  containerBoxes: PlacementContainerBox[];
+  siblingOverlaps: PlacementSiblingOverlap[];
 };
 
 /**
@@ -204,12 +219,7 @@ export class LayerPlacementContext {
   }
 
   private useOverlapFilter(gg: CompoundGroup, forceAllSides: boolean): boolean {
-    const setPoint = gg.getLayoutSetPoint();
-    return (
-      !forceAllSides &&
-      setPoint !== LayoutSetPoint.AXIS_FORCED &&
-      setPoint !== LayoutSetPoint.FIXED_ON_CREATION
-    );
+    return !forceAllSides && !gg.forcesAllSides();
   }
 
   /**
@@ -224,9 +234,30 @@ export class LayerPlacementContext {
     if (!isDirectedLayout(layout)) {
       return { existingOrderCorrect: true, inducesCycle: false, cycleLayers: [] };
     }
-    const leavesA = collectLeaves(gg.a);
-    const leavesB = collectLeaves(gg.b);
+    const slices = containerOrderingSlices(gg, layout);
     const { layers, layerOf } = this.axisLayers(layout);
+    if (slices != null) {
+      let existingOrderCorrect = true;
+      let inducesCycle = false;
+      const cycleLayers: number[][] = [];
+      for (const slice of slices) {
+        if (!isDirectedLayout(slice.layout) || !sameAxis(layout, slice.layout)) {
+          continue;
+        }
+        const order = checkPolarityOrder(
+          layers,
+          layersOf(slice.leavesA, layerOf),
+          layersOf(slice.leavesB, layerOf),
+          aFirstForLayout(slice.layout),
+          this.useOverlapFilter(gg, forceAllSides),
+        );
+        existingOrderCorrect = existingOrderCorrect && order.existingOrderCorrect;
+        inducesCycle = inducesCycle || order.inducesCycle;
+        cycleLayers.push(...order.cycleLayers);
+      }
+      return { existingOrderCorrect, inducesCycle, cycleLayers };
+    }
+    const { leavesA, leavesB } = polarityLeaves(gg);
     return checkPolarityOrder(
       layers,
       layersOf(leavesA, layerOf),
@@ -342,13 +373,26 @@ export class LayerPlacementContext {
   /** How many new before-edges this polarity can still add without cycling. */
   countApplicable(gg: CompoundGroup, layout: Layout): number {
     if (!isDirectedLayout(layout)) return 0;
-    const leavesA = collectLeaves(gg.a);
-    const leavesB = collectLeaves(gg.b);
+    const slices = containerOrderingSlices(gg, layout);
     const { layers, layerOf } = this.axisLayers(layout);
-    const setPoint = gg.getLayoutSetPoint();
-    const useOverlapFilter =
-      setPoint !== LayoutSetPoint.AXIS_FORCED &&
-      setPoint !== LayoutSetPoint.FIXED_ON_CREATION;
+    const useOverlapFilter = !gg.forcesAllSides();
+    if (slices != null) {
+      let n = 0;
+      for (const slice of slices) {
+        if (!isDirectedLayout(slice.layout) || !sameAxis(layout, slice.layout)) {
+          continue;
+        }
+        n += countApplicableConstraints(
+          layers,
+          layersOf(slice.leavesA, layerOf),
+          layersOf(slice.leavesB, layerOf),
+          aFirstForLayout(slice.layout),
+          useOverlapFilter,
+        );
+      }
+      return n;
+    }
+    const { leavesA, leavesB } = polarityLeaves(gg);
     return countApplicableConstraints(
       layers,
       layersOf(leavesA, layerOf),
@@ -433,7 +477,7 @@ export class LayerPlacementContext {
 
   /**
    * Apply polarity constraints. Overlapping-rank slice by default (tie break);
-   * FIXED_ON_CREATION / AXIS_FORCED / `forceAllSides` uses all side layer ids.
+   * grouping-closed / axis-only / `forceAllSides` uses all side layer ids.
    * Then recursively lifts container hierarchy. Returns newly added edges.
    */
   applyLayout(
@@ -443,16 +487,31 @@ export class LayerPlacementContext {
   ): number {
     this.lastConstraintAttempts = [];
     if (!isDirectedLayout(layout)) return 0;
-    const leavesA = collectLeaves(gg.a);
-    const leavesB = collectLeaves(gg.b);
     const attempts: SideConstraintAttempt[] = [];
-    this.constrainSides(
-      leavesA,
-      leavesB,
-      layout,
-      this.useOverlapFilter(gg, forceAllSides),
-      attempts,
-    );
+    const slices = containerOrderingSlices(gg, layout);
+    if (slices != null) {
+      for (const slice of slices) {
+        if (!isDirectedLayout(slice.layout) || !sameAxis(layout, slice.layout)) {
+          continue;
+        }
+        this.constrainSides(
+          slice.leavesA,
+          slice.leavesB,
+          slice.layout,
+          this.useOverlapFilter(gg, forceAllSides),
+          attempts,
+        );
+      }
+    } else {
+      const { leavesA, leavesB } = polarityLeaves(gg);
+      this.constrainSides(
+        leavesA,
+        leavesB,
+        layout,
+        this.useOverlapFilter(gg, forceAllSides),
+        attempts,
+      );
+    }
     this.lastConstraintAttempts = mergeConstraintAttempts(attempts);
     return this.lastConstraintAttempts.filter((attempt) => attempt.applied)
       .length;
@@ -474,6 +533,229 @@ export class LayerPlacementContext {
       order: this.decisions.length,
     });
     this.lastConstraintAttempts = [];
+  }
+
+  /** Rank box of transitive leaves under `c`, using live H/V layer positions. */
+  containerBox(c: Rectangular): PlacementContainerBox | null {
+    const gns = this.leavesUnder.get(c);
+    if (gns == null || gns.size === 0) return null;
+    let minH = Number.POSITIVE_INFINITY;
+    let maxH = Number.NEGATIVE_INFINITY;
+    let minV = Number.POSITIVE_INFINITY;
+    let maxV = Number.NEGATIVE_INFINITY;
+    for (const gn of gns) {
+      const hId = this.hLayerOf.get(gn) ?? 0;
+      const vId = this.vLayerOf.get(gn) ?? 0;
+      const h = this.hLayers[hId]?.position ?? 0;
+      const v = this.vLayers[vId]?.position ?? 0;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    const parent = this.parentContainer(c);
+    return {
+      id: c.getID(),
+      parentId: parent?.getID() ?? null,
+      minH,
+      maxH,
+      minV,
+      maxV,
+    };
+  }
+
+  containerBoxes(): PlacementContainerBox[] {
+    const out: PlacementContainerBox[] = [];
+    for (const c of this.leavesUnder.keys()) {
+      const box = this.containerBox(c);
+      if (box != null) out.push(box);
+    }
+    return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  private boxesOverlap(a: PlacementContainerBox, b: PlacementContainerBox): boolean {
+    return a.minH <= b.maxH && b.minH <= a.maxH && a.minV <= b.maxV && b.minV <= a.maxV;
+  }
+
+  /** Sibling pairs (same parent) whose leaf boxes overlap on both axes. */
+  siblingOverlaps(): PlacementSiblingOverlap[] {
+    const byParent = new Map<Rectangular | null, Rectangular[]>();
+    for (const c of this.leavesUnder.keys()) {
+      const parent = this.parentContainer(c);
+      let list = byParent.get(parent);
+      if (list == null) {
+        list = [];
+        byParent.set(parent, list);
+      }
+      list.push(c);
+    }
+    const out: PlacementSiblingOverlap[] = [];
+    for (const [parent, siblings] of byParent) {
+      for (let i = 0; i < siblings.length; i++) {
+        const a = siblings[i]!;
+        const boxA = this.containerBox(a);
+        if (boxA == null) continue;
+        for (let j = i + 1; j < siblings.length; j++) {
+          const b = siblings[j]!;
+          const boxB = this.containerBox(b);
+          if (boxB == null) continue;
+          if (!this.boxesOverlap(boxA, boxB)) continue;
+          out.push({
+            a: a.getID(),
+            b: b.getID(),
+            parentId: parent?.getID() ?? null,
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  checkSiblingOverlap(): { overlaps: boolean; ids: string[] } {
+    const pairs = this.siblingOverlaps();
+    const ids = new Set<string>();
+    for (const pair of pairs) {
+      ids.add(pair.a);
+      ids.add(pair.b);
+    }
+    return { overlaps: pairs.length > 0, ids: [...ids].sort() };
+  }
+
+  /**
+   * Purpose-gated cycle and container fields for a placement decision.
+   * LAYERS leaves both columns blank. LAYER_ORDERING records cycle only.
+   * CONTAINER_BOUNDS / CONTAINER_ORDERING record cycle and container checks.
+   */
+  decisionChecks(
+    gg: CompoundGroup,
+    order: PolarityOrderCheck,
+  ): Pick<
+    PlacementLayerDecision,
+    | "inducesCycle"
+    | "cycleLayers"
+    | "containerMembershipOk"
+    | "containerMembership"
+    | "siblingOverlap"
+    | "siblingOverlapIds"
+  > {
+    const purpose = gg.effectivePurpose();
+    const out: Pick<
+      PlacementLayerDecision,
+      | "inducesCycle"
+      | "cycleLayers"
+      | "containerMembershipOk"
+      | "containerMembership"
+      | "siblingOverlap"
+      | "siblingOverlapIds"
+    > = {};
+    if (recordsInducesCycle(purpose)) {
+      out.inducesCycle = order.inducesCycle;
+      out.cycleLayers = order.cycleLayers;
+    }
+    if (recordsContainerCheck(purpose)) {
+      const membership = this.checkContainerMembership(gg);
+      const overlap = this.checkSiblingOverlap();
+      out.containerMembershipOk = membership.ok;
+      out.containerMembership = membership.detail;
+      out.siblingOverlap = overlap.overlaps;
+      out.siblingOverlapIds = overlap.ids;
+    }
+    return out;
+  }
+
+  checkContainerMembership(gg: CompoundGroup): {
+    ok?: boolean;
+    detail?: string;
+  } {
+    const purpose = gg.effectivePurpose();
+    const sideA = sideContainerIds(gg.a);
+    const sideB = sideContainerIds(gg.b);
+    if (purpose === LayoutPurpose.CONTAINER_BOUNDS) {
+      const shared = sideA.filter((id) => sideB.includes(id));
+      return {
+        ok: shared.length === 0,
+        detail: shared.length === 0 ? "different containers" : "shared containers",
+      };
+    }
+    if (purpose === LayoutPurpose.CONTAINER_ORDERING) {
+      const same =
+        sideA.length === sideB.length && sideA.every((id, i) => id === sideB[i]);
+      return {
+        ok: same,
+        detail: same ? "same containers" : "different containers",
+      };
+    }
+    return {};
+  }
+
+  /**
+   * Separate overlapping sibling boxes after CONTAINER_BOUNDS. Records one
+   * decision row per overlapping pair.
+   */
+  repairSiblingOverlaps(top: Group): void {
+    const bounds = uniqueBoundsCompounds(top);
+    if (bounds.length === 0) return;
+    const pairs = this.siblingOverlaps();
+    for (const pair of pairs) {
+      const c1 = this.containerById(pair.a);
+      const c2 = this.containerById(pair.b);
+      if (c1 == null || c2 == null) continue;
+      const joined = bounds.some(
+        (cg) => compoundTouches(cg, c1) && compoundTouches(cg, c2),
+      );
+      if (!joined) continue;
+      const choice = separatingPolarity(bounds, c1, c2);
+      const overlapBefore = this.checkSiblingOverlap();
+      const { layers, layerOf } = this.axisLayers(choice.layout);
+      const ids1 = this.layerIdsUnder(choice.first, layerOf);
+      const ids2 = this.layerIdsUnder(choice.second, layerOf);
+      this.lastConstraintAttempts = [];
+      const attempts = addSideConstraints(layers, ids1, ids2, true, false);
+      this.lastConstraintAttempts = mergeConstraintAttempts(attempts);
+      const order = checkPolarityOrder(layers, ids1, ids2, true, false);
+      const still = this.siblingOverlaps().some(
+        (p) =>
+          (p.a === pair.a && p.b === pair.b) || (p.a === pair.b && p.b === pair.a),
+      );
+      this.recordDecision({
+        groupNumber: 0,
+        axis: isHorizontalLayout(choice.layout) ? "H" : "V",
+        mergePlane:
+          choice.compound != null
+            ? String(DirectedGroupAxis.getState(choice.compound))
+            : null,
+        chosen: String(choice.layout),
+        sideA: [choice.first.getID()],
+        sideB: [choice.second.getID()],
+        options: [{ layout: String(choice.layout), score: 0 }],
+        hMatrix: null,
+        vMatrix: null,
+        layoutPurpose: LayoutPurpose.CONTAINER_BOUNDS,
+        mergePriority: choice.compound?.mergePriority ?? null,
+        networkSize: null,
+        groupSize: 0,
+        leafOverlap: 0,
+        columnOverlap: 0,
+        layoutSkipped: false,
+        existingOrderCorrect: order.existingOrderCorrect,
+        inducesCycle: order.inducesCycle,
+        cycleLayers: order.cycleLayers,
+        containerMembershipOk: true,
+        containerMembership: "different containers",
+        siblingOverlap: still,
+        siblingOverlapIds: still ? [pair.a, pair.b] : [],
+        containerRepair: true,
+        repairOutcome: still ? "overlap remains" : "repaired",
+      });
+      void overlapBefore;
+    }
+  }
+
+  private containerById(id: string): Rectangular | null {
+    for (const c of this.leavesUnder.keys()) {
+      if (c.getID() === id) return c;
+    }
+    return null;
   }
 
   /**
@@ -503,6 +785,65 @@ export class LayerPlacementContext {
       hLayerOf: this.hLayerOf,
       vLayerOf: this.vLayerOf,
       decisions: this.decisions.slice(),
+      containerBoxes: this.containerBoxes(),
+      siblingOverlaps: this.siblingOverlaps(),
     };
   }
+}
+
+function uniqueBoundsCompounds(top: Group): CompoundGroup[] {
+  const out: CompoundGroup[] = [];
+  const seen = new Set<number>();
+  const walk = (g: Group): void => {
+    if (!isCompoundGroup(g) || seen.has(g.groupNumber)) return;
+    seen.add(g.groupNumber);
+    if (g.effectivePurpose() === LayoutPurpose.CONTAINER_BOUNDS) out.push(g);
+    walk(g.a);
+    walk(g.b);
+  };
+  walk(top);
+  return out;
+}
+
+function compoundTouches(cg: CompoundGroup, c: Rectangular): boolean {
+  const id = c.getID();
+  return sideContainerIds(cg.a).includes(id) || sideContainerIds(cg.b).includes(id);
+}
+
+function separatingPolarity(
+  bounds: CompoundGroup[],
+  c1: Rectangular,
+  c2: Rectangular,
+): { layout: Layout; first: Rectangular; second: Rectangular; compound: CompoundGroup | null } {
+  const joined = bounds.find((cg) => compoundTouches(cg, c1) && compoundTouches(cg, c2));
+  if (joined != null && isDirectedLayout(joined.layout)) {
+    const layout = joined.layout!;
+    const aFirst = aFirstForLayout(layout);
+    const aHasC1 = sideContainerIds(joined.a).includes(c1.getID());
+    const first = aHasC1 === aFirst ? c1 : c2;
+    const second = first === c1 ? c2 : c1;
+    return { layout, first, second, compound: joined };
+  }
+
+  let horizontal = false;
+  if (joined != null) {
+    const layout = joined.layout;
+    if (layout === Layout.HORIZONTAL) horizontal = true;
+    else if (layout === Layout.VERTICAL) horizontal = false;
+    else {
+      const plane = DirectedGroupAxis.getState(joined);
+      horizontal = plane === MergePlane.Y_FIRST_MERGE;
+    }
+  } else {
+    horizontal = false;
+  }
+
+  const first = c1.getID() < c2.getID() ? c1 : c2;
+  const second = first === c1 ? c2 : c1;
+  return {
+    layout: horizontal ? Layout.RIGHT : Layout.DOWN,
+    first,
+    second,
+    compound: joined ?? null,
+  };
 }

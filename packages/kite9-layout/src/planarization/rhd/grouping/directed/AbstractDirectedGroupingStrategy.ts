@@ -18,6 +18,9 @@ import { ContainerContentsScorer } from "./rules/ContainerContentsScorer.js";
 import { ContainerUndirectedScorer } from "./rules/ContainerUndirectedScorer.js";
 import { PerpLinkedScorer } from "./rules/PerpLinkedScorer.js";
 import { ContainerResidualScorer } from "./rules/ContainerResidualScorer.js";
+import { AxisContainerNeighbourScorer } from "./rules/AxisContainerNeighbourScorer.js";
+import { AxisContainerOppositeSidesScorer } from "./rules/AxisContainerOppositeSidesScorer.js";
+import { ContainerOtherSidesScorer } from "./rules/ContainerOtherSidesScorer.js";
 import { ContainerSidesScorer } from "./rules/ContainerSidesScorer.js";
 import { DirectedMultiScorer } from "./rules/DirectedMultiScorer.js";
 import { DirectedSingleScorer } from "./rules/DirectedSingleScorer.js";
@@ -67,13 +70,16 @@ export abstract class AbstractDirectedGroupingStrategy
    */
   protected readonly scorers: DirectedMergeScorer[] = [
     new DirectedSingleScorer(),
+    new AxisContainerNeighbourScorer(),
+    new AxisContainerOppositeSidesScorer(),
     new DirectedMultiScorer(),
-    new PerpLinkedScorer(),
     new SameOrientationScorer(),
+    new PerpLinkedScorer(),
     new ContainerUndirectedScorer(),
     new ContainerContentsScorer(),
     new ContainerResidualScorer(),
     new ContainerSidesScorer(),
+    new ContainerOtherSidesScorer(),
   ];
 
   constructor(
@@ -205,7 +211,7 @@ export abstract class AbstractDirectedGroupingStrategy
     this.log.send(
       this.log.go()
         ? null
-        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout} aligned=${out.aligned}\n\taxis:${DirectedGroupAxis.getState(out)}\n\tlinks:`,
+        : `Compound Group ${out.groupNumber} created: \n\t${out.a}\n\t${out.b}\n\t${out.layout} purpose=${out.getLayoutPurpose()}\n\taxis:${DirectedGroupAxis.getState(out)}\n\tlinks:`,
       (out.linkManager as DirectedLinkManager).links,
     );
 

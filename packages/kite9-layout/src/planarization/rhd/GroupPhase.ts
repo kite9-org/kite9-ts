@@ -199,7 +199,7 @@ export class GroupPhase implements Logable {
             pos.type === Measurement.PIXELS || pos.type === Measurement.PERCENTAGE;
           const lg = this.groups.createLeafGroup(next, {
             container: ord,
-            direction: next.getPortDirection(),
+            roles: [next.getPortDirection()],
             order: hasPlacement ? portOrder++ : null,
             total: sortedPorts.length,
             count: 1,
@@ -280,7 +280,7 @@ export class GroupPhase implements Logable {
         nextE.addTemporaryContent(gln);
         nextLg = this.groups.createLeafGroup(gln, {
           container: ord,
-          direction: "body",
+          roles: ["body"],
           order: bodyOrder,
           total: contents.length,
           count: 1,
@@ -289,7 +289,7 @@ export class GroupPhase implements Logable {
       } else if (nextLg != null && needsOrder) {
         replaceOrientation(nextLg, {
           container: ord,
-          direction: "body",
+          roles: ["body"],
           order: bodyOrder,
           total: contents.length,
           count: 1,
@@ -440,7 +440,7 @@ export class GroupPhase implements Logable {
       ord.addTemporaryContent(gln);
       const lg = this.groups.createLeafGroup(gln, {
         container: gln.getContainer() ?? ord,
-        direction: side,
+        roles: side == null ? ["body"] : [side],
         order: null,
         total: sideTotals.get(side) ?? 1,
         count: 1,

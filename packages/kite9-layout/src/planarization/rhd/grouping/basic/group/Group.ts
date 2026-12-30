@@ -8,23 +8,22 @@ import type { LeafGroup } from "./LeafGroup.js";
  * Role of a group on one incomplete container.
  *
  * - `Direction` (L/R/U/D) — facing a container side: ports / `-dlN` ends / same-side compounds.
- * - `"body"` — ordered content inside the container (from `getLayout()` L/R/U/D chains).
- * - `"mixed"` — compound joined differing roles on that container (side↔body↔null completion).
- * - `null` — undirected ownership (hub / `-und` / bareleaf); no compass facing.
+ * - `"body"` — content inside the container, including former undirected hubs and promoted children.
  */
-export type ContainerOrientationDirection = Direction | "body" | "mixed" | null;
+export type ContainerRole = Direction | "body";
 
 /**
  * Attachment to one incomplete container. One entry per container on a group.
+ * `roles` is the set of sides and body this group still occupies.
  */
 export type ContainerOrientation = {
   readonly container: Rectangular;
-  readonly direction: ContainerOrientationDirection;
-  /** Rank in the same-direction bucket (0-based), or null if unordered. */
+  readonly roles: readonly ContainerRole[];
+  /** Rank in the same-role bucket (0-based), or null if unordered. */
   readonly order: number | null;
-  /** Live groups with the same direction on this container. */
+  /** Live groups sharing this role bucket on this container. */
   readonly total: number;
-  /** Leaf-groups aggregated in this group for this direction+container. */
+  /** Leaf-groups aggregated in this group for this container. */
   readonly count: number;
 };
 

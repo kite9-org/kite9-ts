@@ -28,11 +28,14 @@ Do not introduce reverse or skip-layer imports (e.g. `basic` → `directed`, `di
 
 Repeat until one compound (or a finished container hierarchy) remains.
 
-Merges run in three stages:
+Merges follow four purposes:
 
-1. **Layers** — along-axis directed merges that preserve the layer system.
-2. **Perpendicular** — cross-axis directed merges. These score when either group is in a live container.
-3. **Live containers** — remaining merges that preserve container nesting. Stage-3 merges score only when `getCommonLiveContainers(a, b, mp)` is non-empty.
+1. **LAYERS** — compounds that fuse a diagram layer: along-axis directed merges, same-side neighbour fusion along the construction axis, empty-middle opposite-side spans, and opposite single-leaver sides. A layer-rung merge that cannot fuse is `LAYER_ORDERING`.
+2. **LAYER_ORDERING** — construction-axis same-side stacks and cross-axis directed merges. Perpendicular merges score when either group is in a live container.
+3. **CONTAINER_BOUNDS** — axis-side and perpendicular-side merges whose two ends belong to different containers. These set the container extents: construction-axis sides on the plane’s construction axis, perpendicular sides on the ordering axis.
+4. **CONTAINER_ORDERING** — remaining merges inside a shared live container: undirected links, body and contents, and side joins whose two ends share a container.
+
+`CONTAINER_BOUNDS` and `CONTAINER_ORDERING` score only when `getCommonLiveContainers(a, b, mp)` is non-empty. Axis-side and perpendicular-side generators are shared; `identifyCombinedGroupLayout` writes `CONTAINER_BOUNDS` only when the ends sit in different containers, otherwise `CONTAINER_ORDERING`.
 
 Generators cast a wide net; scorers are the gate. Details:
 
@@ -52,7 +55,7 @@ Directed leaf/compound groups carry a `DirectedGroupAxis` with a `MergePlane` (M
 
 Compatible merges stay in the same plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST never merge with each other until each side is finished and they combine at a higher undirected level.
 
-**Mental model:** for **Y-first**, axis generators/scorers build columns via U/D; stage 2 groups those columns with cross-axis L/R links; stage 3 continues with same-side stacks. For **X-first**, swap axes.
+**Mental model:** for **Y-first**, LAYERS builds columns via U/D and fuses same-side up/down ports; LAYER_ORDERING groups those columns with ordering-axis stacks and cross-axis L/R links. For **X-first**, swap axes.
 
 ## Live containers
 
@@ -66,13 +69,13 @@ Container merging is bottom-up:
 
 So a container is live only while children are done and its own contents are still merging — not before, not after. Stage-3 generators wait on a shared live container; stage-2 perpendicular merges need either group in a live container. Along-axis directed merges can span containers. A container is live on `mp` only via `isContainerLive(c, mp)`. See generator README **Live containers**.
 
-CSI role buckets (compass side, `"body"`, `null`, `"mixed"`) stay in sync as groups enter, merge, change plane, and promote. Same-side and sides generators read those buckets. Orientation `total` / `count` remain for logs.
+CSI role buckets (compass side and `"body"`) stay in sync as groups enter, merge, change plane, and promote. A group with several roles is listed in each matching bucket. Same-side and sides generators read those buckets. Orientation `total` / `count` remain for logs.
 
 ## Compound layout
 
-When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout / `aligned` from the merge that just won: stage-1 along-axis link layout, stage-2 cross-axis link layout, or the stage-3 live-container type table. Orientation model: [`basic/group/README.md`](basic/group/README.md).
+When a compound is created, `identifyCombinedGroupLayout` (in [`directed/`](directed/README.md)) sets layout and `LayoutPurpose` from the four grouping purposes and the merge plane. Purpose `LAYERS` means the compound fuses a layer. Orientation model: [`basic/group/README.md`](basic/group/README.md).
 
 ## Related
 
-- [`directed/README.md`](directed/README.md) — MergePlane, directed groups, layout set-points
+- [`directed/README.md`](directed/README.md) — MergePlane, directed groups, layout purpose
 - Layout / placement of the finished group tree: [`../layout/README.md`](../layout/README.md)

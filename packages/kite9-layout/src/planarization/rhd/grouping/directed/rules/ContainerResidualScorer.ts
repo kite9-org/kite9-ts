@@ -1,7 +1,7 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_CONTENTS } from "../merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../merge/priorities.js";
 import { isContentsPair, passesLeaversGate } from "./predicates.js";
 
 /**
@@ -10,7 +10,7 @@ import { isContentsPair, passesLeaversGate } from "./predicates.js";
  */
 export class ContainerResidualScorer implements DirectedMergeScorer {
   minimumPossibleScore(): number {
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 
   score(mo: DirectedMergeOption, ms: DirectedMergeState): number | null {
@@ -20,6 +20,6 @@ export class ContainerResidualScorer implements DirectedMergeScorer {
     if (a.getLink(b) != null) return null;
     if (isContentsPair(a, b, ms, mp) == null) return null;
     if (!passesLeaversGate(a, b, mp, ms)) return null;
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 }

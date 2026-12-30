@@ -9,8 +9,8 @@ import {
 } from "../helpers/placement-bounds.js";
 
 /**
- * P-numbers match the two-stage ladder in `priorities.ts` (`P0000` = 0,
- * `P0010` = 10, … `P1000` = 1000). Multiple tests may share a decade.
+ * P-numbers are historical fixture ids. Current decades live in
+ * `priorities.ts`. Multiple tests may share a rung.
  * Each fixture runs on both axes: `_H` keeps the authored directions
  * below; `_V` swaps right↔down and left↔up.
  */
@@ -77,6 +77,58 @@ for (const axis of AXES) {
     },
   );
 
+  // --- AXIS_CONTAINER_NEIGHBOUR ---
+  // Two down-side exits from A fuse along X-first into one row.
+  checkLayout(
+    name("test_P0001_AxisContainerNeighbour", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("X")}
+      {glyph("Y")}
+      {link("ax", "A", "X", { drawDirection: d(axis, "down") })}
+      {link("ay", "A", "Y", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ positions }) {
+        expect(positions, "RHD leaf positions").toBeDefined();
+        const a = leafBounds(positions!, "A");
+        const x = leafBounds(positions!, "X");
+        const y = leafBounds(positions!, "Y");
+        const aLeaves = positions!.leaves.filter((leaf) => leaf.containerId === "A");
+        expect(aLeaves, "A attachment leaves").toHaveLength(2);
+        if (axis === "H") {
+          expect(a.bottom, "A above X").toBeLessThanOrEqual(x.top);
+          expect(a.bottom, "A above Y").toBeLessThanOrEqual(y.top);
+          expect(aLeaves[0]!.minY, "A ports share a row").toBe(aLeaves[1]!.minY);
+        } else {
+          expect(a.right, "A left of X").toBeLessThanOrEqual(x.left);
+          expect(a.right, "A left of Y").toBeLessThanOrEqual(y.left);
+          expect(aLeaves[0]!.minX, "A ports share a column").toBe(aLeaves[1]!.minX);
+        }
+      },
+    },
+  );
+
+  // --- AXIS_CONTAINER_OPPOSITE_SIDES ---
+  // Empty-middle container with a single directed link on each construction-axis side.
+  checkLayout(
+    name("test_P0002_AxisContainerOppositeSides", axis),
+    <kite9-diagram id="dia">
+      {glyph("Left")}
+      <kite9-container id="C" />
+      {glyph("Right")}
+      {link("lc", "Left", "C", { drawDirection: d(axis, "right") })}
+      {link("cr", "C", "Right", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectOrderAlong(layout, ["Left", "C", "Right"], along(axis, "horizontal"));
+      },
+    },
+  );
+
   // --- 10 AXIS_MULTI_NEIGHBOUR ---
   checkLayout(
     name("test_P0010_AxisMultiNeighbour", axis),
@@ -100,7 +152,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_SAME_SIDE (former axis buddy) ---
+  // --- AXIS_CONTAINER_NEIGHBOUR (former axis buddy; two down links) ---
   checkLayout(
     name("test_P0030_AxisAligned", axis),
     <kite9-diagram id="dia">
@@ -120,7 +172,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_SAME_SIDE ---
+  // --- CONTAINER_SIDE_PERFECT / former CONTAINER_SAME_SIDE ---
   checkLayout(
     name("test_P0030_ContainerSameSide", axis),
     <kite9-diagram id="dia">
@@ -152,7 +204,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 30 CONTAINER_SAME_SIDE (former axis buddy unsure) ---
+  // --- AXIS_CONTAINER_NEIGHBOUR (former axis buddy unsure; two down links) ---
   checkLayout(
     name("test_P0030_AxisAlignedUnsure", axis),
     <kite9-diagram id="dia">
@@ -170,13 +222,12 @@ for (const axis of AXES) {
     {
       checks: soft,
       assertRun({ layout }) {
-        test.fail(axis === "V", "Axis half-buddy A < X < Y < B holds on H but not after axis swap");
         expectOrderAlong(layout, ["A", "X", "Y", "B"], along(axis, "horizontal"));
       },
     },
   );
 
-  // --- 20 PERP_LINKED (cross-axis directed) ---
+  // --- PERP_LINKED (cross-axis directed) ---
   // Seeds along one axis put A/B on that plane so a cross-axis link is linked.
   checkLayout(
     name("test_P0020_PerpSingleNeighbour", axis),
@@ -197,7 +248,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 PERP_LINKED (former perp aligned) ---
+  // --- PERP_LINKED (former perp aligned) ---
   checkLayout(
     name("test_P0020_PerpAligned", axis),
     <kite9-diagram id="dia">
@@ -248,7 +299,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 PERP_LINKED (former perp multi) ---
+  // --- PERP_LINKED (former perp multi) ---
   checkLayout(
     name("test_P0020_PerpMultiNeighbour", axis),
     <kite9-diagram id="dia">
@@ -293,7 +344,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 20 PERP_LINKED (former perp buddy unsure) ---
+  // --- PERP_LINKED (former perp buddy unsure) ---
   checkLayout(
     name("test_P0020_PerpAlignedUnsure", axis),
     <kite9-diagram id="dia">
@@ -315,13 +366,12 @@ for (const axis of AXES) {
     {
       checks: soft,
       assertRun({ layout }) {
-        test.fail(axis === "V", "Perp half-buddy chain order holds on H but not after axis swap");
         expectOrderAlong(layout, ["A", "X", "Y", "B"], along(axis, "vertical"));
       },
     },
   );
 
-  // --- 40 CONTAINER_UNDIRECTED ---
+  // --- CONTAINER_UNDIRECTED ---
   checkLayout(
     name("test_P0040_UndirectedSingleNeighbour", axis),
     <kite9-diagram id="dia">
@@ -345,7 +395,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 40 CONTAINER_UNDIRECTED (former undirected buddy) ---
+  // --- CONTAINER_UNDIRECTED (former undirected buddy) ---
   checkLayout(
     name("test_P0040_UndirectedAligned", axis),
     <kite9-diagram id="dia">
@@ -364,7 +414,7 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 50 CONTAINER_CONTENTS ---
+  // --- CONTAINER_NEIGHBOUR ---
   // Midchain must land before residual ordinal merges close the flat branches.
   checkLayout(
     name("test_P0050_ContainerNeighbourMidChain", axis),
@@ -416,7 +466,9 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 60 CONTAINER_SIDES ---
+  // --- CONTAINER_AXIS_SIDE ---
+  // P0060 checks the container-plus-exit layout. P0070 joins Body left/right
+  // as CONTAINER_AXIS_SIDE before the down side attaches.
   checkLayout(
     name("test_P0060_ContainerSides", axis),
     <kite9-diagram id="dia">
@@ -461,10 +513,39 @@ for (const axis of AXES) {
     },
   );
 
-  // --- 70 AXIS_COMBINE ---
+  // --- CONTAINER_PERP_SIDE ---
+  // The down side waits until the left/right/body axis strip is assembled.
+  checkLayout(
+    name("test_P0070_ContainerOtherSides", axis),
+    <kite9-diagram id="dia">
+      {glyph("Left")}
+      <kite9-container id="C">{glyph("Body")}</kite9-container>
+      {glyph("Right")}
+      {glyph("Bottom")}
+      {link("lb", "Left", "Body", { drawDirection: d(axis, "right") })}
+      {link("br", "Body", "Right", { drawDirection: d(axis, "right") })}
+      {link("bb", "Body", "Bottom", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        const orderAlong = along(axis, "horizontal");
+        expectOrderAlong(layout, ["Left", "Body", "Right"], orderAlong);
+        const body = placementBounds(layout, "Body");
+        const bottom = placementBounds(layout, "Bottom");
+        if (orderAlong === "horizontal") {
+          expect(body.bottom, "Body above Bottom").toBeLessThan(bottom.top);
+        } else {
+          expect(body.right, "Body left of Bottom").toBeLessThan(bottom.left);
+        }
+      },
+    },
+  );
+
+  // --- AXIS_COMBINE ---
   // Same-leaf X and Y compounds combine after both planes have finished.
   checkLayout(
-    name("test_P0070_AxisCombine", axis),
+    name("test_P0080_AxisCombine", axis),
     <kite9-diagram id="dia">
       {glyph("A")}
       {glyph("B")}

@@ -5,7 +5,7 @@ import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.j
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_CONTENTS } from "../../directed/merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../../directed/merge/priorities.js";
 import { isContentsGroup } from "../../directed/rules/predicates.js";
 
 /**
@@ -83,7 +83,7 @@ export class ContainerUndirectedNeighbourMergeGenerator extends AbstractMergeGen
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {

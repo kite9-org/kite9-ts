@@ -1,16 +1,17 @@
 import type { Rectangular } from "@kite9/model";
 import { orientationFor } from "../../basic/group/container-orientation.js";
+import { isContentsGroup } from "../../directed/rules/predicates.js";
 import type { Group } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
 import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_CONTENTS } from "../../directed/merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../../directed/merge/priorities.js";
 
 /**
- * Ordered body chains and unlinked body/null contents on a live container.
- * Floor {@link CONTAINER_CONTENTS}.
+ * Ordered body chains and unlinked body-only contents on a live container.
+ * Floor {@link CONTAINER_NEIGHBOUR}.
  */
 export class ContainerContentsMergeGenerator extends AbstractMergeGenerator {
   alreadyDone: Map<Rectangular, Map<MergePlane, Set<Group>>> = new Map();
@@ -57,7 +58,7 @@ export class ContainerContentsMergeGenerator extends AbstractMergeGenerator {
     for (const group of csi.contents) {
       if (!mergePlaneMatches(mp, DirectedGroupAxis.getState(group))) continue;
       myAlreadyDone.add(group);
-      if (csi.bodyBucket.has(group) || csi.nullBucket.has(group)) {
+      if (isContentsGroup(group, c)) {
         contents.push(group);
       }
     }
@@ -81,7 +82,7 @@ export class ContainerContentsMergeGenerator extends AbstractMergeGenerator {
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_CONTENTS;
+    return CONTAINER_NEIGHBOUR;
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {

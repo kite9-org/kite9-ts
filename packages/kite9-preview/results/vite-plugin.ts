@@ -292,6 +292,7 @@ function scanKindSuite(
     const base = publicBase(kind, suite, name);
     const png = path.join(dir, `${name}.png`);
     const positions = path.join(dir, `${name}-positions.png`);
+    const positionsJson = path.join(dir, `${name}-positions.json`);
     const compaction = path.join(dir, `${name}-compaction.png`);
     const logFile = path.join(dir, `${name}-log.txt`);
     const inputHtml = path.join(dir, `${name}-input.html`);
@@ -310,7 +311,7 @@ function scanKindSuite(
       viewUrl: existsSync(html) ? `${base}.html` : "",
       previewUrl: existsSync(png) ? `${base}.png` : undefined,
       positionsUrl: existsSync(positions) ? `${base}-positions.png` : undefined,
-      positionsViewUrl: existsSync(positions)
+      positionsViewUrl: existsSync(positionsJson)
         ? `/positions-view/${kind}/${suite}/${name}`
         : undefined,
       compactionUrl: existsSync(compaction)
@@ -517,13 +518,13 @@ function mountOutputsTree(
           const parts = rel.split("/").filter(Boolean);
           // outputs/{kind}/{suite}/{name}/{name}.html
           const suiteFromRel = parts.length >= 4 ? parts[1]! : parts[0]!;
-          const positionsPng = path.join(dir, `${name}-positions.png`);
+          const positionsJson = path.join(dir, `${name}-positions.json`);
           html = buildViewHtml(name, readFileSync(inputPath, "utf8"), kind, {
             layoutJsonUrl,
             suite: suiteFromRel,
             compareExpected: comparesExpected(kind, suiteFromRel, name),
             canAccept: canAcceptLayout(kind, suiteFromRel, name),
-            positionsViewUrl: existsSync(positionsPng)
+            positionsViewUrl: existsSync(positionsJson)
               ? `/positions-view/${kind}/${suiteFromRel}/${name}`
               : null,
           });
@@ -616,14 +617,8 @@ export function kite9ResultsPlugin(): Plugin {
             return;
           }
           const dir = resultDir(kind, suite, name);
-          const positionsPath = path.join(dir, `${name}-positions.png`);
           const positionsJsonPath = path.join(dir, `${name}-positions.json`);
           const logPath = path.join(dir, `${name}-log.txt`);
-          if (!existsSync(positionsPath)) {
-            res.statusCode = 404;
-            res.end("Positions PNG missing");
-            return;
-          }
           if (!existsSync(positionsJsonPath)) {
             res.statusCode = 404;
             res.end(

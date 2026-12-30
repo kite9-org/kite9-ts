@@ -7,13 +7,21 @@ import {
   type Rectangular,
 } from "@kite9/model";
 import {
-  isCompassDirection,
+  canOppositeSides,
+  hasRole,
+  isBodyOnly,
   orientationFor,
+  singleCompassRole,
 } from "../../basic/group/container-orientation.js";
-import type { ContainerOrientationDirection, Group } from "../../basic/group/Group.js";
+import { fusesLayers } from "../../basic/group/CompoundGroup.js";
+import {
+  isCompoundGroup,
+  type ContainerOrientation,
+  type ContainerRole,
+  type Group,
+} from "../../basic/group/Group.js";
 import type { ContainerStateInfo, DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { MergePlane } from "../merge/MergePlane.js";
-import { DirectedGroupAxis } from "../group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../group/DirectedLinkManager.js";
 
 /** First common live container on `mp`, if any. */
@@ -60,23 +68,6 @@ export function eitherInLiveContainer(
 }
 
 /**
- * True when `a` and `b` already share the parent created by merging them on the
- * other directed plane. The kept leaves still carry that link, which is
- * cross-axis on the new plane; it is not a fresh perpendicular merge.
- */
-export function alreadyJoinedOnOtherPlane(a: Group, b: Group, mp: MergePlane): boolean {
-  const aa = DirectedGroupAxis.getType(a);
-  const bb = DirectedGroupAxis.getType(b);
-  if (mp === MergePlane.X_FIRST_MERGE) {
-    return aa.horizParentGroup != null && aa.horizParentGroup === bb.horizParentGroup;
-  }
-  if (mp === MergePlane.Y_FIRST_MERGE) {
-    return aa.vertParentGroup != null && aa.vertParentGroup === bb.vertParentGroup;
-  }
-  return false;
-}
-
-/**
  * Same compass side on a shared live container.
  * Ordered `|Δorder|===1` and unordered same-side peers both qualify.
  */
@@ -92,21 +83,99 @@ export function isSameSidePair(
     const oa = orientationFor(a, container);
     const ob = orientationFor(b, container);
     if (oa == null || ob == null) continue;
-    if (!isCompassDirection(oa.direction) || oa.direction !== ob.direction) continue;
-    const bucket = csi.sideBuckets.get(oa.direction);
+    const side = singleCompassRole(oa);
+    if (side == null || singleCompassRole(ob) !== side) continue;
+    const bucket = csi.sideBuckets.get(side);
     if (bucket == null || !bucket.has(a) || !bucket.has(b)) continue;
     if (oa.order == null && ob.order == null) {
-      return { container, direction: oa.direction };
+      return { container, direction: side };
     }
     if (oa.order == null || ob.order == null) continue;
     if (Math.abs(oa.order - ob.order) !== 1) continue;
-    return { container, direction: oa.direction };
+    return { container, direction: side };
   }
   return null;
 }
 
-export function isContentsRole(d: ContainerOrientationDirection): boolean {
-  return d === "body" || d == null;
+function sideOnList(
+  hit: { container: Rectangular; direction: Direction } | null,
+  sides: readonly Direction[],
+): { container: Rectangular; direction: Direction } | null {
+  if (hit == null) return null;
+  return sides.includes(hit.direction) ? hit : null;
+}
+
+/**
+ * Edge nodes that sit beside each other along the plane’s join axis.
+ * X-first joins left/right, so the pair is on the top or bottom edge.
+ * Y-first joins up/down, so the pair is on the left or right edge.
+ */
+export function isAxisContainerNeighbourPair(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): { container: Rectangular; direction: Direction } | null {
+  const hit = isSameSidePair(a, b, ms, mp);
+  if (hit == null) return null;
+  return sideOnList(hit, containerOtherSides(hit.container, mp));
+}
+
+/**
+ * Same construction-axis side on a shared live container.
+ * X-first: left or right. Y-first: up or down.
+ */
+export function isContainerSidePair(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): { container: Rectangular; direction: Direction } | null {
+  const hit = isSameSidePair(a, b, ms, mp);
+  if (hit == null) return null;
+  return sideOnList(hit, containerAxisSides(hit.container, mp));
+}
+
+function isLayerCapable(g: Group): boolean {
+  return !isCompoundGroup(g) || fusesLayers(g);
+}
+
+function soleSideOccupant(
+  csi: ContainerStateInfo,
+  side: Direction,
+  g: Group,
+): boolean {
+  const bucket = csi.sideBuckets.get(side);
+  return bucket != null && bucket.size === 1 && bucket.has(g);
+}
+
+/**
+ * Opposite construction-axis sides, empty body, one layer-capable group on
+ * each side after neighbour fusion.
+ */
+export function isAxisContainerOppositeSidesPair(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): Rectangular | null {
+  if (!isLayerCapable(a) || !isLayerCapable(b)) return null;
+  for (const container of ms.getCommonLiveContainers(a, b, mp)) {
+    const csi = ms.getStateFor(container, mp);
+    if (csi == null) continue;
+    if (csi.bodyBucket.size > 0) continue;
+    const oa = orientationFor(a, container);
+    const ob = orientationFor(b, container);
+    if (oa == null || ob == null) continue;
+    const sa = singleCompassRole(oa);
+    const sb = singleCompassRole(ob);
+    if (!canOppositeSides(sa, sb) || sa == null || sb == null) continue;
+    const axis = containerAxisSides(container, mp);
+    if (!axis.includes(sa) || !axis.includes(sb)) continue;
+    if (!soleSideOccupant(csi, sa, a) || !soleSideOccupant(csi, sb, b)) continue;
+    return container;
+  }
+  return null;
 }
 
 export function isContentsGroup(
@@ -114,11 +183,10 @@ export function isContentsGroup(
   container: Rectangular,
 ): boolean {
   const o = orientationFor(g, container);
-  if (o == null) return false;
-  return isContentsRole(o.direction);
+  return o != null && isBodyOnly(o);
 }
 
-/** Unlinked body / null / mixed-without-remaining-side contents. */
+/** Unlinked body contents on a shared live container. */
 export function isContentsPair(
   a: Group,
   b: Group,
@@ -141,13 +209,7 @@ function isContentsMember(
   csi: ContainerStateInfo,
 ): boolean {
   const o = orientationFor(g, container);
-  if (o == null) return false;
-  if (o.direction === "body") return csi.bodyBucket.has(g);
-  if (o.direction == null) return csi.nullBucket.has(g);
-  if (o.direction === "mixed") {
-    return csi.mixedBucket.has(g) && !csiHasCompassSide(csi);
-  }
-  return false;
+  return o != null && isBodyOnly(o) && csi.bodyBucket.has(g);
 }
 
 export function csiHasCompassSide(csi: ContainerStateInfo): boolean {
@@ -158,36 +220,226 @@ export function csiHasCompassSide(csi: ContainerStateInfo): boolean {
 }
 
 /**
- * Side assembly on a shared live container: side↔body, side↔null,
- * opposite sides, adjacent L-shape, mixed/remainder↔side, mixed×mixed with a remaining side.
+ * Axis sides for this plane. X-first owns left/right; Y-first owns up/down.
+ * Undirected follows the container layout, else left/right.
  */
-export function isSidesPair(
+export function containerAxisSides(
+  container: Rectangular,
+  mp: MergePlane,
+): readonly Direction[] {
+  if (mp === MergePlane.Y_FIRST_MERGE) return [Direction.UP, Direction.DOWN];
+  if (mp === MergePlane.X_FIRST_MERGE) return [Direction.LEFT, Direction.RIGHT];
+  const layout = container.getLayout();
+  if (
+    layout === Layout.UP ||
+    layout === Layout.DOWN ||
+    layout === Layout.VERTICAL
+  ) {
+    return [Direction.UP, Direction.DOWN];
+  }
+  return [Direction.LEFT, Direction.RIGHT];
+}
+
+export function containerOtherSides(
+  container: Rectangular,
+  mp: MergePlane,
+): readonly Direction[] {
+  const axis = containerAxisSides(container, mp);
+  return axis[0] === Direction.LEFT
+    ? [Direction.UP, Direction.DOWN]
+    : [Direction.LEFT, Direction.RIGHT];
+}
+
+function rolesWithinAxis(
+  o: ContainerOrientation,
+  axis: readonly Direction[],
+): boolean {
+  const allowed = new Set<ContainerRole>([...axis, "body"]);
+  return o.roles.every((role) => allowed.has(role));
+}
+
+function hasOtherSide(
+  o: ContainerOrientation,
+  other: readonly Direction[],
+): boolean {
+  return other.some((side) => hasRole(o, side));
+}
+
+function pureSameSide(oa: ContainerOrientation, ob: ContainerOrientation): boolean {
+  const side = singleCompassRole(oa);
+  return side != null && singleCompassRole(ob) === side;
+}
+
+function hasBodyRole(o: ContainerOrientation): boolean {
+  return isBodyOnly(o) || o.roles.includes("body");
+}
+
+function hasAxisSide(
+  o: ContainerOrientation,
+  axis: readonly Direction[],
+): boolean {
+  return axis.some((side) => hasRole(o, side));
+}
+
+/**
+ * Axis-side to content: one child occupies a construction-axis side and the
+ * other is body/content. Opposite pure sides with remaining body stay apart
+ * until a side has joined the content.
+ */
+export function isAxisSidesPair(
   a: Group,
   b: Group,
   ms: DirectedMergeState,
   mp: MergePlane,
 ): Rectangular | null {
   for (const container of ms.getCommonLiveContainers(a, b, mp)) {
-    const csi = ms.getStateFor(container, mp);
-    if (csi == null) continue;
     const oa = orientationFor(a, container);
     const ob = orientationFor(b, container);
     if (oa == null || ob == null) continue;
-    if (oa.direction === ob.direction && isCompassDirection(oa.direction)) continue;
-    const aSide = isCompassDirection(oa.direction);
-    const bSide = isCompassDirection(ob.direction);
-    if (aSide && bSide) return container;
-    if (aSide && isRemainderOrContents(ob.direction)) return container;
-    if (bSide && isRemainderOrContents(oa.direction)) return container;
-    if (oa.direction === "mixed" && ob.direction === "mixed" && csiHasCompassSide(csi)) {
-      return container;
-    }
+    if (pureSameSide(oa, ob)) continue;
+    if (isBodyOnly(oa) && isBodyOnly(ob)) continue;
+    const axis = containerAxisSides(container, mp);
+    if (!rolesWithinAxis(oa, axis) || !rolesWithinAxis(ob, axis)) continue;
+    const aSide = hasAxisSide(oa, axis);
+    const bSide = hasAxisSide(ob, axis);
+    const aBody = hasBodyRole(oa);
+    const bBody = hasBodyRole(ob);
+    if ((aSide && bBody) || (bSide && aBody)) return container;
   }
   return null;
 }
 
-function isRemainderOrContents(d: ContainerOrientationDirection): boolean {
-  return d === "body" || d === "mixed" || d == null;
+function outsidePair(g: Group, a: Group, b: Group): boolean {
+  return g !== a && g !== b && !a.contains(g) && !b.contains(g);
+}
+
+function occupiesPerpSide(
+  g: Group,
+  container: Rectangular,
+  mp: MergePlane,
+): boolean {
+  const o = orientationFor(g, container);
+  if (o == null) return false;
+  return containerOtherSides(container, mp).some((side) => hasRole(o, side));
+}
+
+/**
+ * True when a live group outside `a ∪ b` occupies a perpendicular side of a
+ * container that `a` or `b` also meets. Those are the perpendicular linked
+ * groups a same-side stack would exclude.
+ */
+export function hasExternalPerpLinkedGroup(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  const seen = new Set<Group>();
+  for (const container of [...ms.containersFor(a), ...ms.containersFor(b)]) {
+    if (!ms.isContainerLive(container, mp)) continue;
+    const csi = ms.getStateFor(container, mp);
+    if (csi == null) continue;
+    for (const g of csi.contents) {
+      if (seen.has(g)) continue;
+      seen.add(g);
+      if (!outsidePair(g, a, b)) continue;
+      if (occupiesPerpSide(g, container, mp)) return true;
+    }
+  }
+  return false;
+}
+
+function isSameSideOnContainer(
+  a: Group,
+  b: Group,
+  container: Rectangular,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  if (!ms.isContainerLive(container, mp)) return false;
+  const csi = ms.getStateFor(container, mp);
+  if (csi == null) return false;
+  const oa = orientationFor(a, container);
+  const ob = orientationFor(b, container);
+  if (oa == null || ob == null) return false;
+  const side = singleCompassRole(oa);
+  if (side == null || singleCompassRole(ob) !== side) return false;
+  if (!containerAxisSides(container, mp).includes(side)) return false;
+  const bucket = csi.sideBuckets.get(side);
+  if (bucket == null || !bucket.has(a) || !bucket.has(b)) return false;
+  if (oa.order == null && ob.order == null) return true;
+  if (oa.order == null || ob.order == null) return false;
+  return Math.abs(oa.order - ob.order) === 1;
+}
+
+/**
+ * True when `g` still has a live construction-axis same-side partner on
+ * `container`. Side assembly waits while that partner can still stack
+ * with `g` on the container being assembled.
+ */
+export function hasLiveSameSidePartner(
+  g: Group,
+  container: Rectangular,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  if (!ms.isContainerLive(container, mp)) return false;
+  const csi = ms.getStateFor(container, mp);
+  if (csi == null) return false;
+  const og = orientationFor(g, container);
+  const side = og == null ? null : singleCompassRole(og);
+  if (side == null) return false;
+  if (!containerAxisSides(container, mp).includes(side)) return false;
+  const bucket = csi.sideBuckets.get(side);
+  if (bucket == null) return false;
+  for (const other of bucket) {
+    if (other === g) continue;
+    if (isSameSideOnContainer(g, other, container, ms, mp)) return true;
+  }
+  return false;
+}
+
+/**
+ * True when either group still has a construction-axis same-side partner
+ * on a live container the proposed pair shares.
+ */
+export function pairHasLiveSameSidePartner(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): boolean {
+  for (const container of ms.getCommonLiveContainers(a, b, mp)) {
+    if (
+      hasLiveSameSidePartner(a, container, ms, mp) ||
+      hasLiveSameSidePartner(b, container, ms, mp)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Other-side assembly: at least one group carries an off-axis side, and the
+ * pair is not a pure same-side stack.
+ */
+export function isOtherSidesPair(
+  a: Group,
+  b: Group,
+  ms: DirectedMergeState,
+  mp: MergePlane,
+): Rectangular | null {
+  for (const container of ms.getCommonLiveContainers(a, b, mp)) {
+    const oa = orientationFor(a, container);
+    const ob = orientationFor(b, container);
+    if (oa == null || ob == null) continue;
+    if (pureSameSide(oa, ob)) continue;
+    if (isBodyOnly(oa) && isBodyOnly(ob)) continue;
+    const other = containerOtherSides(container, mp);
+    if (hasOtherSide(oa, other) || hasOtherSide(ob, other)) return container;
+  }
+  return null;
 }
 
 export type DirectedNearestMatch = {
@@ -195,6 +447,18 @@ export type DirectedNearestMatch = {
   aGroups: ReadonlyArray<Group>;
   bGroups: ReadonlyArray<Group>;
 };
+
+/**
+ * Cross-glyph links stay out of container. A mutual single may still merge
+ * across that gap; a multi-neighbour match waits until both groups share a
+ * container. Same rule on both axes.
+ */
+export function perpLinkAllowsMerge(a: Group, b: Group, mp: MergePlane): boolean {
+  const ld = a.getLink(b);
+  if (ld != null && (ld as { inContainer?: boolean }).inContainer) return true;
+  const hit = mutualDirectedNearest(a, b, mp);
+  return hit != null && hit.aGroups.length === 1 && hit.bGroups.length === 1;
+}
 
 /** Mutual nearest directed neighbours (not in-container-only). */
 export function mutualDirectedNearest(

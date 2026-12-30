@@ -48,7 +48,42 @@
         box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
         max-width: 100%;
       }
-      .mount img { display: block; max-width: 100%; height: auto; }
+      .mount svg { display: block; max-width: 100%; height: auto; }
+      .mount .hover-group { cursor: default; }
+      .group-tip {
+        position: fixed;
+        z-index: 30;
+        pointer-events: none;
+        padding: 0.2rem 0.45rem;
+        border-radius: 4px;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.75rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 24%);
+      }
+      .axis-toggles {
+        display: flex; flex-wrap: wrap; gap: 0.4rem;
+        margin: 0 0 0.55rem;
+      }
+      .axis-toggles button {
+        font: inherit; font-size: 0.78rem; cursor: pointer;
+        border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+        border-radius: 6px; padding: 0.22rem 0.55rem;
+      }
+      .axis-toggles button[data-axis-toggle="X_FIRST_MERGE"] { border-color: #7dd3fc; }
+      .axis-toggles button[data-axis-toggle="Y_FIRST_MERGE"] { border-color: #fca5a5; }
+      .axis-toggles button[data-axis-toggle="UNDIRECTED"] { border-color: #111111; }
+      .axis-toggles button[aria-pressed="true"][data-axis-toggle="X_FIRST_MERGE"] {
+        background: #e0f2fe; color: #0369a1;
+      }
+      .axis-toggles button[aria-pressed="true"][data-axis-toggle="Y_FIRST_MERGE"] {
+        background: #fee2e2; color: #b91c1c;
+      }
+      .axis-toggles button[aria-pressed="true"][data-axis-toggle="UNDIRECTED"] {
+        background: #111111; color: #fff;
+      }
       .leaves-scroll {
         margin: 0;
         overflow: auto;
@@ -147,6 +182,17 @@
         color: #64748b;
       }
       table.layers-table td.num { text-align: right; white-space: nowrap; width: 4rem; }
+      table.layers-table td.group-cell {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        line-height: 1.25;
+      }
+      table.layers-table td.group-cell .group-id { font-weight: 600; }
+      table.layers-table td.group-cell .muted {
+        color: #64748b;
+        font-size: 0.68rem;
+        font-family: ui-monospace, monospace;
+      }
       table.layers-table td.matrix {
         padding: 0.35rem 0.4rem;
         min-width: 12rem;
@@ -180,7 +226,17 @@
         white-space: nowrap;
       }
       table.layers-table td.chosen .chosen-label { margin-right: 0.4rem; vertical-align: middle; }
-      table.layers-table td.cycle { font-family: ui-monospace, monospace; font-size: 0.75rem; white-space: nowrap; }
+      table.layers-table td.cycle {
+        font-family: ui-monospace, monospace;
+        font-size: 0.75rem;
+        white-space: normal;
+        vertical-align: top;
+        line-height: 1.4;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+        min-width: 8rem;
+      }
+      table.layers-table td.cycle div { display: block; }
       table.layers-table td.muted { color: #64748b; }
       table.layers-table td.assumption-violated {
         background: #fecaca;
@@ -310,9 +366,12 @@
     <div class="workspace">
       <section class="panel">
         <h2>Positions</h2>
-        <div class="mount">
-          <img src="__POSITIONS_URL__" alt="__NAME__ positions" />
+        <div class="axis-toggles" role="group" aria-label="Group axis overlays">
+          <button type="button" data-axis-toggle="X_FIRST_MERGE" aria-pressed="false">X_FIRST</button>
+          <button type="button" data-axis-toggle="Y_FIRST_MERGE" aria-pressed="false">Y_FIRST</button>
+          <button type="button" data-axis-toggle="UNDIRECTED" aria-pressed="false">UNDIRECTED</button>
         </div>
+        <div class="mount" id="positions-svg"></div>
       </section>
       <section class="panel leaves">
         <h2>Leaves</h2>
@@ -356,10 +415,19 @@
     </div>
     <div class="layout-log">
       <section class="panel">
-        <h2>Layer decisions (queue order)</h2>
+        <h2>Layer decisions (purpose order)</h2>
         <p class="leaves-summary">__LAYER_DECISIONS_SUMMARY__</p>
         <div class="layers-scroll">
           __LAYER_DECISIONS_TABLE__
+        </div>
+      </section>
+    </div>
+    <div class="layout-log">
+      <section class="panel">
+        <h2>Container boxes</h2>
+        <p class="leaves-summary">__CONTAINER_BOXES_SUMMARY__</p>
+        <div class="layers-scroll">
+          __CONTAINER_BOXES_TABLE__
         </div>
       </section>
     </div>
@@ -378,6 +446,8 @@
       </section>
     </div>
     
+    <script type="application/json" id="positions-data">__POSITIONS_DATA__</script>
     <script type="module" src="__POSITIONS_CLIENT__"></script>
+    <script type="module" src="__POSITIONS_SVG_CLIENT__"></script>
   </body>
 </html>

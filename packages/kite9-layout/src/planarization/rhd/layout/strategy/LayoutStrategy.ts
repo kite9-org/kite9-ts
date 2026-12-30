@@ -1,4 +1,5 @@
 import type { GroupResult } from "../../grouping/GroupResult.js";
+import type { LayoutPurpose } from "../../grouping/basic/group/CompoundGroup.js";
 import type { LayoutQueue } from "../queue/LayoutQueue.js";
 
 /**
@@ -7,5 +8,5 @@ import type { LayoutQueue } from "../queue/LayoutQueue.js";
  * @author robmoffat
  */
 export interface LayoutStrategy {
-  layout(mr: GroupResult, emptyQueue: LayoutQueue): void;
+  layout(mr: GroupResult, emptyQueue: LayoutQueue, purpose?: LayoutPurpose): void;
 }

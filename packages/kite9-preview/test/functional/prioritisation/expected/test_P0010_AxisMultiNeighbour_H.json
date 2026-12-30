@@ -1,6 +1,6 @@
 {
   "grid": {
-    "contentCols": 6,
+    "contentCols": 3,
     "contentRows": 3
   },
   "placements": [
@@ -17,12 +17,12 @@
     },
     {
       "id": "C",
-      "col": 4,
+      "col": 1,
       "row": 3
     },
     {
       "id": "H",
-      "col": 6,
+      "col": 3,
       "row": 2,
       "rowEnd": 3
     },
@@ -173,9 +173,6 @@
       "contentColSizes": [
         56,
         40,
-        55,
-        55,
-        40,
         56
       ],
       "contentRowSizes": [
@@ -185,9 +182,6 @@
       ],
       "colSizes": [
         56,
-        40,
-        55,
-        55,
         40,
         56
       ],
@@ -280,14 +274,6 @@
         {
           "yi": 1,
           "track": "h1s:A.r"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        },
-        {
-          "xi": 4,
-          "track": "v3"
         }
       ]
     },
@@ -296,8 +282,8 @@
       "endId": "H__hub__left__1",
       "route": [
         {
-          "xi": 4,
-          "track": "v3"
+          "xi": 1,
+          "track": "v1"
         },
         {
           "yi": 2,

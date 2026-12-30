@@ -1,7 +1,7 @@
 {
   "grid": {
     "contentCols": 3,
-    "contentRows": 6
+    "contentRows": 3
   },
   "placements": [
     {
@@ -18,12 +18,12 @@
     {
       "id": "C",
       "col": 3,
-      "row": 4
+      "row": 1
     },
     {
       "id": "H",
       "col": 2,
-      "row": 6,
+      "row": 3,
       "colEnd": 3
     },
     {
@@ -178,9 +178,6 @@
       "contentRowSizes": [
         61,
         40,
-        61,
-        61,
-        40,
         61
       ],
       "colSizes": [
@@ -189,9 +186,6 @@
         55
       ],
       "rowSizes": [
-        61,
-        40,
-        61,
         61,
         40,
         61
@@ -280,14 +274,6 @@
         {
           "yi": 1,
           "track": "h1"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 4,
-          "track": "h3"
         }
       ]
     },
@@ -300,8 +286,8 @@
           "track": "v2s:C.d"
         },
         {
-          "yi": 4,
-          "track": "h3"
+          "yi": 1,
+          "track": "h1"
         }
       ]
     }

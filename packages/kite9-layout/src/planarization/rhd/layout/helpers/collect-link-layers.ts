@@ -1,23 +1,36 @@
 /**
- * Unordered H/V leaf layers from aligned compound merges, plus applying
- * already-decided FIXED_ON_CREATION constraints (steps 1–2 of layout).
+ * Unordered H/V leaf layers from compounds whose purpose is {@link LayoutPurpose.LAYERS},
+ * plus applying already-decided directed constraints for one {@link LayoutPurpose}.
  *
- * Each unique leaf starts as its own layer per axis; aligned joining compounds
+ * Each unique leaf starts as its own layer per axis; joining compounds
  * fuse sides when each side is already a single component. Dual-parented
  * leaves appear once — no tree-walk duplication.
  */
 
-import { Layout } from "@kite9/model";
+import { Direction, Layout } from "@kite9/model";
 import {
-  LayoutSetPoint,
+  fusesLayers,
+  isDirectedPolarity,
+  LayoutPurpose,
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
+import {
+  canOppositeSides,
+  orientationFor,
+  singleCompassRole,
+} from "../../grouping/basic/group/container-orientation.js";
 import {
   isCompoundGroup,
   isLeafGroup,
   type Group,
 } from "../../grouping/basic/group/Group.js";
 import type { LeafGroup } from "../../grouping/basic/group/LeafGroup.js";
+import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
+import {
+  AXIS_CONTAINER_NEIGHBOUR,
+  AXIS_CONTAINER_OPPOSITE_SIDES,
+  mergePriorityBase,
+} from "../../grouping/directed/merge/priorities.js";
 import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isHorizontalLayout,
@@ -29,35 +42,27 @@ export type CreateLayersResult = {
   unorderedH: LeafGroup[][];
   unorderedV: LeafGroup[][];
   /**
-   * Directed (L/R/U/D) aligned compounds already fused into layers (diagnostics
-   * only). Queue exclusion uses `decided` from {@link applyDecidedConstraints},
-   * not this list. Axis-only HORIZONTAL/VERTICAL still join layers but are not
-   * listed here (they still need L/R or U/D decided).
+   * Directed (L/R/U/D) LAYERS compounds already fused into layers
+   * (diagnostics only). Queue exclusion uses `decided` from
+   * {@link applyDecidedConstraints}, not this list. Axis-only
+   * HORIZONTAL/VERTICAL still join layers but are not listed here (they still
+   * need L/R or U/D decided).
    */
   consumed: CompoundGroup[];
 };
 
-function isDirectedPolarity(ld: Layout | null): boolean {
-  return (
-    ld === Layout.UP ||
-    ld === Layout.DOWN ||
-    ld === Layout.LEFT ||
-    ld === Layout.RIGHT
-  );
-}
-
-/** Vertical-axis aligned compounds join unordered H layers. */
+/** Vertical-axis LAYERS compounds join unordered H layers. */
 function joinsH(cg: CompoundGroup): boolean {
-  if (!cg.aligned) return false;
+  if (!fusesLayers(cg)) return false;
   const ld = cg.layout;
   return (
     ld === Layout.UP || ld === Layout.DOWN || ld === Layout.VERTICAL
   );
 }
 
-/** Horizontal-axis aligned compounds join unordered V layers. */
+/** Horizontal-axis LAYERS compounds join unordered V layers. */
 function joinsV(cg: CompoundGroup): boolean {
-  if (!cg.aligned) return false;
+  if (!fusesLayers(cg)) return false;
   const ld = cg.layout;
   return (
     ld === Layout.LEFT || ld === Layout.RIGHT || ld === Layout.HORIZONTAL
@@ -65,7 +70,7 @@ function joinsV(cg: CompoundGroup): boolean {
 }
 
 /** Unique leaves under `group` (dual-parent DAG safe). */
-function uniqueLeaves(group: Group): LeafGroup[] {
+export function uniqueLeaves(group: Group): LeafGroup[] {
   const out: LeafGroup[] = [];
   const seenLeaf = new Set<number>();
   const seenCompound = new Set<number>();
@@ -87,7 +92,7 @@ function uniqueLeaves(group: Group): LeafGroup[] {
 }
 
 /** Unique compounds under `top` (visit each groupNumber once). */
-function uniqueCompounds(top: Group): CompoundGroup[] {
+export function uniqueCompounds(top: Group): CompoundGroup[] {
   const out: CompoundGroup[] = [];
   const seen = new Set<number>();
   const walk = (g: Group): void => {
@@ -140,14 +145,112 @@ function makeUnionFind(leaves: LeafGroup[]): {
   return { find, union, sameComponent };
 }
 
+function isNeighbourMerge(cg: CompoundGroup): boolean {
+  return (
+    cg.mergePriority != null &&
+    mergePriorityBase(cg.mergePriority) === AXIS_CONTAINER_NEIGHBOUR
+  );
+}
+
+function isOppositeSidesMerge(cg: CompoundGroup): boolean {
+  return (
+    cg.mergePriority != null &&
+    mergePriorityBase(cg.mergePriority) === AXIS_CONTAINER_OPPOSITE_SIDES
+  );
+}
+
+/**
+ * Leaves of a neighbour compound that occupy the shared neighbour side
+ * of a common container. Partner-side leaves stay in their own layers.
+ */
+function neighbourSideLeaves(
+  cg: CompoundGroup,
+  axisSides: readonly Direction[],
+): LeafGroup[] {
+  const want = new Set<Direction>(axisSides);
+  const leaves = uniqueLeaves(cg);
+  const out: LeafGroup[] = [];
+  const seen = new Set<number>();
+  for (const oa of cg.a.containerOrientations) {
+    const ob = orientationFor(cg.b, oa.container);
+    if (ob == null) continue;
+    const side = singleCompassRole(oa);
+    if (side == null || singleCompassRole(ob) !== side || !want.has(side)) {
+      continue;
+    }
+    for (const leaf of leaves) {
+      if (seen.has(leaf.groupNumber)) continue;
+      const o = orientationFor(leaf, oa.container);
+      if (o == null || singleCompassRole(o) !== side) continue;
+      seen.add(leaf.groupNumber);
+      out.push(leaf);
+    }
+  }
+  return out;
+}
+
+/**
+ * Leaves of an opposite-sides compound that occupy the two construction-axis
+ * sides of the spanned container. Other leaves in a neighbour-fused fan stay
+ * in their own layers.
+ */
+function oppositeSideLeaves(
+  cg: CompoundGroup,
+  axisSides: readonly Direction[],
+): LeafGroup[] {
+  const want = new Set<Direction>(axisSides);
+  const leaves = uniqueLeaves(cg);
+  const out: LeafGroup[] = [];
+  const seen = new Set<number>();
+  for (const oa of cg.a.containerOrientations) {
+    const ob = orientationFor(cg.b, oa.container);
+    if (ob == null) continue;
+    const sa = singleCompassRole(oa);
+    const sb = singleCompassRole(ob);
+    if (!canOppositeSides(sa, sb) || sa == null || sb == null) continue;
+    if (!want.has(sa) || !want.has(sb)) continue;
+    for (const leaf of leaves) {
+      if (seen.has(leaf.groupNumber)) continue;
+      const o = orientationFor(leaf, oa.container);
+      const side = o == null ? null : singleCompassRole(o);
+      if (side !== sa && side !== sb) continue;
+      seen.add(leaf.groupNumber);
+      out.push(leaf);
+    }
+  }
+  return out;
+}
+
+function fuseLeaves(
+  uf: ReturnType<typeof makeUnionFind>,
+  fused: LeafGroup[],
+): boolean {
+  if (fused.length < 2) return false;
+  let changed = false;
+  const root = uf.find(fused[0]!.groupNumber);
+  for (let i = 1; i < fused.length; i++) {
+    const other = uf.find(fused[i]!.groupNumber);
+    if (other !== root) {
+      uf.union(root, other);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /**
  * Seed one component per leaf, then fuse sides of joining compounds when each
- * side is already a single component (unaligned / wrong-axis = barrier).
+ * side is already a single component (non-fusing / wrong-axis = barrier).
+ * Neighbour merges fuse shared same-side leaves along the construction
+ * axis; opposite-sides merges fuse the two spanned-side leaves, even when
+ * a child already spans more than one layer.
  */
 function buildAxisLayers(
   leaves: LeafGroup[],
   compounds: CompoundGroup[],
   joins: (cg: CompoundGroup) => boolean,
+  neighbourSides: readonly Direction[],
+  oppositeSides: readonly Direction[],
 ): { layers: LeafGroup[][]; consumed: CompoundGroup[] } {
   const uf = makeUnionFind(leaves);
   const joining = compounds
@@ -162,6 +265,18 @@ function buildAxisLayers(
     for (const cg of joining) {
       const sideA = uniqueLeaves(cg.a);
       const sideB = uniqueLeaves(cg.b);
+      if (
+        isNeighbourMerge(cg) &&
+        fuseLeaves(uf, neighbourSideLeaves(cg, neighbourSides))
+      ) {
+        changed = true;
+      }
+      if (
+        isOppositeSidesMerge(cg) &&
+        fuseLeaves(uf, oppositeSideLeaves(cg, oppositeSides))
+      ) {
+        changed = true;
+      }
       if (!uf.sameComponent(sideA) || !uf.sameComponent(sideB)) continue;
       const rootA = uf.find(sideA[0]!.groupNumber);
       const rootB = uf.find(sideB[0]!.groupNumber);
@@ -195,14 +310,28 @@ function sortLayers(layers: LeafGroup[][]): LeafGroup[][] {
 }
 
 /**
- * Step 1: seed one H/V layer per unique leaf, fuse via aligned joins, and
+ * Step 1: seed one H/V layer per unique leaf, fuse via LAYERS joins, and
  * return directed compounds those fusions consumed (fuse diagnostics only).
  */
 export function createLayers(top: Group): CreateLayersResult {
   const leaves = uniqueLeaves(top);
   const compounds = uniqueCompounds(top);
-  const h = buildAxisLayers(leaves, compounds, joinsH);
-  const v = buildAxisLayers(leaves, compounds, joinsV);
+  // Neighbour merges join along the construction axis (HORIZONTAL on X-first).
+  // Opposite-sides merges span the construction axis (RIGHT on X-first).
+  const h = buildAxisLayers(
+    leaves,
+    compounds,
+    joinsH,
+    [Direction.LEFT, Direction.RIGHT],
+    [Direction.UP, Direction.DOWN],
+  );
+  const v = buildAxisLayers(
+    leaves,
+    compounds,
+    joinsV,
+    [Direction.UP, Direction.DOWN],
+    [Direction.LEFT, Direction.RIGHT],
+  );
   const consumedSet = new Set<CompoundGroup>([...h.consumed, ...v.consumed]);
   return {
     unorderedH: sortLayers(h.layers),
@@ -213,28 +342,33 @@ export function createLayers(top: Group): CreateLayersResult {
 
 /**
  * True when grouping already fixed the outcome: directed polarity or
- * null non-layout at {@link LayoutSetPoint.FIXED_ON_CREATION}. Axis-only
- * {@link LayoutSetPoint.AXIS_FORCED} H/V and open null still need a scored
- * decision in step 3.
+ * axis-combine null. Axis-only H/V and open null still need a scored decision.
  */
 export function isLayoutAlreadyDecided(g: CompoundGroup): boolean {
-  if (g.getLayoutSetPoint() !== LayoutSetPoint.FIXED_ON_CREATION) return false;
+  if (!g.isLayoutClosed()) return false;
   const ld = g.layout;
   return ld == null || isDirectedPolarity(ld);
 }
 
+/** Axis-combine and other closed non-layout compounds. */
+export function closedNonLayoutCompounds(top: Group): CompoundGroup[] {
+  return uniqueCompounds(top).filter(
+    (g) => g.isLayoutClosed() && g.layout == null,
+  );
+}
+
 /**
- * Step 2: walk the compound tree and apply anything that does not need a
- * scored decision. Directed `FIXED_ON_CREATION` polarities become layer before-
- * constraints (and recorded decisions). `null` `FIXED_ON_CREATION` is decided
- * with nothing to apply. Returns the decided set for the placement queue to skip.
+ * Walk the compound tree and apply closed directed polarities for `purpose`.
+ * Returns the decided set for the placement queue to skip.
  */
 export function applyDecidedConstraints(
   ctx: LayerPlacementContext,
   top: Group,
+  purpose: LayoutPurpose,
 ): CompoundGroup[] {
   const decided: CompoundGroup[] = [];
   walkCompounds(top, (g) => {
+    if (g.effectivePurpose() !== purpose) return;
     if (!isLayoutAlreadyDecided(g)) return;
     decided.push(g);
     const ld = g.layout;
@@ -244,7 +378,7 @@ export function applyDecidedConstraints(
   return decided;
 }
 
-/** Bottom-up so nested FIXED_ON_CREATION constraints (and decision rows) precede parents. */
+/** Bottom-up so nested closed constraints (and decision rows) precede parents. */
 function walkCompounds(g: Group, visit: (cg: CompoundGroup) => void): void {
   if (!isCompoundGroup(g)) return;
   walkCompounds(g.a, visit);
@@ -253,7 +387,7 @@ function walkCompounds(g: Group, visit: (cg: CompoundGroup) => void): void {
 }
 
 /**
- * FIXED_ON_CREATION: polarity is already chosen — apply constraints only.
+ * Closed directed polarity: apply constraints only.
  * No PlacementApproach / score matrix (those are for open decisions).
  */
 function applyPrescribedDirected(
@@ -270,13 +404,14 @@ function applyPrescribedDirected(
   ctx.recordDecision({
     groupNumber: g.groupNumber,
     axis: horiz ? "H" : "V",
+    mergePlane: String(DirectedGroupAxis.getState(g)),
     chosen: String(ld),
     sideA: sideContainerIds(g.a),
     sideB: sideContainerIds(g.b),
     options: [{ layout: String(ld), score: 0 }],
     hMatrix: null,
     vMatrix: null,
-    layoutSetPoint: g.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
+    layoutPurpose: g.getLayoutPurpose() ?? g.effectivePurpose(),
     mergePriority: g.mergePriority,
     networkSize: null,
     groupSize: g.size,
@@ -284,7 +419,6 @@ function applyPrescribedDirected(
     columnOverlap,
     layoutSkipped: false,
     existingOrderCorrect: order.existingOrderCorrect,
-    inducesCycle: order.inducesCycle,
-    cycleLayers: order.cycleLayers,
+    ...ctx.decisionChecks(g, order),
   });
 }

@@ -15,10 +15,13 @@ import {
   AxisCombineMergeGenerator,
   findAxisCombinePartner,
 } from "./generators/AxisCombineMergeGenerator.js";
+import { AxisContainerNeighbourMergeGenerator } from "./generators/AxisContainerNeighbourMergeGenerator.js";
+import { AxisContainerOppositeSidesMergeGenerator } from "./generators/AxisContainerOppositeSidesMergeGenerator.js";
 import { AxisNeighbourMergeGenerator } from "./generators/AxisNeighbourMergeGenerator.js";
 import { AxisSingleMergeGenerator } from "./generators/AxisSingleMergeGenerator.js";
 import { ContainerContentsMergeGenerator } from "./generators/ContainerContentsMergeGenerator.js";
 import { ContainerDirectedMergeGenerator } from "./generators/ContainerDirectedMergeGenerator.js";
+import { ContainerOtherSidesMergeGenerator } from "./generators/ContainerOtherSidesMergeGenerator.js";
 import { ContainerSidesMergeGenerator } from "./generators/ContainerSidesMergeGenerator.js";
 import { ContainerUndirectedLinkedMergeGenerator } from "./generators/ContainerUndirectedLinkedMergeGenerator.js";
 import { ContainerUndirectedNeighbourMergeGenerator } from "./generators/ContainerUndirectedNeighbourMergeGenerator.js";
@@ -252,8 +255,10 @@ export class GeneratorGroupingStrategyImpl
   protected setupMergeState(bms: DirectedMergeState): void {
     const ms = bms as GeneratorMergeState;
 
-    // Stage 1 — layers (along-axis directed)
+    // Stage 1 — layers (along-axis directed and construction-axis container sides)
     ms.generators.push(new AxisSingleMergeGenerator(ms, this));
+    ms.generators.push(new AxisContainerNeighbourMergeGenerator(ms, this));
+    ms.generators.push(new AxisContainerOppositeSidesMergeGenerator(ms, this));
     ms.generators.push(new AxisNeighbourMergeGenerator(ms, this));
 
     // Stage 2 — perpendicular (cross-axis directed)
@@ -265,6 +270,7 @@ export class GeneratorGroupingStrategyImpl
     ms.generators.push(new ContainerContentsMergeGenerator(ms, this));
     ms.generators.push(new ContainerUndirectedNeighbourMergeGenerator(ms, this));
     ms.generators.push(new ContainerSidesMergeGenerator(ms, this));
+    ms.generators.push(new ContainerOtherSidesMergeGenerator(ms, this));
 
     // X∪Y NON-LAYOUT after both planes (priority AXIS_COMBINE)
     ms.generators.push(new AxisCombineMergeGenerator(ms, this));

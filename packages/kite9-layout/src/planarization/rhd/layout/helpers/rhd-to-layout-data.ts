@@ -111,7 +111,7 @@ function collectDirectionLayouts(
         out.push({
           groupNumber: g.groupNumber,
           layout: g.layout,
-          layoutSetPoint: g.getLayoutSetPoint(),
+          layoutPurpose: g.getLayoutPurpose(),
           // Included compounds already have a layout; former axis flag was always true here.
           layoutRequired: true,
           position: "",
@@ -217,6 +217,8 @@ export function rhdToLayoutData(result: LayoutResult): LayoutData {
     leftRightLayouts: collectDirectionLayouts(top, [Layout.LEFT, Layout.RIGHT]),
     upDownLayouts: collectDirectionLayouts(top, [Layout.UP, Layout.DOWN]),
     layerDecisions: placed.decisions,
+    containerBoxes: placed.containerBoxes,
+    siblingOverlaps: placed.siblingOverlaps,
   };
 
   const boxes = [...byId.values()];

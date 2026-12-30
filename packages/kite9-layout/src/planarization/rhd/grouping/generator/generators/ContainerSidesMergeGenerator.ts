@@ -4,14 +4,15 @@ import type { Group } from "../../basic/group/Group.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
 import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.js";
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
-import { isSidesPair } from "../../directed/rules/predicates.js";
+import { isAxisSidesPair } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_SIDES } from "../../directed/merge/priorities.js";
+import { CONTAINER_AXIS_SIDE } from "../../directed/merge/priorities.js";
 
 /**
- * Assemble body with sides and join sides: side↔body, side↔null, opposite,
- * L-shape, mixed↔side. Floor {@link CONTAINER_SIDES}.
+ * Merge one construction-axis side to its content: left/right to body on
+ * X-first, up/down to body on Y-first.
+ * Floor {@link CONTAINER_AXIS_SIDE}.
  */
 export class ContainerSidesMergeGenerator extends AbstractMergeGenerator {
   alreadyDone: Map<Rectangular, Map<MergePlane, Set<Group>>> = new Map();
@@ -66,14 +67,14 @@ export class ContainerSidesMergeGenerator extends AbstractMergeGenerator {
       for (let j = i + 1; j < ready.length; j++) {
         const ga = ready[i]!;
         const gb = ready[j]!;
-        if (isSidesPair(ga, gb, this.ms, mp) == null) continue;
+        if (isAxisSidesPair(ga, gb, this.ms, mp) == null) continue;
         this.addMergeOption(ga, gb);
       }
     }
   }
 
   protected override getMyBestPriority(): number {
-    return CONTAINER_SIDES;
+    return CONTAINER_AXIS_SIDE;
   }
 
   private isLiveForPlane(c: Rectangular, mp: MergePlane): boolean {
@@ -116,6 +117,6 @@ export class ContainerSidesMergeGenerator extends AbstractMergeGenerator {
   }
 
   override getCode(): string {
-    return "ContainerSides";
+    return "ContainerAxisSides";
   }
 }

@@ -23,18 +23,20 @@ flowchart LR
 
 Only public apply API. Call sites: step 2 decided constraints, strategy `commitDirected`, [`DirectionPlacementApproach.choose`](../approach/DirectionPlacementApproach.ts).
 
-1. Resolve leaf sets of `gg.a` / `gg.b` and axis from `layout`.
-2. Private `constrainSides`: `addSideConstraints` on those leaf layers (`forceAllSides` / `AXIS_FORCED` / `FIXED_ON_CREATION` disable overlap filter), then for each unique `leafContainer` pair `(ca, cb)` with `ca !== cb`, call private `applyLayoutContainers(ca, cb, layout)`.
+1. Resolve leaf sets of `gg.a` / `gg.b` and axis from `layout`. A `PERP_LINKED` compound uses only the endpoints of the cross-axis directed links.
+2. Private `constrainSides`: `addSideConstraints` on those leaf layers (`forceAllSides` / grouping axis-only / closed directed disable overlap filter), then for each unique `leafContainer` pair `(ca, cb)` with `ca !== cb`, call private `applyLayoutContainers(ca, cb, layout)`.
 
-## `AXIS_FORCED` / `forceAllSides`
+## Axis-only / `forceAllSides`
 
-| Set-point | When evaluator skips (no 2D overlap / no shared rank) | Overlap filter on compound edges |
-|-----------|------------------------------------------------------|----------------------------------|
+| Incoming layout | When evaluator skips (no 2D overlap / no shared rank) | Overlap filter on compound edges |
+|-----------------|------------------------------------------------------|----------------------------------|
 | Open `null` | Do **not** call `applyLayout` | Tie slice only (if applied) |
-| `AXIS_FORCED` | Still apply chosen polarity | **Off** — all side layers |
-| `FIXED_ON_CREATION` | Applied in step 2, always all sides | Off |
+| Axis-only H/V from grouping | Still apply chosen polarity | **Off** — all side layers |
+| Closed directed from grouping | Applied in the purpose prescribed pass, always all sides | Off |
+| `CONTAINER_ORDERING` with shared leaf containers | Apply each shared container's leaves with that container's port polarity | Same overlap rule as the compound |
+| `PERP_LINKED` | Apply only the cross-axis linked endpoints | Same overlap rule as the compound |
 
-Snap `forceAllSides` **before** `super.choose()` (which upgrades set-point to `PLACEMENT_APPROACH`). Container lift always uses overlap filter on same-depth content steps.
+`forceAllSides` is read from the compound before `choose()` fills compass polarity. Container lift stays disabled. Sibling-box repair runs only in the `CONTAINER_BOUNDS` pass.
 
 ## Constructor maps
 

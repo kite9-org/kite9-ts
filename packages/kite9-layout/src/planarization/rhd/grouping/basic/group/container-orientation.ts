@@ -1,27 +1,87 @@
 import { Direction, reverseDirection, type Rectangular } from "@kite9/model";
 import { isDiagram } from "../../../../../common/elements/TypeGuards.js";
-import type {
-  ContainerOrientation,
-  ContainerOrientationDirection,
-  Group,
-} from "./Group.js";
+import type { ContainerOrientation, ContainerRole, Group } from "./Group.js";
+
+const ROLE_ORDER: readonly ContainerRole[] = [
+  Direction.LEFT,
+  Direction.RIGHT,
+  Direction.UP,
+  Direction.DOWN,
+  "body",
+];
+
+/** Stable unique role list. */
+export function normalizeRoles(
+  roles: Iterable<ContainerRole>,
+): ContainerRole[] {
+  const set = new Set(roles);
+  return ROLE_ORDER.filter((role) => set.has(role));
+}
+
+export function rolesEqual(
+  a: readonly ContainerRole[],
+  b: readonly ContainerRole[],
+): boolean {
+  return a.length === b.length && a.every((role, i) => role === b[i]);
+}
+
+export function unionRoles(
+  a: readonly ContainerRole[],
+  b: readonly ContainerRole[],
+): ContainerRole[] {
+  return normalizeRoles([...a, ...b]);
+}
+
+export function hasRole(o: ContainerOrientation, role: ContainerRole): boolean {
+  return o.roles.includes(role);
+}
+
+export function isBodyOnly(o: ContainerOrientation): boolean {
+  return o.roles.length === 1 && o.roles[0] === "body";
+}
+
+/** The only compass role, when the group occupies exactly one side and no body. */
+export function singleCompassRole(o: ContainerOrientation): Direction | null {
+  if (o.roles.length !== 1) return null;
+  const role = o.roles[0]!;
+  return isCompassDirection(role) ? role : null;
+}
+
+export function compassRoles(o: ContainerOrientation): Direction[] {
+  return o.roles.filter(isCompassDirection);
+}
+
+/** Build one container attachment. `role` may be a single role or a set. */
+export function containerOrientation(
+  container: Rectangular,
+  role: ContainerRole | readonly ContainerRole[],
+  opts?: { order?: number | null; total?: number; count?: number },
+): ContainerOrientation {
+  const roles = normalizeRoles(Array.isArray(role) ? role : [role]);
+  return {
+    container,
+    roles,
+    order: opts?.order ?? null,
+    total: opts?.total ?? 1,
+    count: opts?.count ?? 1,
+  };
+}
 
 /** Undirected hub / bareleaf / `-und` attachment on a container. */
 export function undirectedOrientation(container: Rectangular): ContainerOrientation {
-  return { container, direction: null, order: null, total: 1, count: 1 };
+  return containerOrientation(container, "body");
 }
 
-/** Compact log fragment: `c: id side: d ord: n count/total` (no count for mixed). */
+/** Compact log fragment: `c: id sides: left,body ord: n count/total`. */
 export function formatOrientation(
   o: ContainerOrientation,
   opts?: { skipDiagram?: boolean },
 ): string {
   if (opts?.skipDiagram && isDiagram(o.container)) return "";
   let s = `c: ${o.container.getID()}`;
-  if (o.direction != null) s += ` side: ${o.direction}`;
+  if (o.roles.length > 0) s += ` sides: ${o.roles.join(",")}`;
   if (o.order != null) s += ` ord: ${o.order}`;
-  // Mixed joins differing roles; count/total are not a meaningful bucket ratio.
-  if (o.direction !== "mixed") s += ` ${o.count}/${o.total}`;
+  if (o.roles.length === 1) s += ` ${o.count}/${o.total}`;
   return s;
 }
 
@@ -38,35 +98,12 @@ export function formatOrientations(
   return `[${parts.join(",")}]`;
 }
 
-function kindKey(d: ContainerOrientationDirection): string {
-  if (d === "body") return "body";
-  if (d === "mixed") return "mixed";
-  if (d == null) return "null";
-  return "side";
-}
-
-/** side ↔ body ↔ null (not same-kind, not mixed). */
-export function canCrossKind(
-  a: ContainerOrientationDirection,
-  b: ContainerOrientationDirection,
-): boolean {
-  const ka = kindKey(a);
-  const kb = kindKey(b);
-  if (ka === kb || ka === "mixed" || kb === "mixed") return false;
-  const set = new Set([ka, kb]);
-  return (
-    (set.has("side") && set.has("body")) ||
-    (set.has("side") && set.has("null")) ||
-    (set.has("body") && set.has("null"))
-  );
-}
-
 /** LEFT↔RIGHT or UP↔DOWN. */
 export function canOppositeSides(
-  a: ContainerOrientationDirection,
-  b: ContainerOrientationDirection,
+  a: Direction | null,
+  b: Direction | null,
 ): boolean {
-  return isCompassDirection(a) && isCompassDirection(b) && reverseDirection(a) === b;
+  return a != null && b != null && reverseDirection(a) === b;
 }
 
 /**
@@ -74,23 +111,10 @@ export function canOppositeSides(
  * Opposite pairs are {@link canOppositeSides}; same side is ordered-neighbour.
  */
 export function canAdjacentSides(
-  a: ContainerOrientationDirection,
-  b: ContainerOrientationDirection,
+  a: Direction | null,
+  b: Direction | null,
 ): boolean {
-  return (
-    isCompassDirection(a) &&
-    isCompassDirection(b) &&
-    a !== b &&
-    reverseDirection(a) !== b
-  );
-}
-
-/** Bucket-complete completion partners: cross-kind, opposite, or adjacent compass sides. */
-export function canCompletePair(
-  a: ContainerOrientationDirection,
-  b: ContainerOrientationDirection,
-): boolean {
-  return canCrossKind(a, b) || canOppositeSides(a, b) || canAdjacentSides(a, b);
+  return a != null && b != null && a !== b && reverseDirection(a) !== b;
 }
 
 export function orientationFor(
@@ -108,17 +132,8 @@ export function isBucketComplete(o: ContainerOrientation): boolean {
   return o.total === o.count;
 }
 
-export function isCompassDirection(
-  d: ContainerOrientationDirection,
-): d is Direction {
+export function isCompassDirection(d: ContainerRole | null | undefined): d is Direction {
   return d === Direction.UP || d === Direction.DOWN || d === Direction.LEFT || d === Direction.RIGHT;
-}
-
-export function directionsDiffer(
-  a: ContainerOrientationDirection,
-  b: ContainerOrientationDirection,
-): boolean {
-  return a !== b;
 }
 
 export function withOrientation(
@@ -127,7 +142,7 @@ export function withOrientation(
 ): ContainerOrientation {
   return {
     container: o.container,
-    direction: patch.direction !== undefined ? patch.direction : o.direction,
+    roles: patch.roles !== undefined ? normalizeRoles(patch.roles) : o.roles,
     order: patch.order !== undefined ? patch.order : o.order,
     total: patch.total !== undefined ? patch.total : o.total,
     count: patch.count !== undefined ? patch.count : o.count,
@@ -136,7 +151,7 @@ export function withOrientation(
 
 /**
  * Union orientations from a and b for still-incomplete containers.
- * Same direction → merge count/order; differing kinds → mixed.
+ * Matching role sets merge count/order; differing sets keep the union.
  */
 export function mergeOrientations(
   a: Group,
@@ -154,30 +169,23 @@ export function mergeOrientations(
     if (!keep(o.container)) return;
     const existing = byId.get(o.container);
     if (existing == null) {
-      byId.set(o.container, { ...o });
+      byId.set(o.container, { ...o, roles: normalizeRoles(o.roles) });
       return;
     }
-    if (existing.direction === o.direction) {
-      const orders =
-        existing.order != null && o.order != null
-          ? Math.min(existing.order, o.order)
-          : existing.order ?? o.order;
-      byId.set(o.container, {
-        container: o.container,
-        direction: existing.direction,
-        order: orders,
-        total: Math.max(existing.total, o.total),
-        count: existing.count + o.count,
-      });
-    } else {
-      byId.set(o.container, {
-        container: o.container,
-        direction: "mixed",
-        order: null,
-        total: Math.max(existing.total, o.total),
-        count: existing.count + o.count,
-      });
-    }
+    const same = rolesEqual(existing.roles, normalizeRoles(o.roles));
+    const orders =
+      same && existing.order != null && o.order != null
+        ? Math.min(existing.order, o.order)
+        : same
+          ? (existing.order ?? o.order)
+          : null;
+    byId.set(o.container, {
+      container: o.container,
+      roles: unionRoles(existing.roles, o.roles),
+      order: orders,
+      total: Math.max(existing.total, o.total),
+      count: existing.count + o.count,
+    });
   };
 
   for (const o of a.containerOrientations) consider(o);
@@ -185,16 +193,16 @@ export function mergeOrientations(
   return [...byId.values()];
 }
 
-/** Refresh `total` for live peers sharing the same container+direction bucket. */
+/** Refresh `total` for live peers sharing the same container role bucket. */
 export function refreshBucketTotals(
   liveGroups: Iterable<Group>,
   container: Rectangular,
-  direction: ContainerOrientationDirection,
+  role: ContainerRole,
 ): void {
   const peers: Group[] = [];
   for (const g of liveGroups) {
     const o = orientationFor(g, container);
-    if (o != null && o.direction === direction) peers.push(g);
+    if (o != null && hasRole(o, role)) peers.push(g);
   }
   const total = peers.length;
   const ordered = peers

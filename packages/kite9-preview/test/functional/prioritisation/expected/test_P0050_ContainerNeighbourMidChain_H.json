@@ -1,7 +1,7 @@
 {
   "grid": {
     "contentCols": 11,
-    "contentRows": 12
+    "contentRows": 7
   },
   "placements": [
     {
@@ -19,33 +19,33 @@
     {
       "id": "right-branch",
       "col": 11,
-      "row": 6,
-      "rowEnd": 7
+      "row": 3,
+      "rowEnd": 4
     },
     {
       "id": "A",
       "col": 1,
-      "row": 9,
+      "row": 6,
       "colEnd": 2,
-      "rowEnd": 12
+      "rowEnd": 7
     },
     {
       "id": "B",
       "col": 10,
-      "row": 11,
+      "row": 6,
       "colEnd": 11,
-      "rowEnd": 12
+      "rowEnd": 7
     },
     {
       "id": "X",
       "col": 4,
-      "row": 12,
+      "row": 7,
       "colEnd": 5
     },
     {
       "id": "Y",
       "col": 7,
-      "row": 12,
+      "row": 7,
       "colEnd": 8
     },
     {
@@ -262,42 +262,28 @@
       "id": "A__hub__left__0",
       "onId": "A",
       "edge": "left",
-      "along": 16.666666666666664,
+      "along": 25,
       "type": "percentage"
     },
     {
       "id": "A__hub__left__1",
       "onId": "A",
       "edge": "left",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "A__hub__left__2",
-      "onId": "A",
-      "edge": "left",
-      "along": 83.33333333333334,
+      "along": 75,
       "type": "percentage"
     },
     {
       "id": "A__hub__right__0",
       "onId": "A",
       "edge": "right",
-      "along": 16.666666666666664,
+      "along": 25,
       "type": "percentage"
     },
     {
       "id": "A__hub__right__1",
       "onId": "A",
       "edge": "right",
-      "along": 50,
-      "type": "percentage"
-    },
-    {
-      "id": "A__hub__right__2",
-      "onId": "A",
-      "edge": "right",
-      "along": 83.33333333333334,
+      "along": 75,
       "type": "percentage"
     },
     {
@@ -492,11 +478,6 @@
         40,
         40,
         40,
-        40,
-        40,
-        40,
-        40,
-        40,
         61
       ],
       "colSizes": [
@@ -514,11 +495,6 @@
       ],
       "rowSizes": [
         61,
-        40,
-        40,
-        40,
-        40,
-        40,
         40,
         40,
         40,
@@ -649,18 +625,6 @@
         {
           "yi": 1,
           "track": "h1"
-        },
-        {
-          "yi": 2,
-          "track": "h1s:left-branch.r"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 4,
-          "track": "h3"
         }
       ]
     },
@@ -675,18 +639,6 @@
         {
           "yi": 4,
           "track": "h3"
-        },
-        {
-          "yi": 5,
-          "track": "h3s:right-branch.l"
-        },
-        {
-          "yi": 6,
-          "track": "h4"
-        },
-        {
-          "yi": 7,
-          "track": "h5"
         }
       ]
     },
@@ -699,16 +651,8 @@
           "track": "v7s:right-branch.d"
         },
         {
-          "yi": 7,
-          "track": "h5"
-        },
-        {
-          "yi": 8,
-          "track": "h5s:A.r"
-        },
-        {
-          "yi": 9,
-          "track": "h6"
+          "yi": 4,
+          "track": "h3"
         }
       ]
     },
@@ -721,8 +665,8 @@
           "track": "v4"
         },
         {
-          "yi": 11,
-          "track": "h7s:X.r"
+          "yi": 6,
+          "track": "h4s:X.r"
         }
       ]
     },
@@ -735,13 +679,13 @@
           "track": "v6"
         },
         {
-          "yi": 11,
-          "track": "h7s:B.l"
+          "yi": 6,
+          "track": "h4s:B.l"
         }
       ]
     },
     "l7": {
-      "startId": "A__hub__right__2",
+      "startId": "A__hub__right__1",
       "endId": "X__hub__left",
       "route": [
         {
@@ -749,8 +693,8 @@
           "track": "v2"
         },
         {
-          "yi": 11,
-          "track": "h7s:A.r"
+          "yi": 6,
+          "track": "h4s:A.r"
         }
       ]
     }

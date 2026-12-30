@@ -2,6 +2,7 @@
  * Indented compound-group tree (same lines as the `NGA ` log).
  */
 
+import { fusesLayers } from "../../grouping/basic/group/CompoundGroup.js";
 import { formatOrientations } from "../../grouping/basic/group/container-orientation.js";
 import {
   isCompoundGroup,
@@ -27,13 +28,13 @@ function appendGroupTree(
 ): void {
   const indent = " ".repeat(spc);
   if (isCompoundGroup(g)) {
-    const aligned = g.aligned ? "aligned" : "       ";
+    const layers = fusesLayers(g) ? "layers " : "       ";
     const lr = g.layout != null ? "LR " : " ";
-    const setPoint = g.getLayoutSetPoint() ?? "null";
+    const purpose = g.getLayoutPurpose() ?? "null";
     const pri = g.mergePriority != null ? `pri=${g.mergePriority}` : "pri=-";
     const orients = formatOrientations(g.containerOrientations);
     lines.push(
-      `${indent}${g.groupNumber} ${DirectedGroupAxis.getState(g)}   ${g.layout} ${aligned} ${setPoint} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${orients ? ` ${orients}` : ""}`,
+      `${indent}${g.groupNumber} ${DirectedGroupAxis.getState(g)}   ${g.layout} ${layers} ${purpose} ${pri} ${lr}${g.a.groupNumber} ${g.b.groupNumber}${orients ? ` ${orients}` : ""}`,
     );
     appendGroupTree(g.a, spc + 1, position, lines);
     appendGroupTree(g.b, spc + 1, position, lines);

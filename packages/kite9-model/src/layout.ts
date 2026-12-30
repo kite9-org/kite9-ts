@@ -128,7 +128,7 @@ export type PlacementLayer = {
 export type PlacementCompoundLayout = {
   groupNumber: number;
   layout: string | null;
-  layoutSetPoint: string | null;
+  layoutPurpose: string | null;
   layoutRequired: boolean;
   position: string;
   a: number;
@@ -196,6 +196,11 @@ export type PlacementLayerDecision = {
   order: number;
   groupNumber: number;
   axis: "H" | "V";
+  /**
+   * Merge plane of the compound (`X_FIRST_MERGE`, `Y_FIRST_MERGE`,
+   * `UNDIRECTED`). Omitted on older snapshots.
+   */
+  mergePlane?: string | null;
   /** Chosen LEFT|RIGHT|UP|DOWN. */
   chosen: string;
   /**
@@ -211,7 +216,7 @@ export type PlacementLayerDecision = {
   hMatrix?: PlacementScoreMatrix | null;
   /** Vertical-axis score matrix when that axis has A/B layer content. */
   vMatrix?: PlacementScoreMatrix | null;
-  layoutSetPoint: string | null;
+  layoutPurpose: string | null;
   /**
    * Merge-option priority that created this compound (`null` if unknown /
    * built without a merge option). Decade ladder + container ±0/1/2.
@@ -247,7 +252,7 @@ export type PlacementLayerDecision = {
   existingOrderCorrect?: boolean;
   /**
    * Before this decision: at least one required before-edge would cycle with
-   * constraints already on the layer graph.
+   * constraints already on the layer graph. Omitted for `LAYERS`.
    */
   inducesCycle?: boolean;
   /**
@@ -273,6 +278,42 @@ export type PlacementLayerDecision = {
   /** Shared-rank cut: min(shared), max(shared)+1 when not skipped. */
   rankStart?: number | null;
   rankEnd?: number | null;
+  /**
+   * Purpose-specific container membership: BOUNDS sides are disjoint,
+   * ORDERING ends share the same containers. Omitted for LAYERS and
+   * LAYER_ORDERING.
+   */
+  containerMembershipOk?: boolean;
+  /** Short membership result, e.g. `different containers` / `same containers`. */
+  containerMembership?: string;
+  /**
+   * True when sibling container boxes overlap after this decision.
+   * Recorded only for CONTAINER_BOUNDS and CONTAINER_ORDERING.
+   */
+  siblingOverlap?: boolean;
+  /** Overlapping sibling container ids, and foreign leaf labels when known. */
+  siblingOverlapIds?: string[];
+  /** True for a CONTAINER_BOUNDS sibling-separation repair row. */
+  containerRepair?: boolean;
+  /** Repair outcome: `repaired` or `overlap remains`. */
+  repairOutcome?: string;
+};
+
+/** Live rank box of the leaves inside one container. */
+export type PlacementContainerBox = {
+  id: string;
+  parentId: string | null;
+  minH: number;
+  maxH: number;
+  minV: number;
+  maxV: number;
+};
+
+/** One overlapping sibling-container pair after placement. */
+export type PlacementSiblingOverlap = {
+  a: string;
+  b: string;
+  parentId: string | null;
 };
 
 /**
@@ -313,8 +354,12 @@ export type PlacementDebug = {
   unorderedHorizontalLayers: PlacementLayer[];
   /** Unordered leaf sets connected by LEFT/RIGHT links (perpendicular axis). */
   unorderedVerticalLayers: PlacementLayer[];
-  /** Polarity decisions in MostNetworkedFirst queue order. */
+  /** Polarity decisions in purpose order, then queue order within a purpose. */
   layerDecisions: PlacementLayerDecision[];
+  /** Container boxes after placement. */
+  containerBoxes?: PlacementContainerBox[];
+  /** Sibling container pairs whose boxes still overlap after placement. */
+  siblingOverlaps?: PlacementSiblingOverlap[];
 };
 
 /**

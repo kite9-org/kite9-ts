@@ -1,6 +1,6 @@
 # Directed grouping
 
-Axis-aware grouping: directed edges force merges into **X-first** or **Y-first** planes before the two sides combine. Leaf/compound types, link managers, merge state, and layout set-points for compounds live here.
+Axis-aware grouping: directed edges force merges into **X-first** or **Y-first** planes before the two sides combine. Leaf/compound types, link managers, merge state, and layout purpose for compounds live here.
 
 Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGroupingStrategy`](AbstractDirectedGroupingStrategy.ts) (implements [`DirectedGroupingStrategy`](DirectedGroupingStrategy.ts)). Generators/rules sit one level up; this package owns the axis machinery they score against.
 
@@ -18,7 +18,7 @@ Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRS
 
 Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](merge/DirectedMergeState.ts): each container is either **`UNDIRECTED`** (one CSI) or **`XY`** (`x` + `y` CSIs) — never mixed. Transitions only via `switchContainerMode` in [`containerLifecycle.ts`](helpers/containerLifecycle.ts). Entering XY dual-lists remaining undirected groups onto both X and Y (state stays `UNDIRECTED` until first axis merge). Finishing X still promotes only X-plane groups; Y continues independently while mode stays XY.
 
-**Axis vs perpendicular vs live-container:** for Y-first, stage 1 builds columns (U/D singles); stage 2 groups those columns with cross-axis directed links; stage 3 continues with same-side stacks, then undirected links, then contents, then sides. X-first swaps axes.
+**Axis vs perpendicular vs live-container:** for Y-first, LAYERS builds columns (U/D singles), fuses same-side left/right ports, and spans empty opposite sides; LAYER_ORDERING then uses construction-axis same-side stacks and cross-axis directed links; remaining live-container work continues with undirected links, then contents, then axis sides, then the perpendicular sides. X-first swaps axes.
 
 ## Strategy stack
 
@@ -26,7 +26,7 @@ Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](mer
 
 | Helper | Role |
 |--------|------|
-| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Stage-1 along-axis link layout, stage-2 cross-axis link layout, and the stage-3 live-container type table |
+| [`identifyCombinedGroupLayout.ts`](helpers/identifyCombinedGroupLayout.ts) | Sets layout and `LayoutPurpose` from the four grouping purposes and the merge plane |
 | [`containerLifecycle.ts`](helpers/containerLifecycle.ts) | Mode switch / per-plane complete / start / promote / `updateContainers` |
 | [`axisGroupRemoval.ts`](helpers/axisGroupRemoval.ts) | Keep-or-drop children after a directed merge; plane moves |
 | [`mergeable.ts`](helpers/mergeable.ts) | Plane precheck + `scoreDirectedMergeOption` on `DirectedMergeOption`; `getWorkingGroup` |
@@ -44,34 +44,35 @@ Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](mer
 
 Orientation data (`containerOrientations[]`) is owned by [../basic/group/README.md](../basic/group/README.md); this package consumes it when setting layout. CSI role buckets mirror those orientations for live contents.
 
-## Compound layout set-points
+## Compound layout purpose
 
 Always run `mergeOrientations` first, keeping entries for containers still incomplete on the compound’s plane.
 
-**Axis combine** (`overrideMergePlane` UNDIRECTED) sets null `FIXED_ON_CREATION`.
+**Axis combine** (`overrideMergePlane` UNDIRECTED) sets null layout and no purpose.
 
-**Stage 1 — axis merge.** A↔B has an along-axis directed link. Layout follows that link: Y-first → `UP`/`DOWN`, X-first → `LEFT`/`RIGHT`. `FIXED_ON_CREATION`. `aligned` only when both children are layer-capable. No container facing is cleared.
+**LAYERS — axis merge.** A↔B has an along-axis directed link. Layout follows that link: Y-first → `UP`/`DOWN`, X-first → `LEFT`/`RIGHT`. Purpose is `LAYERS` when both children are layer-capable; otherwise `LAYER_ORDERING`. No container facing is cleared.
 
-**Stage 2 — perpendicular merge.** `aligned` is always false. A cross-axis directed link keeps the link polarity (`FIXED_ON_CREATION`).
+**LAYERS — construction-axis neighbours.** Same-side neighbours along the construction axis fuse into one layer when both children are layer-capable. Layout uses the construction axis so placement joins that rank: X-first up/down → `HORIZONTAL`, Y-first left/right → `VERTICAL`. Opposite construction-axis sides with an empty body span the container on the construction axis. If either child cannot fuse, purpose is `LAYER_ORDERING`.
 
-**Stage 3 — live-container merge.** `aligned` is always false. Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Then:
+**LAYER_ORDERING — construction-axis same-side and perpendicular merge.** Cross-axis directed links stay on the plane’s ordering axis: X-first → `VERTICAL` / `UP`/`DOWN`, Y-first → `HORIZONTAL` / `LEFT`/`RIGHT`. Construction-axis same-side stacks use the ordering axis so the ports share a rank: X-first left/right → `VERTICAL`, Y-first up/down → `HORIZONTAL`.
 
-| Type | Layout |
-|------|--------|
-| Same-side stack | Axis perpendicular to the side (`LEFT`/`RIGHT` → `VERTICAL`, `UP`/`DOWN` → `HORIZONTAL`). `AXIS_FORCED`. Facing stays until the side later joins the body. |
-| Undirected link | Opposite axis of the plane, `AXIS_FORCED` |
-| Ordered body | `container.getLayout()` — compass `FIXED_ON_CREATION`, H/V `AXIS_FORCED` |
-| Undirected contents | Container layout if set, else opposite-axis `AXIS_FORCED` |
-| Opposite sides | Place A toward B along B’s side. `FIXED_ON_CREATION`, facing cleared |
-| Adjacent L-shape | Plane-relevant side (Y-first U/D; X-first L/R); reverse if that side is on A. `FIXED`, facing cleared |
-| Side ↔ body / null / mixed remainder | Polarity follows the compass port, toward the remainder. `FIXED`, facing cleared |
-| Mixed × mixed, no remaining compass side | Residual contents layout |
+**Live-container merge.** Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Purpose follows the winning merge kind in [`merge/priorities.ts`](merge/priorities.ts). A sides merge is `CONTAINER_BOUNDS` only when the two ends belong to different containers; if both ends share a container, purpose is `CONTAINER_ORDERING`. Layout must stay on the axis that purpose owns for the merge plane:
 
-Y-first opposite axis means horizontal. X-first opposite axis means vertical. Same-side and ordered-body keep the stack/container axis even when that axis matches the plane.
+| Type | Purpose | Layout |
+|------|---------|--------|
+| Construction-axis same-side neighbours | `LAYERS` when both children are layer-capable, else `LAYER_ORDERING` | Construction axis (`X_FIRST` → `HORIZONTAL`, `Y_FIRST` → `VERTICAL`) so up/down share a row and left/right share a column. |
+| Opposite construction-axis sides | `LAYERS` when both children are layer-capable, else `LAYER_ORDERING` | Construction axis spanning the container. Port polarity is kept when both sides are single compass roles. |
+| Construction-axis same-side stack | `LAYER_ORDERING` | Plane ordering axis (`X_FIRST` → `VERTICAL`, `Y_FIRST` → `HORIZONTAL`) so the side shares a rank. |
+| Undirected link | `CONTAINER_ORDERING` | Plane ordering axis, left open for crossing scores |
+| Ordered body / contents | `CONTAINER_ORDERING` | `container.getLayout()` when set, else the plane ordering axis |
+| Axis side to content | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends are in different containers, else `CONTAINER_ORDERING` | Construction axis (`X_FIRST` → left/right, `Y_FIRST` → up/down). Port polarity is kept only when it lies on that axis. |
+| Perpendicular sides | `LAYERS` when opposite single-leaver sides fuse; otherwise `CONTAINER_BOUNDS` if the ends are in different containers, else `CONTAINER_ORDERING` | Ordering axis (`X_FIRST` → up/down, `Y_FIRST` → left/right). Port polarity is kept only when it lies on that axis. |
 
-`FIXED_ON_CREATION` is immutable (`setLayout` no-ops). `AXIS_FORCED` compounds stay open for compass polarity in placement. `aligned` means the compound can fuse into one diagram layer later.
+X-first constructs left/right layers, then orders on up/down. Y-first constructs up/down layers, then orders on left/right. Axis-side bounds finish the construction-axis extents; perpendicular-side bounds set the remaining extents.
 
-When two `UNDIRECTED` groups merge with no directed A↔B link, the compound plane may commit from the container role pair: L/R same-side → Y-first; U/D same-side → X-first; ordered body follows the container layout axis.
+Closed compass polarity from grouping is immutable (`setLayout` no-ops). Axis-only H/V compounds stay open for compass polarity in placement. Purpose `LAYERS` means the compound fuses into one diagram layer. A later compound is layer-capable when its purpose is `LAYERS`.
+
+When two `UNDIRECTED` groups merge with no directed A↔B link, the compound plane may commit from the container role pair: L/R same-side → X-first; U/D same-side → Y-first; ordered body follows the container layout axis.
 
 ## Related
 

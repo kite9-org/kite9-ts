@@ -18,24 +18,27 @@ The three layout columns list how **A is placed relative to B** in the resultant
 | Generator | Code | Floor | What it merges | undirected | x-axis | y-axis |
 |-----------|------|-------|----------------|------------|--------|--------|
 | `AxisSingleMergeGenerator` | `AxisSingle` | `AXIS_SINGLE_NEIGHBOUR` | Mutual single directed partner in one direction (can span containers) | L, R, U, D | L, R | U, D |
+| `AxisContainerNeighbourMergeGenerator` | `AxisContainerNeighbour` | `AXIS_CONTAINER_NEIGHBOUR` | Same-side neighbours along the construction axis on a live container | L, R, U, D | U, D | L, R |
+| `AxisContainerOppositeSidesMergeGenerator` | `AxisContainerOppositeSides` | `AXIS_CONTAINER_OPPOSITE_SIDES` | Opposite construction-axis sides with an empty body | via `identifyCombinedGroupLayout` | same | same |
 | `AxisNeighbourMergeGenerator` | `AxisNeighbour` | `AXIS_MULTI_NEIGHBOUR` | Directed nearest-neighbours when no mutual single exists | L, R, U, D | L, R | U, D |
-| `ContainerDirectedMergeGenerator` | `ContainerDirected` | `CONTAINER_SAME_SIDE` | Same-side ports on a live container | L, R, U, D | L, R, U, D | L, R, U, D |
+| `ContainerDirectedMergeGenerator` | `ContainerDirected` | `CONTAINER_SIDE_PERFECT` | Same construction-axis side on a live container; scorer may demote to `CONTAINER_SIDE_PERP_LINKS` | L, R, U, D | L, R | U, D |
 | `PerpendicularDirectedMergeGenerator` | `PerpendicularNeighbour` | `PERP_LINKED` | Cross-axis directed nearest-neighbours when either group is in a live container | U, D & L, R | U, D | L, R |
 | `ContainerUndirectedLinkedMergeGenerator` | `ContainerUndirected` | `CONTAINER_UNDIRECTED` | Undirected links that share a live container | L, R, U, D | n/a¹ | n/a¹ |
-| `ContainerContentsMergeGenerator` | `ContainerContents` | `CONTAINER_CONTENTS` | Ordered body / unlinked body and null contents on a live container | via container layout | same | same |
-| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | `CONTAINER_CONTENTS` | Residual ordinal-adjacent body/contents pairs | L, R, U, D | L, R | U, D |
-| `ContainerSidesMergeGenerator` | `ContainerSides` | `CONTAINER_SIDES` | Side↔body, side↔null, opposite, L-shape, mixed↔side | via `identifyCombinedGroupLayout` | same | same |
-| `AxisCombineMergeGenerator` | `AxisCombine` | `AXIS_COMBINE` | Same-leaf X∪Y NON-LAYOUT when both twins finished directed work | n/a | twin | twin |
+| `ContainerContentsMergeGenerator` | `ContainerContents` | `CONTAINER_NEIGHBOUR` | Ordered body / unlinked body-only contents on a live container | via container layout | same | same |
+| `ContainerUndirectedNeighbourMergeGenerator` | `ContainerNeighbour` | `CONTAINER_NEIGHBOUR` | Residual ordinal-adjacent body/contents pairs | L, R, U, D | L, R | U, D |
+| `ContainerSidesMergeGenerator` | `ContainerAxisSides` | `CONTAINER_AXIS_SIDE` | One construction-axis side joined to its content | via `identifyCombinedGroupLayout` | same | same |
+| `ContainerOtherSidesMergeGenerator` | `ContainerPerpSide` | `CONTAINER_PERP_SIDE` | Perpendicular sides joined to each other or to the axis group | via `identifyCombinedGroupLayout` | same | same |
+| `AxisCombineMergeGenerator` | `AxisCombine` | `AXIS_COMBINE` | Same-leaf X∪Y NON-LAYOUT when both twins finished directed work, after the demoted construction-axis same-side rung | n/a | twin | twin |
 
 ¹ Generator still iterates; merges into an already-directed plane are usually rejected by `canGroupsMerge` / `getMergePlane` unless the partner is compatible. Resulting plane for two `UNDIRECTED` groups with no directed A↔B link is `UNDIRECTED` unless the container role pair commits an axis.
 
-Registration order in `setupMergeState`: AxisSingle → AxisNeighbour → PerpendicularDirected → ContainerDirected → ContainerUndirectedLinked → ContainerContents → ContainerNeighbour → ContainerSides → AxisCombine.
+Registration order in `setupMergeState`: AxisSingle → AxisContainerNeighbour → AxisContainerOppositeSides → AxisNeighbour → PerpendicularDirected → ContainerDirected → ContainerUndirectedLinked → ContainerContents → ContainerNeighbour → ContainerAxisSides → ContainerPerpSide → AxisCombine.
 
 ### Notes
 
 **Axis vs live-container (quick mental model)**
 
-For **Y-first** (axis = vertical): stage 1 builds columns via U/D; stage 2 groups those columns via cross-axis L/R directed links; stage 3 continues with same-side stacks, then undirected links.
+For **Y-first** (axis = vertical): LAYERS builds columns via U/D singles, then fuses same-side left/right ports, then spans empty opposite sides; LAYER_ORDERING groups those columns via construction-axis same-side stacks and cross-axis L/R directed links; remaining live-container work continues with undirected links, then contents, then axis sides, then the perpendicular sides.
 For **X-first**, swap axes.
 
 **Live containers**
@@ -44,8 +47,8 @@ Each container is in **`UNDIRECTED` mode** (one CSI) or **`XY` mode** (X + Y CSI
 
 A plane is *mergeable* when its CSI has no incomplete child containers. `startContainerMerge(c, mp)` makes that plane live. When a plane completes, `completeContainer` promotes that plane’s groups to the parent (parent switches mode if needed). X and Y finish independently while mode stays XY. Completion is a lifecycle side-effect.
 
-- Stage-3 generators walk the **active** plane CSI and require `getCommonLiveContainers`. `PerpendicularDirectedMergeGenerator` is stage 2 and proposes when either group is in a live container.
-- Along-axis generators can span containers and are not gated the same way — they propose directed merges as soon as the groups are live.
+- Stage-3 generators walk the **active** plane CSI and require `getCommonLiveContainers`. `PerpendicularDirectedMergeGenerator` proposes when either group is in a live container.
+- Along-axis generators can span containers and are not gated the same way — they propose directed merges as soon as the groups are live. Construction-axis neighbour and opposite-side generators wait for a live container.
 
 ---
 
@@ -59,6 +62,22 @@ Highest-priority axis merges. Via `getSingleDirectedMergeOption`: A has exactly 
 
 ---
 
+## AxisContainerNeighbour — construction-axis same-side neighbours
+
+Reads CSI side buckets on a live container, limited to the sides that sit along the plane’s construction axis. Ordered peers: sort by `order`, propose adjacent pairs. Unordered same-side peers: propose every pair. Layout is the construction axis so the pair shares one layer. Floor `AXIS_CONTAINER_NEIGHBOUR`.
+
+| undirected | x-axis | y-axis |
+|------------|--------|--------|
+| L, R, U, D | U, D | L, R |
+
+---
+
+## AxisContainerOppositeSides — empty-middle opposite sides
+
+Proposes opposite construction-axis side pairs when the body is empty and each side has one layer-capable group. Floor `AXIS_CONTAINER_OPPOSITE_SIDES`. Layout is `identifyCombinedGroupLayout` after the merge.
+
+---
+
 ## AxisNeighbour — directed nearest neighbours (non-single)
 
 Same directions as AxisSingle, but only when `getSingleDirectedMergeOption` is null. Still a **pairwise** merge. Floor `AXIS_MULTI_NEIGHBOUR`.
@@ -69,19 +88,19 @@ Same directions as AxisSingle, but only when `getSingleDirectedMergeOption` is n
 
 ---
 
-## ContainerDirected — same-side ports
+## ContainerDirected — construction-axis same-side ports
 
-Reads CSI side buckets on a live container. Ordered peers: sort by `order`, propose adjacent pairs. Unordered same-side peers: propose every pair. Layout stacks perpendicular to the shared side. Floor `CONTAINER_SAME_SIDE`. All compass sides are proposed so leftover ports from the other plane can still stack and the live container can complete.
+Reads CSI side buckets on a live container, limited to the plane’s construction-axis sides. Ordered peers: sort by `order`, propose adjacent pairs. Unordered same-side peers: propose every pair. Layout stacks along the side on the plane’s ordering axis. Floor `CONTAINER_SIDE_PERFECT`. Scoring stays on that rung unless a live group outside the pair still has a cross-axis directed link on a shared container, in which case the score is `CONTAINER_SIDE_PERP_LINKS`.
 
 | undirected | x-axis | y-axis |
 |------------|--------|--------|
-| L, R, U, D | L, R, U, D | L, R, U, D |
+| L, R, U, D | L, R | U, D |
 
 ---
 
 ## PerpendicularDirected — cross-axis nearest neighbours
 
-Stage 2. For `X_FIRST`: nearest U/D neighbours. For `Y_FIRST`: nearest L/R neighbours. Scores as `PERP_LINKED` when either group is in a live container and the directed link is a mutual single or a compatible multi.
+For `X_FIRST`: nearest U/D neighbours. For `Y_FIRST`: nearest L/R neighbours. Scores as `PERP_LINKED` when either group is in a live container and the directed link is a mutual single or a compatible multi.
 
 ---
 
@@ -93,10 +112,16 @@ Mask: undirected, in-container, no direction. Gated on a shared live container. 
 
 ## ContainerContents / ContainerUndirectedNeighbour — body and residual contents
 
-Ordered `"body"` chains and unlinked body/null contents. Residual ordinal pairs only while both groups are body/contents. Floor `CONTAINER_CONTENTS`.
+Ordered `"body"` chains and unlinked body-only contents. Residual ordinal pairs only while both groups are body-only. Floor `CONTAINER_NEIGHBOUR`.
 
 ---
 
-## ContainerSides — body with sides
+## ContainerAxisSides — axis side to content
 
-Proposes side assembly pairs from CSI buckets. Floor `CONTAINER_SIDES`. Layout is `identifyCombinedGroupLayout` after the merge.
+Proposes construction-axis side-to-content pairs from role sets. Floor `CONTAINER_AXIS_SIDE`. On X-first a left or right side joins body/content; on Y-first an up or down side joins body/content. Scoring withholds while either group still has a same-side partner on a live container the pair shares. Layout is `identifyCombinedGroupLayout` after the merge.
+
+---
+
+## ContainerPerpSide — perpendicular sides
+
+Proposes pairs where at least one group carries a perpendicular side. Floor `CONTAINER_PERP_SIDE`. These wait until axis-side options are gone, and scoring withholds while either group still has a same-side partner on a live container the pair shares. Layout is `identifyCombinedGroupLayout` after the merge.

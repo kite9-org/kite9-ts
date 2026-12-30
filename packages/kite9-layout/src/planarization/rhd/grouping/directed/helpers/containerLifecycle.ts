@@ -2,9 +2,11 @@ import type { Rectangular } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
 import type { CompoundGroup } from "../../basic/group/CompoundGroup.js";
 import {
+  containerOrientation,
   mergeOrientations,
   orientationFor,
   replaceOrientation,
+  unionRoles,
   withOrientation,
 } from "../../basic/group/container-orientation.js";
 import type { Group } from "../../basic/group/Group.js";
@@ -192,20 +194,16 @@ function checkGroupChangeContainer(
   const state = DirectedGroupAxis.getState(g);
   ms.removeGroupFromContainer(g, c);
   // Child side/body rank is not meaningful on the parent — promoted leftovers are body.
-  const promoted = {
-    container: cc,
-    direction: "body" as const,
-    order: null,
+  const promoted = containerOrientation(cc, "body", {
     total: prior?.total ?? 1,
     count: prior?.count ?? 1,
-  };
+  });
   const existing = orientationFor(g, cc);
   if (existing != null) {
     replaceOrientation(
       g,
       withOrientation(existing, {
-        direction:
-          existing.direction === promoted.direction ? existing.direction : "mixed",
+        roles: unionRoles(existing.roles, promoted.roles),
         count: existing.count + promoted.count,
         order: null,
       }),

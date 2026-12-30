@@ -4,8 +4,9 @@ import { LogicException } from "../../../../../logging/LogicException.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import { AbstractCompoundGroup } from "../../basic/group/AbstractCompoundGroup.js";
 import {
-  isCompassDirection,
+  isBodyOnly,
   orientationFor,
+  singleCompassRole,
 } from "../../basic/group/container-orientation.js";
 import type { Group } from "../../basic/group/Group.js";
 import { MergePlane } from "../merge/MergePlane.js";
@@ -15,23 +16,21 @@ import { DirectedLinkManager } from "./DirectedLinkManager.js";
 
 /**
  * When parents leave the axis soft-UNDIRECTED, commit from the live-container
- * role pair: L/R same-side stacks vertically (Y-first); U/D stacks horizontally
- * (X-first). Ordered body follows the container layout axis.
+ * role pair: L/R same-side commits X-first; U/D same-side commits Y-first.
+ * Ordered body follows the container layout axis.
  */
 function mergePlaneFromContainerRoles(a: Group, b: Group): MergePlane | null {
   for (const oa of a.containerOrientations) {
     const ob = orientationFor(b, oa.container);
     if (ob == null) continue;
-    if (
-      isCompassDirection(oa.direction) &&
-      oa.direction === ob.direction
-    ) {
-      if (oa.direction === Direction.LEFT || oa.direction === Direction.RIGHT) {
-        return MergePlane.Y_FIRST_MERGE;
+    const side = singleCompassRole(oa);
+    if (side != null && singleCompassRole(ob) === side) {
+      if (side === Direction.LEFT || side === Direction.RIGHT) {
+        return MergePlane.X_FIRST_MERGE;
       }
-      return MergePlane.X_FIRST_MERGE;
+      return MergePlane.Y_FIRST_MERGE;
     }
-    if (oa.direction === "body" && ob.direction === "body") {
+    if (isBodyOnly(oa) && isBodyOnly(ob)) {
       const layout = oa.container.getLayout();
       if (
         layout === Layout.LEFT ||

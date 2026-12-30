@@ -1,33 +1,48 @@
 /**
- * Three-stage decade ladder for directed merge priorities (lower = preferred).
+ * Four-purpose ladder for directed merge priorities (lower = preferred).
  *
  * **Canonical source** for numeric bases, display names (`MERGE_PRIORITY_BASES` /
  * `mergePriorityLabel`), and docs — do not re-list values elsewhere; link here.
  *
- * Stage 1 (layers) scores along-axis directed merges. Stage 2 scores cross-axis
- * directed links when either group is in a live container. Stage 3 scores only
- * when the pair shares a live container. Scores are exact bases — no container nudge.
+ * LAYERS scores along-axis directed merges and construction-axis container
+ * sides. LAYER_ORDERING scores ordering-axis same-side stacks and cross-axis
+ * directed links. CONTAINER_BOUNDS / CONTAINER_ORDERING score remaining live
+ * container merges. Scores are exact bases — no container nudge.
  */
 
 /** Last-resort / unscored merge option (matches {@link AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY}). */
 export const ILLEGAL_PRIORITY = 1000;
 
-/** Stage 1 — mutual directed nearest neighbour along the plane axis. */
+/** LAYERS — mutual directed nearest neighbour along the plane axis. */
 export const AXIS_SINGLE_NEIGHBOUR = 0;
-/** Stage 1 — compatible directed multi along the axis. */
+/** LAYERS — same construction-axis side of a live container, fused into one layer. */
+export const AXIS_CONTAINER_NEIGHBOUR = 1;
+/**
+ * LAYERS — opposite construction-axis sides of a live container with an empty
+ * body, spanning one layer across the container.
+ */
+export const AXIS_CONTAINER_OPPOSITE_SIDES = 2;
+/** LAYERS — compatible directed multi along the axis. */
 export const AXIS_MULTI_NEIGHBOUR = 10;
-/** Stage 2 — cross-axis directed link (mutual nearest single or compatible multi). */
-export const PERP_LINKED = 20;
-/** Stage 3 — same compass side on a shared live container. */
-export const CONTAINER_SAME_SIDE = 30;
-/** Stage 3 — undirected A↔B link on a shared live container. */
-export const CONTAINER_UNDIRECTED = 40;
-/** Stage 3 — unlinked body and residual inner contents on a shared live container. */
-export const CONTAINER_CONTENTS = 50;
-/** Stage 3 — assemble finished body with sides, and join sides to each other. */
-export const CONTAINER_SIDES = 60;
+/** LAYER_ORDERING — same ordering-axis side on a shared live container. */
+export const CONTAINER_SIDE_PERFECT = 20;
+/** LAYER_ORDERING — cross-axis directed link (mutual nearest single or compatible multi). */
+export const PERP_LINKED = 30;
+/** CONTAINER_ORDERING — undirected A↔B link on a shared live container. */
+export const CONTAINER_UNDIRECTED = 50;
+/** CONTAINER_ORDERING — unlinked body and residual inner contents on a shared live container. */
+export const CONTAINER_NEIGHBOUR = 60;
+/** CONTAINER_BOUNDS / ORDERING — merge one construction-axis side to its content. */
+export const CONTAINER_AXIS_SIDE = 70;
+/** CONTAINER_BOUNDS / ORDERING — attach the perpendicular sides. */
+export const CONTAINER_PERP_SIDE = 80;
+/**
+ * Ordering-axis same-side pair that still leaves a live PERP_LINKED group
+ * outside the proposed compound, on the same plane and a shared container.
+ */
+export const CONTAINER_SIDE_PERP_LINKS = 90;
 /** X∪Y same-leaves combine after both planes finish. */
-export const AXIS_COMBINE = 70;
+export const AXIS_COMBINE = 100;
 
 /** One ladder rung: stable name + base score. */
 export type MergePriorityBase = {
@@ -41,12 +56,16 @@ export type MergePriorityBase = {
  */
 export const MERGE_PRIORITY_BASES: readonly MergePriorityBase[] = [
   { name: "AXIS_SINGLE_NEIGHBOUR", value: AXIS_SINGLE_NEIGHBOUR },
+  { name: "AXIS_CONTAINER_NEIGHBOUR", value: AXIS_CONTAINER_NEIGHBOUR },
+  { name: "AXIS_CONTAINER_OPPOSITE_SIDES", value: AXIS_CONTAINER_OPPOSITE_SIDES },
   { name: "AXIS_MULTI_NEIGHBOUR", value: AXIS_MULTI_NEIGHBOUR },
+  { name: "CONTAINER_SIDE_PERFECT", value: CONTAINER_SIDE_PERFECT },
   { name: "PERP_LINKED", value: PERP_LINKED },
-  { name: "CONTAINER_SAME_SIDE", value: CONTAINER_SAME_SIDE },
   { name: "CONTAINER_UNDIRECTED", value: CONTAINER_UNDIRECTED },
-  { name: "CONTAINER_CONTENTS", value: CONTAINER_CONTENTS },
-  { name: "CONTAINER_SIDES", value: CONTAINER_SIDES },
+  { name: "CONTAINER_NEIGHBOUR", value: CONTAINER_NEIGHBOUR },
+  { name: "CONTAINER_AXIS_SIDE", value: CONTAINER_AXIS_SIDE },
+  { name: "CONTAINER_PERP_SIDE", value: CONTAINER_PERP_SIDE },
+  { name: "CONTAINER_SIDE_PERP_LINKS", value: CONTAINER_SIDE_PERP_LINKS },
   { name: "AXIS_COMBINE", value: AXIS_COMBINE },
   { name: "ILLEGAL_PRIORITY", value: ILLEGAL_PRIORITY },
 ];
@@ -72,7 +91,40 @@ export function mergePriorityBase(score: number): number {
   return base;
 }
 
-/** Human-readable label (e.g. `CONTAINER_UNDIRECTED (40)`). */
+/**
+ * Purpose for a classified merge kind. `AXIS_COMBINE` and unknown illegal
+ * scores are handled by the caller; illegal kinds should be classified first.
+ * Sides merges whose two ends share a container are reclassified as
+ * `CONTAINER_ORDERING` by `identifyCombinedGroupLayout`.
+ */
+export function layoutPurposeForMergeKind(kind: number):
+  | "LAYERS"
+  | "LAYER_ORDERING"
+  | "CONTAINER_BOUNDS"
+  | "CONTAINER_ORDERING" {
+  const base = mergePriorityBase(kind);
+  if (
+    base === AXIS_SINGLE_NEIGHBOUR ||
+    base === AXIS_CONTAINER_NEIGHBOUR ||
+    base === AXIS_CONTAINER_OPPOSITE_SIDES ||
+    base === AXIS_MULTI_NEIGHBOUR
+  ) {
+    return "LAYERS";
+  }
+  if (
+    base === PERP_LINKED ||
+    base === CONTAINER_SIDE_PERFECT ||
+    base === CONTAINER_SIDE_PERP_LINKS
+  ) {
+    return "LAYER_ORDERING";
+  }
+  if (base === CONTAINER_AXIS_SIDE || base === CONTAINER_PERP_SIDE) {
+    return "CONTAINER_BOUNDS";
+  }
+  return "CONTAINER_ORDERING";
+}
+
+/** Human-readable label (e.g. `CONTAINER_UNDIRECTED (50)`). */
 export function mergePriorityLabel(
   score: number | null | undefined,
 ): string {

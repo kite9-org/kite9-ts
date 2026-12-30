@@ -1,14 +1,56 @@
-import type { Layout } from "@kite9/model";
+import { Layout } from "@kite9/model";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import type { Group } from "./Group.js";
 
-/** When a compound group's layout was decided. */
-export enum LayoutSetPoint {
-  /** Immutable polarity or null non-layout — do not overwrite. */
-  FIXED_ON_CREATION = "FIXED_ON_CREATION",
-  /** H/V axis only; compass polarity chosen later in placement. */
-  AXIS_FORCED = "AXIS_FORCED",
-  PLACEMENT_APPROACH = "PLACEMENT_APPROACH",
+/** Why grouping assigned this compound’s layout. */
+export enum LayoutPurpose {
+  LAYERS = "LAYERS",
+  LAYER_ORDERING = "LAYER_ORDERING",
+  CONTAINER_BOUNDS = "CONTAINER_BOUNDS",
+  CONTAINER_ORDERING = "CONTAINER_ORDERING",
+}
+
+/** Placement applies purposes in this order. */
+export const LAYOUT_PURPOSE_ORDER: readonly LayoutPurpose[] = [
+  LayoutPurpose.LAYERS,
+  LayoutPurpose.LAYER_ORDERING,
+  LayoutPurpose.CONTAINER_BOUNDS,
+  LayoutPurpose.CONTAINER_ORDERING,
+];
+
+export function isDirectedPolarity(layout: Layout | null): boolean {
+  return (
+    layout === Layout.UP ||
+    layout === Layout.DOWN ||
+    layout === Layout.LEFT ||
+    layout === Layout.RIGHT
+  );
+}
+
+export function isAxisOnlyLayout(layout: Layout | null): boolean {
+  return layout === Layout.HORIZONTAL || layout === Layout.VERTICAL;
+}
+
+/** LAYERS rows leave the cycle column blank; later purposes record it. */
+export function recordsInducesCycle(
+  purpose: LayoutPurpose | string | null | undefined,
+): boolean {
+  return purpose != null && purpose !== LayoutPurpose.LAYERS;
+}
+
+/** Container membership and sibling-overlap checks start at CONTAINER_BOUNDS. */
+export function recordsContainerCheck(
+  purpose: LayoutPurpose | string | null | undefined,
+): boolean {
+  return (
+    purpose === LayoutPurpose.CONTAINER_BOUNDS ||
+    purpose === LayoutPurpose.CONTAINER_ORDERING
+  );
+}
+
+/** `LAYERS` purpose means this compound fuses into one diagram layer. */
+export function fusesLayers(g: CompoundGroup): boolean {
+  return g.getLayoutPurpose() === LayoutPurpose.LAYERS;
 }
 
 export interface CompoundGroup extends Group {
@@ -29,18 +71,28 @@ export interface CompoundGroup extends Group {
   readonly mergePriority: number | null;
 
   /**
-   * Sets layout, set-point, and {@link aligned} together.
-   * `aligned` is true when layout was established in grouping (directed link
-   * or container axis); those compounds can create layers.
+   * Sets layout and purpose together. Purpose is sticky once grouping writes
+   * it. Compass polarity from grouping stays closed; axis-only or still-open
+   * layouts may be filled later by placement.
    */
-  setLayout(l: Layout | null, t: LayoutSetPoint, aligned: boolean): void;
+  setLayout(l: Layout | null, purpose: LayoutPurpose | null): void;
 
-  /** When the layout was set. */
-  getLayoutSetPoint(): LayoutSetPoint | null;
+  /** Purpose assigned by grouping, or null for axis-combine non-layout. */
+  getLayoutPurpose(): LayoutPurpose | null;
+
+  /** True when grouping wrote a closed directed polarity or axis-combine null. */
+  isLayoutClosed(): boolean;
 
   /**
-   * True when layout was established in grouping (directed link or container
-   * axis). Free compounds stay `false` with `layout == null`.
+   * Axis-only H/V from grouping, or directed polarity grouping already chose.
+   * Placement always applies these on every side layer.
    */
-  readonly aligned: boolean;
+  forcesAllSides(): boolean;
+
+  /**
+   * Purpose used for placement order. Residual compounds with no grouping
+   * purpose count as {@link LayoutPurpose.CONTAINER_ORDERING}. Closed
+   * axis-combine stays null and is skipped.
+   */
+  effectivePurpose(): LayoutPurpose | null;
 }

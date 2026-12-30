@@ -7,6 +7,7 @@ import { LogicException } from "../../../../../logging/LogicException.js";
 import type { ContradictionHandler } from "../../../links/ContradictionHandler.js";
 import type { LinkDetail } from "../../../links/LinkManager.js";
 import {
+  containerOrientation,
   containersOf,
   isCompassDirection,
   orientationFor,
@@ -32,12 +33,8 @@ export class ContainerStateInfo {
     [Direction.LEFT, new Set()],
     [Direction.RIGHT, new Set()],
   ]);
-  /** Ordered `"body"` contents. */
+  /** Groups whose roles include `"body"`. */
   readonly bodyBucket: Set<Group> = new Set();
-  /** Undirected / `direction: null` contents. */
-  readonly nullBucket: Set<Group> = new Set();
-  /** Mixed-role contents. */
-  readonly mixedBucket: Set<Group> = new Set();
 }
 
 /** Container is either undirected-only or X+Y — never mixed. */
@@ -208,13 +205,7 @@ export class DirectedMergeState extends BasicMergeState {
     if (orientation != null) {
       replaceOrientation(toAdd, orientation);
     } else if (orientationFor(toAdd, c2) == null) {
-      replaceOrientation(toAdd, {
-        container: c2,
-        direction: null,
-        order: null,
-        total: 1,
-        count: 1,
-      });
+      replaceOrientation(toAdd, containerOrientation(c2, "body"));
     }
     this.addGroupToContainerPlane(toAdd, c2, mp);
     this.refreshBucketsForGroup(toAdd, c2);
@@ -383,7 +374,7 @@ export class DirectedMergeState extends BasicMergeState {
     for (const leaf of leaves) {
       const ordinal = leaf.groupNumber;
       for (const o of leaf.containerOrientations) {
-        if (!isCompassDirection(o.direction)) continue;
+        if (!o.roles.some((role) => isCompassDirection(role))) continue;
         let peers = this.sideLeafOrdinalsByContainer.get(o.container);
         if (peers == null) {
           peers = new Set();
@@ -435,20 +426,20 @@ export class DirectedMergeState extends BasicMergeState {
   refreshRoleBuckets(c: Rectangular, csi: ContainerStateInfo): void {
     for (const bucket of csi.sideBuckets.values()) bucket.clear();
     csi.bodyBucket.clear();
-    csi.nullBucket.clear();
-    csi.mixedBucket.clear();
     for (const g of csi.contents) {
       const o = orientationFor(g, c);
-      const d = o?.direction ?? null;
-      if (isCompassDirection(d)) {
-        csi.sideBuckets.get(d)!.add(g);
-      } else if (d === "body") {
+      if (o == null) {
         csi.bodyBucket.add(g);
-      } else if (d === "mixed") {
-        csi.mixedBucket.add(g);
-      } else {
-        csi.nullBucket.add(g);
+        continue;
       }
+      for (const role of o.roles) {
+        if (isCompassDirection(role)) {
+          csi.sideBuckets.get(role)!.add(g);
+        } else if (role === "body") {
+          csi.bodyBucket.add(g);
+        }
+      }
+      if (o.roles.length === 0) csi.bodyBucket.add(g);
     }
   }
 

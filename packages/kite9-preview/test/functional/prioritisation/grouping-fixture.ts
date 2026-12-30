@@ -55,7 +55,7 @@ export class GroupingFixture extends GeneratorGroupingStrategyImpl {
     node._container = container;
     const group = this.createLeafGroup(node, {
       container,
-      direction: side,
+      roles: side == null ? ["body"] : [side],
       order: null,
       total: 1,
       count: 1,

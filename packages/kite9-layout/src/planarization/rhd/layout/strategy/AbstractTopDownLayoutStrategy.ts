@@ -10,10 +10,11 @@ import type { Logable } from "../../../../logging/Logable.js";
 import { LogicException } from "../../../../logging/LogicException.js";
 import type { GroupResult } from "../../grouping/GroupResult.js";
 import {
-  LayoutSetPoint,
+  LayoutPurpose,
   type CompoundGroup,
 } from "../../grouping/basic/group/CompoundGroup.js";
 import { isCompoundGroup, type Group } from "../../grouping/basic/group/Group.js";
+import { DirectedGroupAxis } from "../../grouping/directed/group/DirectedGroupAxis.js";
 import type { LayoutQueue } from "../queue/LayoutQueue.js";
 import type { LayoutStrategy } from "./LayoutStrategy.js";
 import type { PlacementApproach } from "../approach/PlacementApproach.js";
@@ -48,13 +49,18 @@ type ScoredCandidate = {
  */
 export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, Logable {
   log: Kite9Log = kite9Log(this);
-  /** Compounds already decided in {@link applyDecidedConstraints} (skip queue). */
-  private readonly decided: ReadonlySet<CompoundGroup>;
+  /** Compounds already decided or deferred for this purpose pass. */
+  private decided: Set<CompoundGroup>;
+  private purpose: LayoutPurpose | null = null;
 
   constructor(
     readonly ctx: LayerPlacementContext,
     decided: readonly CompoundGroup[] = [],
   ) {
+    this.decided = new Set(decided);
+  }
+
+  setDecided(decided: readonly CompoundGroup[]): void {
     this.decided = new Set(decided);
   }
 
@@ -68,8 +74,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
 
   private chooseBestCompoundGroupPlacement(gg: CompoundGroup): void {
     const ld = gg.layout;
-    // layout+aligned only — do not use merge-plane isHorizontal / isVertical.
-    // null+!aligned → four-way; H/V → that axis only (aligned or not).
+    // layout only — do not use merge-plane isHorizontal / isVertical.
+    // null → four-way; H/V → that axis only.
     const canBeHoriz = ld == null || ld === Layout.HORIZONTAL;
     const canBeVert = ld == null || ld === Layout.VERTICAL;
     const canDecideLayout = canBeHoriz || canBeVert;
@@ -77,7 +83,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     this.log.send("Group A: " + gg.a);
     this.log.send("Group B: " + gg.b);
 
-    if (ld == null && gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION) {
+    if (ld == null && gg.isLayoutClosed()) {
       // Axis-combine / NON-LAYOUT: no polarity.
       this.log.send(`Group layout = null (prescribed, done, non-layout)`);
       return;
@@ -196,8 +202,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
   private commitDirected(gg: CompoundGroup, layout: Layout): void {
     const leafOverlap = this.ctx.countLeafOverlap(gg, layout);
     const columnOverlap = this.ctx.countColumnOverlap(gg);
-    const forceApply =
-      gg.getLayoutSetPoint() === LayoutSetPoint.FIXED_ON_CREATION;
+    const forceApply = gg.forcesAllSides();
     const skipApply =
       LEAF_OVERLAP_SKIP_ENABLED && !forceApply && leafOverlap === 0;
     const axis = isHorizontalLayout(layout) ? "H" : "V";
@@ -210,13 +215,14 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
       axis,
+      mergePlane: String(DirectedGroupAxis.getState(gg)),
       chosen: String(layout),
       sideA: sideContainerIds(gg.a),
       sideB: sideContainerIds(gg.b),
       options: [{ layout: String(layout), score: 0 }],
       hMatrix: null,
       vMatrix: null,
-      layoutSetPoint: gg.getLayoutSetPoint() ?? LayoutSetPoint.FIXED_ON_CREATION,
+      layoutPurpose: gg.getLayoutPurpose() ?? gg.effectivePurpose(),
       mergePriority: gg.mergePriority,
       networkSize: null,
       groupSize: gg.size,
@@ -224,8 +230,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       columnOverlap,
       layoutSkipped: skipApply,
       existingOrderCorrect: order.existingOrderCorrect,
-      inducesCycle: order.inducesCycle,
-      cycleLayers: order.cycleLayers,
+      ...this.ctx.decisionChecks(gg, order),
     });
     this.log.send(
       skipApply
@@ -239,8 +244,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     scored: ScoredCandidate[],
     best: ScoredCandidate,
   ): void {
-    const forceApply =
-      gg.getLayoutSetPoint() === LayoutSetPoint.AXIS_FORCED;
+    const forceApply = gg.forcesAllSides();
     const options: PlacementLayerOption[] = scored.map((c) => ({
       layout: String(c.layout),
       score: c.score,
@@ -262,21 +266,20 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       vertical: wantV,
     });
     const order = this.ctx.checkPolarity(gg, chosen, forceApply);
-    // AXIS_FORCED: always apply even when evaluator skipped (no 2D overlap).
+    // Axis-only grouping layout always applies even when evaluator skipped.
     this.ctx.clearAddedConstraints();
     best.approach.choose();
     // poll() stamps NetworkedItem.size onto linkManager.linkCount.
-    // choose() may have upgraded set-point to PLACEMENT_APPROACH.
     this.ctx.recordDecision({
       groupNumber: gg.groupNumber,
       axis,
+      mergePlane: String(DirectedGroupAxis.getState(gg)),
       chosen: String(chosen),
       sideA: sideContainerIds(gg.a),
       sideB: sideContainerIds(gg.b),
       options,
       ...matrices,
-      layoutSetPoint:
-        gg.getLayoutSetPoint() ?? LayoutSetPoint.PLACEMENT_APPROACH,
+      layoutPurpose: gg.getLayoutPurpose() ?? gg.effectivePurpose(),
       mergePriority: gg.mergePriority,
       networkSize: gg.linkManager.linkCount,
       groupSize: gg.size,
@@ -284,10 +287,9 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       columnOverlap,
       layoutSkipped: forceApply ? false : best.skipped,
       existingOrderCorrect: order.existingOrderCorrect,
-      inducesCycle: order.inducesCycle,
-      cycleLayers: order.cycleLayers,
       rankStart: best.rankStart,
       rankEnd: best.rankEnd,
+      ...this.ctx.decisionChecks(gg, order),
     });
   }
 
@@ -385,7 +387,7 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
    */
   private offerForLayout(g: Group, lq: LayoutQueue): void {
     if (!isCompoundGroup(g)) return;
-    if (this.decided.has(g)) {
+    if (this.decided.has(g) || g.effectivePurpose() !== this.purpose) {
       lq.complete(g);
       this.offerForLayout(g.a, lq);
       this.offerForLayout(g.b, lq);
@@ -420,7 +422,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
     }
   }
 
-  layout(mr: GroupResult, lq: LayoutQueue): void {
+  layout(mr: GroupResult, lq: LayoutQueue, purpose?: LayoutPurpose): void {
+    this.purpose = purpose ?? null;
     const g = mr.groups()[Symbol.iterator]().next().value as Group;
     this.offerForLayout(g, lq);
     this.chooseBestPlacement(lq);

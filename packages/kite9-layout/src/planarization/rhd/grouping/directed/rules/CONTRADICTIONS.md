@@ -1,6 +1,6 @@
 # Contradictions in a diagram
 
-An input contradiction exists when no layout can satisfy the diagram's own constraints, even before any compound groups are made. An unsafe merge is different: the input admits a layout, but the proposed compound cannot occupy a rectangle without overlapping another group or breaking a previously satisfiable constraint. See [PRIORITISATION.md](PRIORITISATION.md) for unsafe merges.
+An input contradiction exists when no layout can satisfy the diagram's own constraints, even before any compound groups are made. An unsafe merge is different: the input admits a layout, but the proposed compound cannot occupy a rectangle without overlapping another group or breaking a previously satisfiable constraint. See [README.md](README.md#merge-priority-and-unsafe-merges) for unsafe merges.
 
 `A`, `B`, and `X` name diagram elements unless stated otherwise. `A < B` means A must lie entirely to the left of B; a clockwise rotation gives the equivalent vertical case. `A → B` below means a link authored with `drawDirection="right"`. To keep that direction, the link must leave A on the right, enter B on the left, and run straight, so A and B need a common Y coordinate for the route. An undirected link does not impose those constraints.
 

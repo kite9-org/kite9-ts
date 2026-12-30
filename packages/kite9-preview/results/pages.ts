@@ -9,12 +9,15 @@ import {
 } from "@kite9/layout";
 import type {
   PlacementConstraintAttempt,
+  PlacementContainerBox,
   PlacementDebug,
   PlacementLayer,
   PlacementLayerDecision,
   PlacementLeaf,
   PlacementScoreMatrix,
+  PlacementSiblingOverlap,
 } from "@kite9/model";
+import { overlayGroupsFromLog } from "./group-tree.js";
 import { prettyDiagramHtml } from "./pretty-html.js";
 
 export { prettyDiagramHtml } from "./pretty-html.js";
@@ -243,14 +246,67 @@ function formatYesNo(value: boolean | undefined): string {
   return value ? "yes" : "no";
 }
 
+function containerCheckActive(r: PlacementLayerDecision): boolean {
+  if (r.containerRepair) return true;
+  return (
+    r.layoutPurpose === "CONTAINER_BOUNDS" ||
+    r.layoutPurpose === "CONTAINER_ORDERING"
+  );
+}
+
+/** Red only when this row reports remaining sibling overlap. */
+function containerCheckViolated(r: PlacementLayerDecision): boolean {
+  if (!containerCheckActive(r)) return false;
+  if (r.containerRepair) return r.repairOutcome === "overlap remains";
+  return r.siblingOverlap === true;
+}
+
+function stackedLines(lines: readonly string[]): string {
+  return lines.map((line) => `<div>${escapeHtml(line)}</div>`).join("");
+}
+
+function formatContainerCheck(r: PlacementLayerDecision): string {
+  if (r.containerRepair) {
+    const lines = [r.repairOutcome ?? "repair"];
+    if (r.siblingOverlap) lines.push(...(r.siblingOverlapIds ?? []));
+    return stackedLines(lines);
+  }
+  if (!containerCheckActive(r)) {
+    return "—";
+  }
+  const lines: string[] = [];
+  if (r.containerMembership != null) {
+    lines.push(
+      r.containerMembershipOk === false
+        ? `${r.containerMembership} · mismatch`
+        : r.containerMembership,
+    );
+  }
+  if (r.siblingOverlap) {
+    lines.push("overlap");
+    lines.push(...(r.siblingOverlapIds ?? []));
+  } else if (r.siblingOverlap === false && r.containerMembership != null) {
+    lines.push("no overlap");
+  }
+  return lines.length > 0 ? stackedLines(lines) : "—";
+}
+
+function formatGroupCell(r: PlacementLayerDecision): string {
+  const raw = r.mergePlane != null && r.mergePlane.length > 0 ? r.mergePlane : "—";
+  const plane = raw.replace(/_MERGE$/, "");
+  return `<div class="group-id">${escapeHtml(String(r.groupNumber))}</div>
+          <div class="muted">${escapeHtml(plane)}</div>`;
+}
+
 function formatInducesCycle(r: PlacementLayerDecision): string {
+  if (r.layoutPurpose === "LAYERS") return "—";
   if (r.inducesCycle == null) return "—";
   if (!r.inducesCycle) return "no";
   const prefix = r.axis === "V" ? "V" : "H";
   const cycles = (r.cycleLayers ?? [])
     .map((ids) => ids.map((id) => `${prefix}${id}`).join("→"))
     .filter((s) => s.length > 0);
-  return cycles.length > 0 ? `yes · ${cycles.join("; ")}` : "yes";
+  return stackedLines(cycles.length > 0 ? ["yes", ...cycles] : ["yes"]);
 }
 
 function constraintAttemptsFor(
@@ -404,16 +460,17 @@ function renderLayerDecisionsTable(
       const shared = new Set(sideA.filter((n) => sideB.includes(n)));
       return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
-          <td class="num">${escapeHtml(String(r.groupNumber))}</td>
+          <td class="group-cell">${formatGroupCell(r)}</td>
           <td class="side-cell">${renderSideNamesTable(sideA, "a", shared)}</td>
           <td class="side-cell">${renderSideNamesTable(sideB, "b", shared)}</td>
           <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
           <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
           <td class="chosen${skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
           <td class="num">${escapeHtml(formatYesNo(r.existingOrderCorrect))}</td>
-          <td class="cycle${r.inducesCycle ? " assumption-violated" : ""}">${escapeHtml(formatInducesCycle(r))}</td>
+          <td class="cycle${r.inducesCycle ? " assumption-violated" : ""}">${formatInducesCycle(r)}</td>
+          <td class="cycle${containerCheckViolated(r) ? " assumption-violated" : ""}">${formatContainerCheck(r)}</td>
           <td class="eval${skipped ? " assumption-violated" : ""}">${escapeHtml(formatEvaluation(r))}</td>
-          <td class="muted">${escapeHtml(r.layoutSetPoint ?? "null")}</td>
+          <td class="muted">${escapeHtml(r.layoutPurpose ?? "null")}</td>
           <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
           <td class="matrix">${renderAxisCell(r, "H", r.hMatrix)}</td>
           <td class="matrix">${renderAxisCell(r, "V", r.vMatrix)}</td>
@@ -432,19 +489,20 @@ function renderLayerDecisionsTable(
           <th>Chosen</th>
           <th>Existing order correct</th>
           <th>Induces cycle</th>
+          <th>Container check</th>
           <th>Evaluation</th>
-          <th>Set point</th>
+          <th>Purpose</th>
           <th>Merge priority</th>
           <th>H</th>
           <th>V</th>
         </tr>
       </thead>
       <tbody>
-        ${body || `<tr><td colspan="14" class="muted">No layer decisions</td></tr>`}
+        ${body || `<tr><td colspan="15" class="muted">No layer decisions</td></tr>`}
       </tbody>
     </table>`;
   return {
-    summary: `${list.length} decision${list.length === 1 ? "" : "s"} (prescribed then queue)`,
+    summary: `${list.length} decision${list.length === 1 ? "" : "s"} (purpose order, then queue)`,
     table,
   };
 }
@@ -459,9 +517,27 @@ export function renderPositionsView(opts: {
 }): string {
   const { kind, suite, name, positions, layoutResultLogFallback } = opts;
   const viewUrl = `/outputs/${kind}/${suite}/${name}/${name}.html`;
-  const positionsUrl = `/outputs/${kind}/${suite}/${name}/${name}-positions.png`;
   const positionsJsonUrl = `/outputs/${kind}/${suite}/${name}/${name}-positions.json`;
   const sourceUrl = `/source/${kind}/${suite}/${name}`;
+  const leaves = positions.leaves ?? [];
+  const cols = Math.max(
+    1,
+    positions.orderedHorizontalLayers?.length ?? 0,
+    ...leaves.map((leaf) => leaf.maxX),
+  );
+  const rows = Math.max(
+    1,
+    positions.orderedVerticalLayers?.length ?? 0,
+    ...leaves.map((leaf) => leaf.maxY),
+  );
+  const groupLog =
+    positions.layoutResultLog || layoutResultLogFallback || "";
+  const positionsData = JSON.stringify({
+    cols,
+    rows,
+    leaves,
+    groups: overlayGroupsFromLog(groupLog, leaves),
+  }).replaceAll("</", "<\\/");
   const { summary, table } = renderPositionsLeavesTable(positions);
   const hLayers = renderPositionsLayersTable(
     positions.orderedHorizontalLayers,
@@ -483,6 +559,10 @@ export function renderPositionsView(opts: {
     "unordered vertical",
     "via LEFT/RIGHT links");
   const layerDecisions = renderLayerDecisionsTable(positions.layerDecisions);
+  const containers = renderContainerBoxesTable(
+    positions.containerBoxes,
+    positions.siblingOverlaps,
+  );
   const before = formatLayoutLogBlock(
     positions.layoutBeforeLog,
     "No before-placement log — re-run the functional test to generate it",
@@ -496,9 +576,10 @@ export function renderPositionsView(opts: {
     .replaceAll("__KIND__", escapeHtml(kind))
     .replaceAll("__VIEW_URL__", escapeHtml(viewUrl))
     .replaceAll("__SOURCE_URL__", escapeHtml(sourceUrl))
-    .replaceAll("__POSITIONS_URL__", escapeHtml(positionsUrl))
     .replaceAll("__POSITIONS_JSON_URL__", escapeHtml(positionsJsonUrl))
+    .replace("__POSITIONS_DATA__", positionsData)
     .replace("__POSITIONS_CLIENT__", resultsAssetUrl("positions-rerun.ts"))
+    .replace("__POSITIONS_SVG_CLIENT__", resultsAssetUrl("positions-svg.ts"))
     .replace("__LEAVES_SUMMARY__", escapeHtml(summary))
     .replace("__LEAVES_TABLE__", table)
     .replace("__H_LAYERS_SUMMARY__", escapeHtml(hLayers.summary))
@@ -511,10 +592,52 @@ export function renderPositionsView(opts: {
     .replace("__UV_LAYERS_TABLE__", uvLayers.table)
     .replace("__LAYER_DECISIONS_SUMMARY__", escapeHtml(layerDecisions.summary))
     .replace("__LAYER_DECISIONS_TABLE__", layerDecisions.table)
+    .replace("__CONTAINER_BOXES_SUMMARY__", escapeHtml(containers.summary))
+    .replace("__CONTAINER_BOXES_TABLE__", containers.table)
     .replace("__LAYOUT_BEFORE_SUMMARY__", escapeHtml(before.summary))
     .replace("__LAYOUT_BEFORE_LOG__", before.html)
     .replace("__LAYOUT_LOG_SUMMARY__", escapeHtml(after.summary))
     .replace("__LAYOUT_RESULT_LOG__", after.html);
+}
+
+function renderContainerBoxesTable(
+  boxes: PlacementContainerBox[] | undefined,
+  overlaps: PlacementSiblingOverlap[] | undefined,
+): { summary: string; table: string } {
+  const list = boxes ?? [];
+  const overlapList = overlaps ?? [];
+  const body = list
+    .map((box) => {
+      const overlapping = overlapList.some((p) => p.a === box.id || p.b === box.id);
+      return `<tr${overlapping ? ` class="assumption-violated"` : ""}>
+          <td class="id">${escapeHtml(box.id)}</td>
+          <td class="muted">${escapeHtml(box.parentId ?? "—")}</td>
+          <td class="num">${escapeHtml(`${box.minH}..${box.maxH}`)}</td>
+          <td class="num">${escapeHtml(`${box.minV}..${box.maxV}`)}</td>
+        </tr>`;
+    })
+    .join("\n");
+  const overlapText =
+    overlapList.length === 0
+      ? "no sibling overlap"
+      : overlapList.map((p) => `${p.a}∩${p.b}`).join(", ");
+  const table = `<table class="layers-table">
+      <thead>
+        <tr>
+          <th>Container</th>
+          <th>Parent</th>
+          <th>H ranks</th>
+          <th>V ranks</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${body || `<tr><td colspan="4" class="muted">No container boxes</td></tr>`}
+      </tbody>
+    </table>`;
+  return {
+    summary: `${list.length} container${list.length === 1 ? "" : "s"} · ${overlapText}`,
+    table,
+  };
 }
 
 function formatLayoutLogBlock(
