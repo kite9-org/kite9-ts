@@ -166,6 +166,15 @@ export class LayerPlacementContext {
   /** Sibling overlaps captured by {@link beginDecision}, consumed by {@link recordDecision}. */
   private decisionSiblingOverlapsBefore: PlacementSiblingOverlap[] | null =
     null;
+  /**
+   * Overlaps from the latest {@link allowApplyLayout} trial of a container
+   * decision. Kept even when that trial is rolled back, so the recorded
+   * after-state is the chosen direction rather than the restored layers.
+   */
+  private decisionTrialOverlaps: {
+    before: PlacementSiblingOverlap[];
+    after: PlacementSiblingOverlap[];
+  } | null = null;
 
   /** leaf groupNumber → immediate Rectangular */
   private readonly leafToContainer = new Map<number, Rectangular>();
@@ -617,6 +626,7 @@ export class LayerPlacementContext {
     const snap = this.snapshotLayers();
     this.applyLayout(gg, layout, forceAllSides);
     const after = this.siblingOverlaps();
+    this.decisionTrialOverlaps = { before, after };
     this.restoreLayers(snap);
     this.lastConstraintAttempts = previousAttempts;
     if (siblingOverlapWorsens(before, after)) {
@@ -635,6 +645,7 @@ export class LayerPlacementContext {
   /** Capture sibling overlaps before this decision mutates layers. */
   beginDecision(): void {
     this.decisionSiblingOverlapsBefore = this.siblingOverlaps();
+    this.decisionTrialOverlaps = null;
   }
 
   recordDecision(
@@ -644,9 +655,12 @@ export class LayerPlacementContext {
     >,
   ): void {
     const constraintAttempts = this.lastConstraintAttempts.slice();
+    const trial = d.containerRepair === true ? null : this.decisionTrialOverlaps;
     const before =
-      this.decisionSiblingOverlapsBefore ?? this.siblingOverlaps();
-    const after = this.siblingOverlaps();
+      trial?.before ??
+      this.decisionSiblingOverlapsBefore ??
+      this.siblingOverlaps();
+    const after = trial?.after ?? this.siblingOverlaps();
     const recordOverlaps =
       recordsContainerCheck(d.layoutPurpose) || d.containerRepair === true;
     this.decisions.push({
@@ -662,6 +676,7 @@ export class LayerPlacementContext {
     });
     this.lastConstraintAttempts = [];
     this.decisionSiblingOverlapsBefore = null;
+    this.decisionTrialOverlaps = null;
   }
 
   /** Rank box of transitive leaves under `c`, using live H/V layer positions. */

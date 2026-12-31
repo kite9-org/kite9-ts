@@ -42,6 +42,8 @@
         color: #64748b;
       }
       .panel.leaves h2 { color: #0f766e; }
+      .panel.leaves .container-boxes { margin-top: 1.25rem; }
+      .panel.leaves .container-boxes h2 { color: #64748b; }
       .mount {
         display: inline-block;
         background: #fff;
@@ -402,6 +404,13 @@
         <div class="leaves-scroll">
           __LEAVES_TABLE__
         </div>
+        <div class="container-boxes">
+          <h2>Container boxes</h2>
+          <p class="leaves-summary">__CONTAINER_BOXES_SUMMARY__</p>
+          <div class="layers-scroll">
+            __CONTAINER_BOXES_TABLE__
+          </div>
+        </div>
       </section>
     </div>
     <div class="layers">
@@ -442,15 +451,6 @@
         <p class="leaves-summary">__LAYER_DECISIONS_SUMMARY__</p>
         <div class="layers-scroll">
           __LAYER_DECISIONS_TABLE__
-        </div>
-      </section>
-    </div>
-    <div class="layout-log">
-      <section class="panel">
-        <h2>Container boxes</h2>
-        <p class="leaves-summary">__CONTAINER_BOXES_SUMMARY__</p>
-        <div class="layers-scroll">
-          __CONTAINER_BOXES_TABLE__
         </div>
       </section>
     </div>

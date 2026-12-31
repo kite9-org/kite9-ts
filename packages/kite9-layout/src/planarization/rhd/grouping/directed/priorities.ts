@@ -8,7 +8,9 @@
  * along the construction axis. LAYER_ORDERING scores construction-axis
  * same-side stacks and cross-axis directed links. CONTAINER_BOUNDS /
  * CONTAINER_ORDERING score remaining live container merges. Scores are
- * exact bases — no container nudge.
+ * exact bases, except {@link CONTAINER_PERP_SIDE}, which adds
+ * {@link CONTAINER_PERP_SIDE_MODIFIER} for each compass role on the
+ * shared live containers.
  */
 
 /** Last-resort / unscored merge option (matches {@link AbstractBasicGroupingStrategy.ILLEGAL_PRIORITY}). */
@@ -38,12 +40,22 @@ export const CONTAINER_AXIS_SIDE = 70;
 /** CONTAINER_BOUNDS / ORDERING — attach the perpendicular sides. */
 export const CONTAINER_PERP_SIDE = 80;
 /**
+ * Added once per compass role on each shared live container when scoring
+ * {@link CONTAINER_PERP_SIDE}. Body adds nothing.
+ */
+export const CONTAINER_PERP_SIDE_MODIFIER = {
+  down: 1,
+  left: 2,
+  right: 3,
+  up: 4,
+} as const;
+/**
  * Construction-axis same-side pair that still leaves a live group on a
  * perpendicular side of a container the pair also meets.
  */
-export const CONTAINER_SIDE_PERP_LINKS = 90;
+export const CONTAINER_SIDE_PERP_LINKS = 120;
 /** X∪Y same-leaves combine after both planes finish. */
-export const AXIS_COMBINE = 100;
+export const AXIS_COMBINE = 130;
 
 /** One ladder rung: stable name + base score. */
 export type MergePriorityBase = {

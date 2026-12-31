@@ -306,7 +306,8 @@ export type PlacementLayerDecision = {
    */
   siblingOverlapsBefore?: PlacementSiblingOverlap[];
   /**
-   * Sibling container pairs whose boxes overlapped after this decision.
+   * Sibling container pairs after applying the chosen direction. When the
+   * container check rolls that apply back, this is still the trial result.
    * Recorded only for CONTAINER_BOUNDS and CONTAINER_ORDERING.
    */
   siblingOverlapsAfter?: PlacementSiblingOverlap[];

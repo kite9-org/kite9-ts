@@ -18,7 +18,7 @@ Scorers do **not** invent candidates — see [`../../generator/README.md`](../..
 
 Stage-3 scorers return a score only when `getCommonLiveContainers(a, b, mp)` is non-empty. Axis-side and perpendicular-side scorers are shared; layout assigns `CONTAINER_BOUNDS` when the ends have different container ids.
 
-Scores are exact bases from [`priorities.ts`](../priorities.ts) — there is no container nudge.
+Scores are exact bases from [`priorities.ts`](../priorities.ts). `CONTAINER_PERP_SIDE` adds the direction modifier from that file for each compass role of either group on every shared live container.
 
 ## Live containers
 
@@ -44,7 +44,7 @@ Numeric bases, display names, and `ILLEGAL_PRIORITY`: see [`priorities.ts`](../p
 | `ContainerContentsScorer` | `CONTAINER_ORDERING` | `CONTAINER_NEIGHBOUR` | Unlinked body-only contents on a shared live container |
 | `ContainerResidualScorer` | `CONTAINER_ORDERING` | `CONTAINER_NEIGHBOUR` | Residual unlinked body pairs; side pairs do not score here |
 | `ContainerSidesScorer` | `CONTAINER_BOUNDS` / `CONTAINER_ORDERING` | `CONTAINER_AXIS_SIDE` | One construction-axis side joined to its content. Matching container-id sets are `CONTAINER_ORDERING`. |
-| `ContainerOtherSidesScorer` | `CONTAINER_BOUNDS` / `CONTAINER_ORDERING` | `CONTAINER_PERP_SIDE` | Perpendicular sides joined to each other or to the axis group. Matching container-id sets are `CONTAINER_ORDERING`. |
+| `ContainerOtherSidesScorer` | `CONTAINER_BOUNDS` / `CONTAINER_ORDERING` | `CONTAINER_PERP_SIDE` plus the direction modifier | Perpendicular sides joined to each other or to the axis group. Matching container-id sets are `CONTAINER_ORDERING`. |
 
 ---
 
@@ -82,7 +82,7 @@ Join one construction-axis side to its content. On X-first that is left or right
 
 ## ContainerOtherSidesScorer
 
-After axis-side assembly, attach the perpendicular sides to each other or to the axis group. On X-first that is up and down; on Y-first it is left and right. The scorer allows the merge only when both ends are complete on the shared live container: each group is the only live occupant of every compass-side bucket it occupies there, so both sides have gathered all of their directed leavers. Unfinished sides on other containers do not block this join.
+After axis-side assembly, attach the perpendicular sides to each other or to the axis group. On X-first that is up and down; on Y-first it is left and right. The scorer allows the merge only when both ends are complete on the shared live container: each group is the only live occupant of every compass-side bucket it occupies there, so both sides have gathered all of their directed leavers. Unfinished sides on other containers do not block this join. The returned score is `CONTAINER_PERP_SIDE` plus the direction modifier from [`priorities.ts`](../priorities.ts): down +1, left +2, right +3, and up +4, counted once for each compass role of either group on every shared live container. Body adds nothing.
 
 ---
 
@@ -126,7 +126,7 @@ The queue compares exact base scores from [`priorities.ts`](../priorities.ts), a
 | `CONTAINER_UNDIRECTED` | CONTAINER_ORDERING. A and B share an undirected link on a shared live container. Former undirected-link fixtures: `test_P0040_UndirectedSingleNeighbour`, `test_P0040_UndirectedAligned`. | An undirected link can shortcut `A < X < Y < B`. **Test:** n/a |
 | `CONTAINER_NEIGHBOUR` | CONTAINER_ORDERING. Unlinked body-only contents on a shared live container: ordered `"body"` peers, body hubs/bare leaves, and ordinal body neighbours. **Control:** `test_P0050_ContainerNeighbourMidChain` | A and B can be ordinal neighbours even when `A < X < Y < B` requires X and Y between them. **Tests:** `test_P0050_ContainerNeighbourMidChain` |
 | `CONTAINER_AXIS_SIDE` | CONTAINER_BOUNDS / ORDERING. Merge one construction-axis side to its content: left/right to body on X-first, up/down to body on Y-first. Completing a container is a lifecycle side-effect, not this score. Axis-side assembly waits while either group still has a same-side partner on a live container the pair shares, or on another live container whose side still has an outgoing directed axis link. **Control:** `test_P0060_ContainerSides` | Side assembly can still glue a whole side to the body while an intervening constraint remains. **Test:** n/a |
-| `CONTAINER_PERP_SIDE` | CONTAINER_BOUNDS / ORDERING. Attach the perpendicular sides to each other or to the axis group: up/down on X-first, left/right on Y-first. Perpendicular-side assembly scores only when both ends have gathered all of their directed leavers on the shared live container. **Control:** `test_P0070_ContainerOtherSides` | A perpendicular side can join the body before the axis strip exists if this rung is allowed to win early. **Test:** n/a |
+| `CONTAINER_PERP_SIDE` | CONTAINER_BOUNDS / ORDERING. Attach the perpendicular sides to each other or to the axis group: up/down on X-first, left/right on Y-first. Perpendicular-side assembly scores only when both ends have gathered all of their directed leavers on the shared live container. The score is the base plus the direction modifier in [`priorities.ts`](../priorities.ts). **Control:** `test_P0070_ContainerOtherSides` | A perpendicular side can join the body before the axis strip exists if this rung is allowed to win early. **Test:** n/a |
 | `CONTAINER_SIDE_PERP_LINKS` | LAYER_ORDERING. Construction-axis same-side pair that still leaves a live group on a perpendicular side of a container that A or B also meets. Same-side layout still uses `LAYER_ORDERING`. **Control:** `test_P0020_PerpAligned` | The late score keeps the pair from stacking across a leftover perp-side group. **Test:** `test_P0020_PerpAlignedHiddenIntervening` |
 | `AXIS_COMBINE` | Same-leaf X∪Y join after both planes finish. **Control:** `test_P0080_AxisCombine` | Combine assumes both twins already finished directed work. **Test:** n/a |
 | `ILLEGAL_PRIORITY` | A and B get the last-resort score when the precheck finds conflicting directions or every rule defers. Unlike `INVALID_MERGE`, the [merge loop](../../generator/GeneratorGroupingStrategyImpl.ts) can still merge them. **Control:** `test_P1000_IllegalPriorityOppositeDirections` | If A and B see X in opposite directions, `A < X < B` blocks their merge. The pair can still reach the front of the queue after lower-scored options run out and merge around X. **Test:** `test_P1000_IllegalPriorityOppositeDirections` |
