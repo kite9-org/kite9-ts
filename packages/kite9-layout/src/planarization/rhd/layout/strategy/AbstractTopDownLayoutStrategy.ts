@@ -23,7 +23,9 @@ import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isDirectedLayout,
   isHorizontalLayout,
+  polarityLeaves,
   sideContainerIds,
+  sideLeafLabels,
 } from "../layer/layer-functions.js";
 
 const TOLERANCE = 0.0000001;
@@ -216,6 +218,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       chosen: String(layout),
       sideA: sideContainerIds(gg.a),
       sideB: sideContainerIds(gg.b),
+      leavesA: sideLeafLabels(polarityLeaves(gg).leavesA),
+      leavesB: sideLeafLabels(polarityLeaves(gg).leavesB),
       options: [{ layout: String(layout), score: 0 }],
       hMatrix: null,
       vMatrix: null,
@@ -283,6 +287,8 @@ export abstract class AbstractTopDownLayoutStrategy implements LayoutStrategy, L
       chosen: String(chosen),
       sideA: sideContainerIds(gg.a),
       sideB: sideContainerIds(gg.b),
+      leavesA: sideLeafLabels(polarityLeaves(gg).leavesA),
+      leavesB: sideLeafLabels(polarityLeaves(gg).leavesB),
       options,
       ...matrices,
       layoutPurpose: gg.getLayoutPurpose() ?? gg.effectivePurpose(),

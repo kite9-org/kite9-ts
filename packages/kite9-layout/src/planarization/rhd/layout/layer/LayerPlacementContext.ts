@@ -6,6 +6,7 @@ import {
   Layout,
   type PlacementConstraintAttempt,
   type PlacementContainerBox,
+  type PlacementDecisionLeafPos,
   type PlacementLayerDecision,
   type PlacementScoreMatrix,
   type PlacementSiblingOverlap,
@@ -44,6 +45,7 @@ import {
   layerIndexByLeaf,
   layersOf,
   layersOfGroupNumbers,
+  leafLabel,
   makeLayers,
   rankByLayer,
   sharesLiveRank,
@@ -178,6 +180,8 @@ export class LayerPlacementContext {
 
   /** leaf groupNumber → immediate Rectangular */
   private readonly leafToContainer = new Map<number, Rectangular>();
+  /** leaf groupNumber → positions-view label */
+  private readonly leafLabels = new Map<number, string>();
   /** Rectangular → parent Rectangular | null */
   private readonly parentByContainer = new Map<
     Rectangular,
@@ -207,6 +211,7 @@ export class LayerPlacementContext {
       seen.add(leaf.groupNumber);
       const immediate = leafContainer(leaf);
       this.leafToContainer.set(leaf.groupNumber, immediate);
+      this.leafLabels.set(leaf.groupNumber, leafLabel(leaf));
       let c: Rectangular | null = immediate;
       while (c != null) {
         if (!this.parentByContainer.has(c)) {
@@ -651,7 +656,7 @@ export class LayerPlacementContext {
   recordDecision(
     d: Omit<
       PlacementLayerDecision,
-      "order" | "addedConstraints" | "constraintAttempts"
+      "order" | "addedConstraints" | "constraintAttempts" | "leafPositions"
     >,
   ): void {
     const constraintAttempts = this.lastConstraintAttempts.slice();
@@ -672,11 +677,34 @@ export class LayerPlacementContext {
         .filter((attempt) => attempt.applied)
         .map((attempt) => [attempt.from, attempt.to]),
       constraintAttempts,
+      leafPositions: this.snapshotLeafPositions(),
       order: this.decisions.length,
     });
     this.lastConstraintAttempts = [];
     this.decisionSiblingOverlapsBefore = null;
     this.decisionTrialOverlaps = null;
+  }
+
+  /** Leaf labels under `c`, sorted by group number. */
+  private leafLabelsUnder(c: Rectangular): string[] {
+    const gns = [...(this.leavesUnder.get(c) ?? [])].sort((a, b) => a - b);
+    return gns.map((gn) => this.leafLabels.get(gn) ?? `g${gn}`);
+  }
+
+  /** Live H/V ranks of every leaf, after the decision just recorded. */
+  private snapshotLeafPositions(): PlacementDecisionLeafPos[] {
+    const out: PlacementDecisionLeafPos[] = [];
+    for (const gn of this.leafToContainer.keys()) {
+      const hId = this.hLayerOf.get(gn) ?? 0;
+      const vId = this.vLayerOf.get(gn) ?? 0;
+      out.push({
+        groupNumber: gn,
+        x: this.hLayers[hId]?.position ?? 0,
+        y: this.vLayers[vId]?.position ?? 0,
+      });
+    }
+    out.sort((a, b) => a.groupNumber - b.groupNumber);
+    return out;
   }
 
   /** Rank box of transitive leaves under `c`, using live H/V layer positions. */
@@ -869,6 +897,8 @@ export class LayerPlacementContext {
         chosen: String(result.layout),
         sideA: [result.first.getID()],
         sideB: [result.second.getID()],
+        leavesA: this.leafLabelsUnder(result.first),
+        leavesB: this.leafLabelsUnder(result.second),
         options: layouts.map((layout) => ({
           layout: String(layout),
           score: 0,

@@ -1,7 +1,7 @@
 {
   "grid": {
-    "contentCols": 2,
-    "contentRows": 3
+    "contentCols": 1,
+    "contentRows": 6
   },
   "placements": [
     {
@@ -11,8 +11,8 @@
     },
     {
       "id": "two",
-      "col": 2,
-      "row": 1
+      "col": 1,
+      "row": 4
     },
     {
       "id": "meets",
@@ -21,8 +21,8 @@
     },
     {
       "id": "sees",
-      "col": 2,
-      "row": 3
+      "col": 1,
+      "row": 6
     },
     {
       "id": "one__hub__left",
@@ -141,22 +141,26 @@
   "sizing": {
     "grid": {
       "contentColSizes": [
-        75,
-        73
+        75
       ],
       "contentRowSizes": [
+        47,
+        40,
+        61,
         61,
         40,
-        61
+        47
       ],
       "colSizes": [
-        75,
-        73
+        75
       ],
       "rowSizes": [
+        47,
+        40,
+        61,
         61,
         40,
-        61
+        47
       ],
       "minCol": 40,
       "minRow": 40
@@ -236,12 +240,12 @@
       "endId": "two__hub__down",
       "route": [
         {
-          "xi": 1,
-          "track": "v1s:sees.u"
+          "xi": 0,
+          "track": "v0s:sees.u"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 4,
+          "track": "h3"
         }
       ]
     }

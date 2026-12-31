@@ -1,48 +1,48 @@
 {
   "grid": {
-    "contentCols": 5,
-    "contentRows": 3
+    "contentCols": 6,
+    "contentRows": 7
   },
   "placements": [
     {
       "id": "one",
       "col": 1,
-      "row": 3
+      "row": 4
     },
     {
       "id": "two",
-      "col": 2,
-      "row": 1
+      "col": 1,
+      "row": 5
     },
     {
       "id": "meets",
       "col": 1,
-      "row": 1
+      "row": 2
     },
     {
       "id": "sees",
-      "col": 2,
-      "row": 3
+      "col": 1,
+      "row": 7
     },
     {
       "id": "asks",
-      "col": 5,
+      "col": 3,
       "row": 1
     },
     {
       "id": "looks",
-      "col": 3,
-      "row": 3
+      "col": 4,
+      "row": 1
     },
     {
       "id": "three",
-      "col": 3,
+      "col": 1,
       "row": 1
     },
     {
       "id": "four",
-      "col": 5,
-      "row": 3
+      "col": 6,
+      "row": 1
     },
     {
       "id": "one__hub__left",
@@ -273,28 +273,38 @@
   "sizing": {
     "grid": {
       "contentColSizes": [
-        75,
-        73,
         83,
+        40,
+        64,
+        70,
         40,
         75
       ],
       "contentRowSizes": [
         61,
+        47,
         40,
-        61
+        61,
+        61,
+        40,
+        47
       ],
       "colSizes": [
-        75,
-        73,
         83,
+        40,
+        64,
+        70,
         40,
         75
       ],
       "rowSizes": [
         61,
+        47,
         40,
-        61
+        61,
+        61,
+        40,
+        47
       ],
       "minCol": 40,
       "minRow": 40
@@ -416,8 +426,8 @@
           "track": "v0s:meets.d"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 2,
+          "track": "h2"
         }
       ]
     },
@@ -426,12 +436,12 @@
       "endId": "two__hub__down",
       "route": [
         {
-          "xi": 1,
-          "track": "v1s:sees.u"
+          "xi": 0,
+          "track": "v0s:sees.u"
         },
         {
-          "yi": 1,
-          "track": "h1"
+          "yi": 5,
+          "track": "h4"
         }
       ]
     },
@@ -440,8 +450,8 @@
       "endId": "three__hub__right",
       "route": [
         {
-          "xi": 3,
-          "track": "v3"
+          "xi": 1,
+          "track": "v1"
         },
         {
           "yi": 0,
@@ -454,12 +464,12 @@
       "endId": "four__hub__left",
       "route": [
         {
-          "xi": 3,
+          "xi": 4,
           "track": "v3"
         },
         {
-          "yi": 2,
-          "track": "h1s:looks.r"
+          "yi": 0,
+          "track": "h0s:looks.r"
         }
       ]
     }

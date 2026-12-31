@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url";
 import {
   MERGE_PRIORITY_BASE_NAMES,
   mergePriorityLabel,
-} from "@kite9/layout";
+} from "../../kite9-layout/src/planarization/rhd/grouping/directed/priorities.js";
 import type {
   PlacementConstraintAttempt,
   PlacementContainerBox,
   PlacementDebug,
+  PlacementDecisionLeafPos,
   PlacementLayer,
   PlacementLayerDecision,
   PlacementLeaf,
@@ -21,7 +22,10 @@ import { overlayGroupsFromLog } from "./group-tree.js";
 import { prettyDiagramHtml } from "./pretty-html.js";
 
 export { prettyDiagramHtml } from "./pretty-html.js";
-export { MERGE_PRIORITY_BASE_NAMES, mergePriorityLabel } from "@kite9/layout";
+export {
+  MERGE_PRIORITY_BASE_NAMES,
+  mergePriorityLabel,
+} from "../../kite9-layout/src/planarization/rhd/grouping/directed/priorities.js";
 
 /** Positions JSON may predate some fields — treat as partial {@link PlacementDebug}. */
 type PositionsData = Partial<PlacementDebug>;
@@ -499,6 +503,53 @@ function renderChosenOrderGraphic(chosen: string): string {
   }
 }
 
+/** Container id in large letters, leaf number underneath, inside the side box. */
+function renderSideLeaves(
+  labels: string[] | undefined,
+  side: "a" | "b",
+  shared: Set<string>,
+  leavesByLabel: Map<string, PlacementLeaf>,
+): string {
+  const list = labels ?? [];
+  if (list.length === 0) {
+    return `<span class="muted">—</span>`;
+  }
+  const groups: { container: string; leaves: { label: string; number: string }[] }[] =
+    [];
+  for (const label of list) {
+    const leaf = leavesByLabel.get(label);
+    const container = leaf?.containerId ?? label;
+    const number = leaf != null ? String(leaf.groupNumber) : "";
+    const last = groups[groups.length - 1];
+    if (last != null && last.container === container) {
+      last.leaves.push({ label, number });
+    } else {
+      groups.push({ container, leaves: [{ label, number }] });
+    }
+  }
+  const chips = groups
+    .map((group) => {
+      const numbers = group.leaves
+        .filter((leaf) => leaf.number.length > 0)
+        .map((leaf) => {
+          const cls = shared.has(leaf.label) ? ` class="shared"` : "";
+          return `<span${cls} title="${escapeHtml(leaf.label)}">${escapeHtml(leaf.number)}</span>`;
+        })
+        .join("");
+      const numberHtml =
+        numbers.length > 0
+          ? `<div class="side-leaf-numbers">${numbers}</div>`
+          : "";
+      const title = group.leaves.map((leaf) => leaf.label).join(", ");
+      return `<div class="side-leaf side-${side}" title="${escapeHtml(title)}">
+          <div class="side-leaf-container">${escapeHtml(group.container)}</div>
+          ${numberHtml}
+        </div>`;
+    })
+    .join("");
+  return `<div class="side-leaves">${chips}</div>`;
+}
+
 /** Nested one-column name list; `side` is `"a"` (green) or `"b"` (red). */
 function renderSideNamesTable(
   names: string[] | undefined,
@@ -522,17 +573,142 @@ function renderSideNamesTable(
     </table>`;
 }
 
+const DECISION_LEAF_PX = 10;
+const DECISION_LEAF_GAP = 1;
+const DECISION_CELL_PAD = 1;
+const DECISION_PALETTE = [
+  "#008000",
+  "#ff0000",
+  "#0000ff",
+  "#a9a9a9",
+  "#c06000",
+  "#800080",
+  "#008080",
+  "#808000",
+];
+
+function formatOverlaps(r: PlacementLayerDecision): string {
+  const col = r.columnOverlap == null ? "—" : String(r.columnOverlap);
+  return `${r.leafOverlap} / ${col}`;
+}
+
+function leafColours(leaves: readonly PlacementLeaf[]): Map<number, string> {
+  const containerColour = new Map<string, string>();
+  let next = 0;
+  const out = new Map<number, string>();
+  for (const leaf of leaves) {
+    const key = leaf.containerId ?? leaf.connectedId ?? `g${leaf.groupNumber}`;
+    let colour = containerColour.get(key);
+    if (colour == null) {
+      colour = DECISION_PALETTE[next % DECISION_PALETTE.length]!;
+      containerColour.set(key, colour);
+      next += 1;
+    }
+    out.set(leaf.groupNumber, colour);
+  }
+  return out;
+}
+
+function leafTitles(leaves: readonly PlacementLeaf[]): Map<number, string> {
+  return new Map(leaves.map((leaf) => [leaf.groupNumber, leaf.label]));
+}
+
+/** Tiny rank grid of leaf positions after one decision. Each leaf is 10×10. */
+function renderDecisionPositions(
+  positions: readonly PlacementDecisionLeafPos[] | undefined,
+  colours: Map<number, string>,
+  titles: Map<number, string>,
+): string {
+  if (positions == null || positions.length === 0) {
+    return `<span class="muted">—</span>`;
+  }
+  const byCell = new Map<string, PlacementDecisionLeafPos[]>();
+  let maxX = 0;
+  let maxY = 0;
+  let densest = 1;
+  for (const pos of positions) {
+    if (pos.x > maxX) maxX = pos.x;
+    if (pos.y > maxY) maxY = pos.y;
+    const key = `${pos.x},${pos.y}`;
+    const bucket = byCell.get(key) ?? [];
+    bucket.push(pos);
+    byCell.set(key, bucket);
+    if (bucket.length > densest) densest = bucket.length;
+  }
+  const slotCols = Math.max(1, Math.ceil(Math.sqrt(densest)));
+  const slotRows = Math.max(1, Math.ceil(densest / slotCols));
+  const cellW =
+    slotCols * DECISION_LEAF_PX +
+    (slotCols - 1) * DECISION_LEAF_GAP +
+    DECISION_CELL_PAD * 2;
+  const cellH =
+    slotRows * DECISION_LEAF_PX +
+    (slotRows - 1) * DECISION_LEAF_GAP +
+    DECISION_CELL_PAD * 2;
+  const cols = maxX + 1;
+  const rows = maxY + 1;
+  const width = cols * cellW;
+  const height = rows * cellH;
+  const parts: string[] = [
+    `<svg class="decision-grid" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Leaf positions">`,
+    `<rect x="0" y="0" width="${width}" height="${height}" fill="#ffffff"/>`,
+  ];
+  for (let c = 0; c <= cols; c++) {
+    const x = c * cellW;
+    parts.push(
+      `<line x1="${x}" y1="0" x2="${x}" y2="${height}" stroke="#e2e8f0" stroke-width="1"/>`,
+    );
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = r * cellH;
+    parts.push(
+      `<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`,
+    );
+  }
+  for (const bucket of byCell.values()) {
+    bucket.sort((a, b) => a.groupNumber - b.groupNumber);
+    bucket.forEach((pos, i) => {
+      const slotCol = i % slotCols;
+      const slotRow = Math.floor(i / slotCols);
+      const x =
+        pos.x * cellW +
+        DECISION_CELL_PAD +
+        slotCol * (DECISION_LEAF_PX + DECISION_LEAF_GAP);
+      const y =
+        pos.y * cellH +
+        DECISION_CELL_PAD +
+        slotRow * (DECISION_LEAF_PX + DECISION_LEAF_GAP);
+      const colour = colours.get(pos.groupNumber) ?? DECISION_PALETTE[0]!;
+      const title = titles.get(pos.groupNumber) ?? `g${pos.groupNumber}`;
+      parts.push(
+        `<rect x="${x}" y="${y}" width="${DECISION_LEAF_PX}" height="${DECISION_LEAF_PX}" fill="#ffffff" stroke="${colour}" stroke-width="1"><title>${escapeHtml(title)} @ ${pos.x},${pos.y}</title></rect>`,
+      );
+      parts.push(
+        `<text x="${x + DECISION_LEAF_PX / 2}" y="${y + DECISION_LEAF_PX / 2}" fill="${colour}" font-size="7" font-family="ui-monospace, monospace" text-anchor="middle" dominant-baseline="central">${pos.groupNumber}</text>`,
+      );
+    });
+  }
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
 function renderLayerDecisionsTable(
   rows: PlacementLayerDecision[] | undefined,
+  leaves: readonly PlacementLeaf[],
 ): { summary: string; table: string } {
   const list = rows ?? [];
+  const colours = leafColours(leaves);
+  const titles = leafTitles(leaves);
+  const leavesByLabel = new Map(leaves.map((leaf) => [leaf.label, leaf]));
   const body = list
     .map((r) => {
       const skipped = !!r.layoutSkipped;
       const graphic = renderChosenOrderGraphic(r.chosen);
       const sideA = r.sideA ?? [];
       const sideB = r.sideB ?? [];
-      const shared = new Set(sideA.filter((n) => sideB.includes(n)));
+      const leavesA = r.leavesA ?? sideA;
+      const leavesB = r.leavesB ?? sideB;
+      const sharedLeaves = new Set(leavesA.filter((n) => leavesB.includes(n)));
       const checkTone = containerCheckTone(r);
       const checkClass =
         checkTone === "violated"
@@ -543,15 +719,15 @@ function renderLayerDecisionsTable(
       return `<tr>
           <td class="num">${escapeHtml(String(r.order))}</td>
           <td class="group-cell">${formatGroupCell(r)}</td>
-          <td class="side-cell">${renderSideNamesTable(sideA, "a", shared)}</td>
-          <td class="side-cell">${renderSideNamesTable(sideB, "b", shared)}</td>
-          <td class="num">${escapeHtml(String(r.leafOverlap))}</td>
-          <td class="num">${escapeHtml(String(r.columnOverlap ?? ""))}</td>
+          <td class="side-cell">${renderSideLeaves(leavesA, "a", sharedLeaves, leavesByLabel)}</td>
+          <td class="side-cell">${renderSideLeaves(leavesB, "b", sharedLeaves, leavesByLabel)}</td>
+          <td class="num" title="Leaf overlap / column overlap">${escapeHtml(formatOverlaps(r))}</td>
           <td class="chosen${skipped ? " noop" : ""}"><span class="chosen-label">${escapeHtml(r.chosen)}</span>${graphic}</td>
           <td class="num">${escapeHtml(formatYesNo(r.existingOrderCorrect))}</td>
           <td class="cycle${r.inducesCycle ? " assumption-violated" : ""}">${formatInducesCycle(r)}</td>
           <td class="cycle container-check${checkClass}">${formatContainerCheck(r)}</td>
           <td class="eval${skipped ? " skipped" : ""}">${formatEvaluation(r)}</td>
+          <td class="decision-positions">${renderDecisionPositions(r.leafPositions, colours, titles)}</td>
           <td class="muted">${escapeHtml(r.layoutPurpose ?? "null")}</td>
           <td class="muted">${escapeHtml(mergePriorityLabel(r.mergePriority))}</td>
           <td class="matrix">${renderAxisCell(r, "H", r.hMatrix)}</td>
@@ -566,13 +742,13 @@ function renderLayerDecisionsTable(
           <th>Group</th>
           <th>A</th>
           <th>B</th>
-          <th>Leaf overlap</th>
-          <th>Col overlap</th>
+          <th title="Leaf overlap / column overlap">Leaf / col</th>
           <th>Chosen</th>
           <th>Existing order correct</th>
           <th>Induces cycle</th>
           <th>Container check</th>
           <th>Evaluation</th>
+          <th>Positions</th>
           <th>Purpose</th>
           <th>Merge priority</th>
           <th>H</th>
@@ -640,7 +816,10 @@ export function renderPositionsView(opts: {
     positions.unorderedVerticalLayers,
     "unordered vertical",
     "via LEFT/RIGHT links");
-  const layerDecisions = renderLayerDecisionsTable(positions.layerDecisions);
+  const layerDecisions = renderLayerDecisionsTable(
+    positions.layerDecisions,
+    positions.leaves ?? [],
+  );
   const containers = renderContainerBoxesTable(
     positions.containerBoxes,
     positions.siblingOverlaps,

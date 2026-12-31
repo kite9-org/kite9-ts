@@ -1,42 +1,42 @@
 {
   "grid": {
-    "contentCols": 7,
+    "contentCols": 8,
     "contentRows": 5
   },
   "placements": [
     {
       "id": "from",
       "col": 3,
-      "row": 3
+      "row": 1
     },
     {
       "id": "to",
-      "col": 5,
+      "col": 3,
       "row": 3
     },
     {
       "id": "a",
-      "col": 1,
+      "col": 5,
       "row": 3
     },
     {
       "id": "b",
-      "col": 7,
-      "row": 1
+      "col": 6,
+      "row": 3
     },
     {
       "id": "c",
       "col": 1,
-      "row": 5
+      "row": 1
     },
     {
       "id": "d",
       "col": 1,
-      "row": 1
+      "row": 5
     },
     {
       "id": "e",
-      "col": 5,
+      "col": 8,
       "row": 1
     },
     {
@@ -244,12 +244,13 @@
         40,
         79,
         40,
-        63,
+        45,
+        46,
         40,
         46
       ],
       "contentRowSizes": [
-        47,
+        61,
         40,
         61,
         40,
@@ -260,12 +261,13 @@
         40,
         79,
         40,
-        63,
+        45,
+        46,
         40,
         46
       ],
       "rowSizes": [
-        47,
+        61,
         40,
         61,
         40,
@@ -370,126 +372,74 @@
   },
   "routes": {
     "f1": {
-      "startId": "from__hub__left",
-      "endId": "a__hub__right",
+      "startId": "from__hub__right",
+      "endId": "a__hub__up",
       "route": [
         {
-          "yi": 2,
-          "track": "h1s:from.l"
+          "xi": 3,
+          "track": "v2"
         },
         {
-          "xi": 1,
-          "track": "v1"
-        }
-      ]
-    },
-    "f2": {
-      "startId": "from__hub__up",
-      "endId": "b__hub__down",
-      "route": [
+          "yi": 0,
+          "track": "h0s:from.r"
+        },
         {
-          "xi": 2,
-          "track": "v1s:from.u"
+          "xi": 4,
+          "track": "v2s:a.u"
         },
         {
           "yi": 1,
           "track": "h1"
-        },
+        }
+      ]
+    },
+    "f2": {
+      "startId": "from__hub__right",
+      "endId": "b__hub__up",
+      "route": [
         {
           "xi": 3,
           "track": "v2"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:from.r"
         },
         {
           "xi": 5,
           "track": "v3"
         },
         {
-          "xi": 6,
-          "track": "v3s:b.d"
+          "yi": 1,
+          "track": "h1"
         }
       ]
     },
     "f3": {
-      "startId": "from__hub__down",
+      "startId": "from__hub__left",
       "endId": "c__hub__right",
+      "route": [
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:from.l"
+        }
+      ]
+    },
+    "f4": {
+      "startId": "from__hub__down",
+      "endId": "d__hub__up",
       "route": [
         {
           "xi": 2,
           "track": "v1s:from.d"
         },
         {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 4,
-          "track": "h2s:c.r"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
-        }
-      ]
-    },
-    "f4": {
-      "startId": "from__hub__up",
-      "endId": "d__hub__right",
-      "route": [
-        {
-          "xi": 2,
-          "track": "v1s:from.u"
-        },
-        {
           "yi": 1,
           "track": "h1"
-        },
-        {
-          "yi": 0,
-          "track": "h0s:d.r"
-        },
-        {
-          "xi": 1,
-          "track": "v1"
-        }
-      ]
-    },
-    "f5": {
-      "startId": "from__hub__up",
-      "endId": "e__hub__left",
-      "route": [
-        {
-          "xi": 2,
-          "track": "v1s:from.u"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "yi": 0,
-          "track": "h0s:e.l"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        }
-      ]
-    },
-    "t1": {
-      "startId": "to__hub__up",
-      "endId": "a__hub__up",
-      "route": [
-        {
-          "xi": 4,
-          "track": "v2s:to.u"
-        },
-        {
-          "yi": 1,
-          "track": "h1"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
         },
         {
           "xi": 1,
@@ -497,17 +447,25 @@
         },
         {
           "xi": 0,
-          "track": "v0s:a.u"
+          "track": "v0s:d.u"
+        },
+        {
+          "yi": 3,
+          "track": "h2"
         }
       ]
     },
-    "t2": {
-      "startId": "to__hub__right",
-      "endId": "b__hub__down",
+    "f5": {
+      "startId": "from__hub__right",
+      "endId": "e__hub__left",
       "route": [
         {
-          "yi": 2,
-          "track": "h1s:to.r"
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 0,
+          "track": "h0s:from.r"
         },
         {
           "xi": 5,
@@ -515,63 +473,87 @@
         },
         {
           "xi": 6,
-          "track": "v3s:b.d"
+          "track": "v4"
+        }
+      ]
+    },
+    "t1": {
+      "startId": "to__hub__right",
+      "endId": "a__hub__left",
+      "route": [
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 2,
+          "track": "h1s:to.r"
+        }
+      ]
+    },
+    "t2": {
+      "startId": "to__hub__up",
+      "endId": "b__hub__up",
+      "route": [
+        {
+          "xi": 2,
+          "track": "v1s:to.u"
         },
         {
           "yi": 1,
           "track": "h1"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 5,
+          "track": "v3"
         }
       ]
     },
     "t3": {
-      "startId": "to__hub__down",
-      "endId": "c__hub__right",
+      "startId": "to__hub__left",
+      "endId": "c__hub__down",
       "route": [
-        {
-          "xi": 4,
-          "track": "v2s:to.d"
-        },
-        {
-          "yi": 3,
-          "track": "h2"
-        },
-        {
-          "yi": 4,
-          "track": "h2s:c.r"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        },
         {
           "xi": 1,
           "track": "v1"
-        }
-      ]
-    },
-    "t4": {
-      "startId": "to__hub__up",
-      "endId": "d__hub__down",
-      "route": [
+        },
         {
-          "xi": 4,
-          "track": "v2s:to.u"
+          "yi": 2,
+          "track": "h1s:to.l"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:c.d"
         },
         {
           "yi": 1,
           "track": "h1"
-        },
-        {
-          "xi": 3,
-          "track": "v2"
-        },
+        }
+      ]
+    },
+    "t4": {
+      "startId": "to__hub__left",
+      "endId": "d__hub__up",
+      "route": [
         {
           "xi": 1,
           "track": "v1"
         },
         {
+          "yi": 2,
+          "track": "h1s:to.l"
+        },
+        {
           "xi": 0,
-          "track": "v0s:d.d"
+          "track": "v0s:d.u"
+        },
+        {
+          "yi": 3,
+          "track": "h2"
         }
       ]
     },
@@ -580,12 +562,28 @@
       "endId": "e__hub__down",
       "route": [
         {
-          "xi": 4,
-          "track": "v2s:to.u"
+          "xi": 2,
+          "track": "v1s:to.u"
         },
         {
           "yi": 1,
           "track": "h1"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 5,
+          "track": "v3"
+        },
+        {
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "xi": 7,
+          "track": "v4s:e.d"
         }
       ]
     }

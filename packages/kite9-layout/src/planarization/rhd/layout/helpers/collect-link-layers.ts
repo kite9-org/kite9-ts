@@ -34,7 +34,9 @@ import {
 import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isHorizontalLayout,
+  polarityLeaves,
   sideContainerIds,
+  sideLeafLabels,
 } from "../layer/layer-functions.js";
 
 /** Result of {@link createLayers}: unordered H/V partitions + consumed compounds. */
@@ -415,6 +417,8 @@ function applyPrescribedDirected(
     chosen: String(ld),
     sideA: sideContainerIds(g.a),
     sideB: sideContainerIds(g.b),
+    leavesA: sideLeafLabels(polarityLeaves(g).leavesA),
+    leavesB: sideLeafLabels(polarityLeaves(g).leavesB),
     options: [{ layout: String(ld), score: 0 }],
     hMatrix: null,
     vMatrix: null,

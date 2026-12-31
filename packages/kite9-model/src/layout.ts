@@ -177,6 +177,16 @@ export type PlacementScoreMatrix = {
   rows: PlacementMatrixRow[];
 };
 
+/**
+ * One leaf’s live rank after a layout decision.
+ * `x` / `y` are the H / V layer positions at that moment.
+ */
+export type PlacementDecisionLeafPos = {
+  groupNumber: number;
+  x: number;
+  y: number;
+};
+
 /** One before-edge a placement decision tried to add on its axis. */
 export type PlacementConstraintAttempt = {
   /** Unordered layer index that must come first. */
@@ -210,6 +220,14 @@ export type PlacementLayerDecision = {
   sideA: string[];
   /** Distinct glyph/container IDs on compound side B (alphabetical). */
   sideB: string[];
+  /**
+   * Leaf labels this decision constrains on side A (`g0(A--dl1)`), sorted by
+   * group number. `PERP_LINKED` lists only the cross-axis endpoints.
+   * Omitted on older snapshots.
+   */
+  leavesA?: string[];
+  /** Leaf labels this decision constrains on side B. */
+  leavesB?: string[];
   /** Attempted polarities in try order (up to four when layout is open). */
   options: PlacementLayerOption[];
   /** Horizontal-axis score matrix when that axis has A/B layer content. */
@@ -315,6 +333,11 @@ export type PlacementLayerDecision = {
   containerRepair?: boolean;
   /** Repair outcome: `repaired` or `overlap remains`. */
   repairOutcome?: string;
+  /**
+   * Leaf ranks after this decision, including a skip that left the layers
+   * unchanged. Omitted on older snapshots.
+   */
+  leafPositions?: PlacementDecisionLeafPos[];
 };
 
 /** Live rank box of the leaves inside one container. */

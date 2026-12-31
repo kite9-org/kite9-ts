@@ -75,6 +75,27 @@ export function polarityLeaves(gg: CompoundGroup): {
   return { leavesA: [...linkedA], leavesB: [...linkedB] };
 }
 
+/** Positions-view label for a leaf (`g0(A--dl1)`). */
+export function leafLabel(leaf: LeafGroup): string {
+  const connected = leaf.connected;
+  return connected != null
+    ? `g${leaf.groupNumber}(${connected.getID()})`
+    : `g${leaf.groupNumber}`;
+}
+
+/** Unique leaf labels, sorted by group number. */
+export function sideLeafLabels(leaves: readonly LeafGroup[]): string[] {
+  const seen = new Set<number>();
+  const unique: LeafGroup[] = [];
+  for (const leaf of leaves) {
+    if (seen.has(leaf.groupNumber)) continue;
+    seen.add(leaf.groupNumber);
+    unique.push(leaf);
+  }
+  unique.sort((a, b) => a.groupNumber - b.groupNumber);
+  return unique.map(leafLabel);
+}
+
 /** Distinct owning rectangular IDs under `group`, sorted alphabetically. */
 export function sideContainerIds(group: Group): string[] {
   const ids = new Set<string>();

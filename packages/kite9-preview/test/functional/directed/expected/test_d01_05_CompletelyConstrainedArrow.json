@@ -1,12 +1,12 @@
 {
   "grid": {
-    "contentCols": 4,
+    "contentCols": 5,
     "contentRows": 4
   },
   "placements": [
     {
       "id": "one",
-      "col": 3,
+      "col": 4,
       "row": 4
     },
     {
@@ -16,14 +16,14 @@
     },
     {
       "id": "three",
-      "col": 4,
+      "col": 5,
       "row": 4
     },
     {
       "id": "meets",
       "col": 3,
       "row": 1,
-      "colEnd": 4,
+      "colEnd": 5,
       "rowEnd": 2
     },
     {
@@ -142,28 +142,42 @@
       "id": "meets__hub__up__0",
       "onId": "meets",
       "edge": "up",
-      "along": 25,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "meets__hub__up__1",
       "onId": "meets",
       "edge": "up",
-      "along": 75,
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__up__2",
+      "onId": "meets",
+      "edge": "up",
+      "along": 83.33333333333334,
       "type": "percentage"
     },
     {
       "id": "meets__hub__down__0",
       "onId": "meets",
       "edge": "down",
-      "along": 25,
+      "along": 16.666666666666664,
       "type": "percentage"
     },
     {
       "id": "meets__hub__down__1",
       "onId": "meets",
       "edge": "down",
-      "along": 75,
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down__2",
+      "onId": "meets",
+      "edge": "down",
+      "along": 83.33333333333334,
       "type": "percentage"
     }
   ],
@@ -172,6 +186,7 @@
     "grid": {
       "contentColSizes": [
         73,
+        40,
         40,
         72,
         83
@@ -184,6 +199,7 @@
       ],
       "colSizes": [
         73,
+        40,
         40,
         72,
         83
@@ -254,12 +270,12 @@
   },
   "routes": {
     "l1": {
-      "startId": "meets__hub__down__0",
+      "startId": "meets__hub__down__1",
       "endId": "one__hub__up",
       "route": [
         {
-          "xi": 2,
-          "track": "v1s:meets.d"
+          "xi": 3,
+          "track": "v2s:meets.d"
         },
         {
           "yi": 2,
@@ -282,12 +298,12 @@
       ]
     },
     "l3": {
-      "startId": "meets__hub__down__1",
+      "startId": "meets__hub__down__2",
       "endId": "three__hub__up",
       "route": [
         {
-          "xi": 3,
-          "track": "v2s:meets.d"
+          "xi": 4,
+          "track": "v3s:meets.d"
         },
         {
           "yi": 2,

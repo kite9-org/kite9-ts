@@ -291,6 +291,38 @@
       table.side-names.side-other td { background: #f1f5f9; color: #334155; }
       table.side-names.side-a td.shared { background: #f0fdf4; color: #4ade80; }
       table.side-names.side-b td.shared { background: #fef2f2; color: #fca5a5; }
+      .side-leaves {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+      }
+      .side-leaf {
+        min-width: 1.7rem;
+        padding: 0.12rem 0.4rem 0.16rem;
+        border: 1px solid #94a3b8;
+        text-align: center;
+        line-height: 1;
+      }
+      .side-leaf-container {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .side-leaf-numbers {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 0.2rem 0.35rem;
+        margin-top: 0.12rem;
+        font-family: ui-monospace, monospace;
+        font-size: 0.68rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .side-leaf.side-a { background: #dcfce7; color: #166534; }
+      .side-leaf.side-b { background: #fee2e2; color: #991b1b; }
+      .side-leaf.side-a .shared { color: #4ade80; }
+      .side-leaf.side-b .shared { color: #fca5a5; }
       table.layers-table td.container-check table.side-names {
         width: auto;
         display: inline-table;
@@ -315,6 +347,14 @@
         color: #64748b;
       }
       table.layers-table td.eval div { display: block; }
+      table.layers-table td.decision-positions {
+        padding: 0.3rem 0.4rem;
+        vertical-align: middle;
+      }
+      table.layers-table td.decision-positions svg.decision-grid {
+        display: block;
+        background: #fff;
+      }
       table.layers-table tbody tr:hover { background: #f8fafc; }
       table.score-matrix {
         width: 100%;
