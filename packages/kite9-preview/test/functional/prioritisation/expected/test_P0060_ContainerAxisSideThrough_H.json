@@ -1,0 +1,338 @@
+{
+  "grid": {
+    "contentCols": 12,
+    "contentRows": 5
+  },
+  "placements": [
+    {
+      "id": "Left",
+      "col": 1,
+      "row": 3
+    },
+    {
+      "id": "Body",
+      "col": 6,
+      "row": 3
+    },
+    {
+      "id": "C",
+      "col": 4,
+      "row": 2,
+      "colEnd": 8,
+      "rowEnd": 4
+    },
+    {
+      "id": "Right",
+      "col": 12,
+      "row": 3
+    },
+    {
+      "id": "Left__hub__left",
+      "onId": "Left",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Left__hub__right",
+      "onId": "Left",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Left__hub__up",
+      "onId": "Left",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Left__hub__down",
+      "onId": "Left",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Body__hub__left",
+      "onId": "Body",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Body__hub__right",
+      "onId": "Body",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Body__hub__up",
+      "onId": "Body",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Body__hub__down",
+      "onId": "Body",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__left__0",
+      "onId": "C",
+      "edge": "left",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__left__1",
+      "onId": "C",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__left__2",
+      "onId": "C",
+      "edge": "left",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__right__0",
+      "onId": "C",
+      "edge": "right",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__right__1",
+      "onId": "C",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__right__2",
+      "onId": "C",
+      "edge": "right",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__up__0",
+      "onId": "C",
+      "edge": "up",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__up__1",
+      "onId": "C",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__up__2",
+      "onId": "C",
+      "edge": "up",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__down__0",
+      "onId": "C",
+      "edge": "down",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__down__1",
+      "onId": "C",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "C__hub__down__2",
+      "onId": "C",
+      "edge": "down",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "Right__hub__left",
+      "onId": "Right",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Right__hub__right",
+      "onId": "Right",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Right__hub__up",
+      "onId": "Right",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Right__hub__down",
+      "onId": "Right",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        71,
+        40,
+        10,
+        12,
+        40,
+        80,
+        40,
+        12,
+        10,
+        40,
+        40,
+        79
+      ],
+      "contentRowSizes": [
+        10,
+        12,
+        61,
+        12,
+        10
+      ],
+      "colSizes": [
+        71,
+        40,
+        10,
+        12,
+        40,
+        80,
+        40,
+        12,
+        10,
+        40,
+        40,
+        79
+      ],
+      "rowSizes": [
+        10,
+        12,
+        61,
+        12,
+        10
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "Left",
+        "size": {
+          "w": 51,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "Body",
+        "size": {
+          "w": 60,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "Right",
+        "size": {
+          "w": 59,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {
+    "lb": {
+      "startId": "Left__hub__right",
+      "endId": "Body__hub__left",
+      "route": [
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "yi": 2,
+          "track": "h2s:Left.r"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 4,
+          "track": "v3"
+        }
+      ]
+    },
+    "br": {
+      "startId": "Body__hub__right",
+      "endId": "Right__hub__left",
+      "route": [
+        {
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "yi": 2,
+          "track": "h2s:Body.r"
+        },
+        {
+          "xi": 8,
+          "track": "v5"
+        },
+        {
+          "xi": 9,
+          "track": "v6"
+        },
+        {
+          "xi": 10,
+          "track": "v7"
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,6 @@ import type {
   BorderTraversal,
   Connected,
   ConnectedRectangular,
-  ConnectionsSeparation,
   Connection,
   ContainerPosition,
   DiagramElement,
@@ -42,9 +41,7 @@ export abstract class AbstractTemporaryConnectedRectangular
   abstract getGridColumns(): number;
   abstract getGridRows(): number;
   abstract deepContains(d: DiagramElement): boolean;
-  abstract getConnectionsSeparationApproach(): ConnectionsSeparation;
   abstract getLinkGutter(): number;
-  abstract getLinkInset(): number;
 
   getLinks(): ReadonlyArray<Connection> {
     return this.links;

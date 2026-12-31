@@ -2,9 +2,14 @@
 body { margin: 0; padding: 1.5rem; background: #f8fafc; }
 h1 { margin: 0 0 0.35rem; font-size: 1.25rem; font-weight: 600; }
 p.lead { margin: 0 0 1rem; color: #64748b; font-size: 0.95rem; }
+.suite-bar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0.75rem 1rem;
+  margin: 0 0 1.25rem;
+}
 .tabs {
   display: flex; flex-wrap: wrap; gap: 0.35rem;
-  margin: 0 0 1.25rem;
+  margin: 0;
 }
 .tabs button {
   appearance: none;
@@ -22,6 +27,34 @@ p.lead { margin: 0 0 1rem; color: #64748b; font-size: 0.95rem; }
 .tabs button.active {
   background: #1d4ed8; border-color: #1d4ed8; color: #fff;
 }
+.rerun {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem;
+}
+.rerun button {
+  appearance: none;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rerun button:hover:not(:disabled) {
+  background: #e2e8f0; border-color: #64748b;
+}
+.rerun button:disabled {
+  opacity: 0.55; cursor: wait;
+}
+.rerun-status {
+  color: #475569;
+  font-size: 0.85rem;
+}
+.rerun-status[data-state="running"] { color: #1d4ed8; }
+.rerun-status[data-state="passed"] { color: #15803d; }
+.rerun-status[data-state="failed"] { color: #b91c1c; }
 .metrics {
   grid-column: 1 / -1;
   color: #475569;

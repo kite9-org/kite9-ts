@@ -117,11 +117,8 @@ function openMarginsEditor(
   overlay.ensureOverlay();
 
   const id = selected.getAttribute("id")!;
-  const placement = ctx.layout.layout.placements[id];
-  const originalMargin =
-    placement && "margin" in placement && placement.margin
-      ? { ...placement.margin }
-      : undefined;
+  const sized = ctx.layout.layout.sizing.elements.find((e) => e.id === id);
+  const originalMargin = sized?.margin ? { ...sized.margin } : undefined;
 
   const pending: Record<MarginProp, number> = {
     "margin-top":

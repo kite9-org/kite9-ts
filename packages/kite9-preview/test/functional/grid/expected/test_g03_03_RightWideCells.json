@@ -1,0 +1,126 @@
+{
+  "grid": {
+    "contentCols": 2,
+    "contentRows": 1
+  },
+  "placements": [
+    {
+      "id": "leftish",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "id": "rightish",
+      "col": 2,
+      "row": 1
+    },
+    {
+      "id": "leftish__hub__left",
+      "onId": "leftish",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "leftish__hub__right",
+      "onId": "leftish",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "leftish__hub__up",
+      "onId": "leftish",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "leftish__hub__down",
+      "onId": "leftish",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "rightish__hub__left",
+      "onId": "rightish",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "rightish__hub__right",
+      "onId": "rightish",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "rightish__hub__up",
+      "onId": "rightish",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "rightish__hub__down",
+      "onId": "rightish",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {},
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        200,
+        200
+      ],
+      "contentRowSizes": [
+        100
+      ],
+      "colSizes": [
+        200,
+        200
+      ],
+      "rowSizes": [
+        100
+      ],
+      "minCol": 40,
+      "minRow": 40,
+      "minWidth": 400,
+      "minHeight": 100
+    },
+    "elements": [
+      {
+        "id": "leftish",
+        "size": {
+          "w": 50,
+          "h": 50
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "rightish",
+        "size": {
+          "w": 50,
+          "h": 50
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {}
+}

@@ -2,6 +2,7 @@ import type {
   BiDirectional,
   Connected,
   Connection,
+  ConnectionContradiction,
   Direction,
   Layout,
   Port,
@@ -14,6 +15,11 @@ import type { LinkDetail } from "./LinkManager.js";
  * @author robmoffat
  */
 export interface ContradictionHandler {
+  /** Directed connections flagged during RHD (copied into LayoutData). */
+  getContradictions(): Readonly<Record<string, ConnectionContradiction>>;
+
+  isContradicting(c: Connection): boolean;
+
   checkForContainerContradiction(c: Connection): void;
 
   checkForPortContradiction(p: Port): void;

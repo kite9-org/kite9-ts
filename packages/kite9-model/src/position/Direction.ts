@@ -1,8 +1,18 @@
-import { Direction } from "@kite9/css";
+import {
+  Direction,
+  isHorizontalDirection,
+} from "@kite9/css";
 import { Dimension } from "../common.js";
 import { Turn, turnValue } from "./Turn.js";
 
 export { Direction };
+export {
+  rotateAntiClockwise,
+  rotateClockwise,
+  reverseDirection,
+  isHorizontalDirection,
+  isVerticalDirection,
+} from "@kite9/css";
 
 const CLOCKWISE: ReadonlyArray<Direction> = [
   Direction.UP,
@@ -11,6 +21,7 @@ const CLOCKWISE: ReadonlyArray<Direction> = [
   Direction.LEFT,
 ];
 
+/** Model-only: needs {@link Turn}. */
 export function getDirectionChange(from: Direction, to: Direction): Turn {
   const fi = CLOCKWISE.indexOf(from);
   const ti = CLOCKWISE.indexOf(to);
@@ -27,42 +38,12 @@ export function getDirectionChange(from: Direction, to: Direction): Turn {
   }
 }
 
-export function rotateAntiClockwise(d: Direction): Direction {
-  const i = CLOCKWISE.indexOf(d);
-  return CLOCKWISE[(i + 3) % 4]!;
-}
-
-export function rotateClockwise(d: Direction): Direction {
-  const i = CLOCKWISE.indexOf(d);
-  return CLOCKWISE[(i + 1) % 4]!;
-}
-
-export function reverseDirection(d: Direction | null): Direction | null {
-  if (d == null) return null;
-  switch (d) {
-    case Direction.UP:
-      return Direction.DOWN;
-    case Direction.DOWN:
-      return Direction.UP;
-    case Direction.LEFT:
-      return Direction.RIGHT;
-    case Direction.RIGHT:
-      return Direction.LEFT;
-  }
-}
-
-export function isHorizontalDirection(d: Direction): boolean {
-  return d === Direction.LEFT || d === Direction.RIGHT;
-}
-
-export function isVerticalDirection(d: Direction): boolean {
-  return d === Direction.UP || d === Direction.DOWN;
-}
-
+/** Model-only: needs {@link Dimension}. */
 export function getDimensionForDirection(d: Direction): Dimension {
   return isHorizontalDirection(d) ? Dimension.H : Dimension.V;
 }
 
+/** Model-only: needs {@link Dimension}. */
 export function getDirectionForAxis(
   d: Dimension,
   increasing: boolean,
@@ -73,6 +54,7 @@ export function getDirectionForAxis(
   return increasing ? Direction.DOWN : Direction.UP;
 }
 
+/** Model-only: needs {@link Turn}. */
 export function directionTurnCost(from: Direction, to: Direction): number {
   return Math.abs(turnValue(getDirectionChange(from, to)));
 }

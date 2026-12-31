@@ -6,4 +6,3 @@ export * from "./Layout.js";
 export * from "./Dimension2D.js";
 export * from "./RenderingInformation.js";
 export * from "./ContainerPosition.js";
-export * from "./LabelPosition.js";

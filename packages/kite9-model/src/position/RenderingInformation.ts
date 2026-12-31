@@ -28,5 +28,4 @@ export interface RouteRenderingInformation extends RenderingInformation {
   getLength(): number;
   add(d: Dimension2D): void;
   isHop(pos: number): boolean;
-  isContradicting: boolean;
 }

@@ -12,13 +12,10 @@ import {
   resolveRouteToPoints,
   snapPolylineToVertices,
 } from "../src/adjustable-layout/route-path.js";
-import type { GridLayout, LayoutData } from "@kite9/model";
+import type { GridSize, LayoutData } from "@kite9/model";
 
-function sampleGrid(): GridLayout {
+function sampleGrid(): GridSize {
   return {
-    contentCols: 3,
-    contentRows: 1,
-    gutter: 0,
     minCol: 40,
     minRow: 40,
     contentColSizes: [52, 55, 53],
@@ -63,10 +60,7 @@ describe("route-path", () => {
   });
 
   it("resolveRouteToPoints: lone {xi} between same-y hubs is a straight mid segment", () => {
-    const grid: GridLayout = {
-      contentCols: 3,
-      contentRows: 1,
-      gutter: 0,
+    const grid: GridSize = {
       minCol: 40,
       minRow: 40,
       contentColSizes: [100, 40, 100],
@@ -90,10 +84,7 @@ describe("route-path", () => {
   });
 
   it("resolveRouteToPoints: end stub is orthogonal when hub is off the last track", () => {
-    const grid: GridLayout = {
-      contentCols: 3,
-      contentRows: 3,
-      gutter: 0,
+    const grid: GridSize = {
       minCol: 40,
       minRow: 40,
       contentColSizes: [100, 40, 100],
@@ -120,11 +111,34 @@ describe("route-path", () => {
     }
   });
 
+  it("resolveRouteToPoints: RIGHT hub leaves horizontally even if first vertex is only {yi}", () => {
+    const grid: GridSize = {
+      minCol: 40,
+      minRow: 40,
+      contentColSizes: [100, 40, 100],
+      contentRowSizes: [40, 40],
+      colSizes: [100, 40, 100],
+      rowSizes: [40, 40],
+    };
+    // Hub mid-right of a tall glyph (y=50); stale {yi:0} would slide along the
+    // edge — must skip it and leave on {xi:1} (stub / facing seam).
+    const start = { x: 90, y: 50 };
+    const end = { x: 150, y: 20 };
+    const pts = resolveRouteToPoints(
+      grid,
+      [{ yi: 0 }, { xi: 1 }, { yi: 0 }],
+      start,
+      end,
+      { startEdge: Direction.RIGHT, endEdge: Direction.LEFT },
+    );
+    expect(pts[0]).toEqual(start);
+    const second = pts[1]!;
+    expect(second.y).toBe(start.y);
+    expect(second.x).toBeGreaterThan(start.x);
+  });
+
   it("resolveRouteToPoints: UP hub is approached vertically (never along the top edge)", () => {
-    const grid: GridLayout = {
-      contentCols: 3,
-      contentRows: 2,
-      gutter: 0,
+    const grid: GridSize = {
       minCol: 40,
       minRow: 40,
       contentColSizes: [80, 40, 80],
@@ -161,30 +175,31 @@ describe("route-path", () => {
 
   it("rematerializeRoutes rebuilds terminals from painted anchors", () => {
     const data: LayoutData = {
-      grid: {
-        contentCols: 2,
-        contentRows: 1,
-        gutter: 0,
-        minCol: 40,
-        minRow: 40,
-        contentColSizes: [100, 100],
-        contentRowSizes: [70],
-        colSizes: [100, 100],
-        rowSizes: [70],
+      grid: { contentCols: 2, contentRows: 1 },
+      sizing: {
+        grid: {
+          minCol: 40,
+          minRow: 40,
+          contentColSizes: [100, 100],
+          contentRowSizes: [70],
+          colSizes: [100, 100],
+          rowSizes: [70],
+        },
+        elements: [
+          {
+            id: "a",
+            margin: { top: 10, right: 10, bottom: 10, left: 10 },
+          },
+          {
+            id: "b",
+            margin: { top: 10, right: 10, bottom: 10, left: 10 },
+          },
+        ],
       },
+      contradictions: {},
       placements: [
-        {
-          id: "a",
-          col: 1,
-          row: 1,
-          margin: { top: 10, right: 10, bottom: 10, left: 10 },
-        },
-        {
-          id: "b",
-          col: 2,
-          row: 1,
-          margin: { top: 10, right: 10, bottom: 10, left: 10 },
-        },
+        { id: "a", col: 1, row: 1 },
+        { id: "b", col: 2, row: 1 },
         {
           id: "a__hub__right",
           onId: "a",

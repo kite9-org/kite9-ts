@@ -1,0 +1,575 @@
+{
+  "grid": {
+    "contentCols": 9,
+    "contentRows": 11
+  },
+  "placements": [
+    {
+      "id": "flat",
+      "col": 1,
+      "row": 1,
+      "colEnd": 2
+    },
+    {
+      "id": "buda",
+      "col": 1,
+      "row": 3,
+      "rowEnd": 4
+    },
+    {
+      "id": "budb",
+      "col": 2,
+      "row": 6,
+      "colEnd": 9,
+      "rowEnd": 7
+    },
+    {
+      "id": "buda2",
+      "col": 1,
+      "row": 11,
+      "colEnd": 2
+    },
+    {
+      "id": "budb2",
+      "col": 8,
+      "row": 11,
+      "colEnd": 9
+    },
+    {
+      "id": "mid1",
+      "col": 5,
+      "row": 9
+    },
+    {
+      "id": "mid2",
+      "col": 4,
+      "row": 11,
+      "colEnd": 6
+    },
+    {
+      "id": "flat__hub__left",
+      "onId": "flat",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "flat__hub__right",
+      "onId": "flat",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "flat__hub__up",
+      "onId": "flat",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "flat__hub__down",
+      "onId": "flat",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda__hub__left",
+      "onId": "buda",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda__hub__right",
+      "onId": "buda",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda__hub__up",
+      "onId": "buda",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda__hub__down",
+      "onId": "buda",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb__hub__left",
+      "onId": "budb",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb__hub__right",
+      "onId": "budb",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb__hub__up",
+      "onId": "budb",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb__hub__down",
+      "onId": "budb",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda2__hub__left",
+      "onId": "buda2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda2__hub__right",
+      "onId": "buda2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda2__hub__up",
+      "onId": "buda2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "buda2__hub__down",
+      "onId": "buda2",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb2__hub__left",
+      "onId": "budb2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb2__hub__right",
+      "onId": "budb2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb2__hub__up",
+      "onId": "budb2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "budb2__hub__down",
+      "onId": "budb2",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid1__hub__left",
+      "onId": "mid1",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid1__hub__right",
+      "onId": "mid1",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid1__hub__up",
+      "onId": "mid1",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid1__hub__down",
+      "onId": "mid1",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid2__hub__left",
+      "onId": "mid2",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid2__hub__right",
+      "onId": "mid2",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid2__hub__up",
+      "onId": "mid2",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "mid2__hub__down",
+      "onId": "mid2",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {
+    "l1": {
+      "rendered": true
+    },
+    "l2": {
+      "rendered": true
+    },
+    "l3": {
+      "rendered": true
+    },
+    "l4": {
+      "rendered": true
+    }
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        78,
+        40,
+        40,
+        40,
+        74,
+        40,
+        40,
+        44,
+        43
+      ],
+      "contentRowSizes": [
+        61,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        61,
+        40,
+        61
+      ],
+      "colSizes": [
+        78,
+        40,
+        40,
+        40,
+        74,
+        40,
+        40,
+        44,
+        43
+      ],
+      "rowSizes": [
+        61,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        61,
+        40,
+        61
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "flat",
+        "size": {
+          "w": 46,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "buda",
+        "size": {
+          "w": 58,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "budb",
+        "size": {
+          "w": 59,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "buda2",
+        "size": {
+          "w": 66,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "budb2",
+        "size": {
+          "w": 67,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "mid1",
+        "size": {
+          "w": 54,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "mid2",
+        "size": {
+          "w": 57,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {
+    "l1": {
+      "startId": "flat__hub__down",
+      "endId": "buda__hub__up",
+      "route": [
+        {
+          "xi": 0,
+          "track": "v1s:flat.d"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:buda.u"
+        }
+      ]
+    },
+    "l2": {
+      "startId": "flat__hub__down",
+      "endId": "budb__hub__up",
+      "route": [
+        {
+          "xi": 0,
+          "track": "v1s:flat.d"
+        },
+        {
+          "yi": 1,
+          "track": "h1"
+        },
+        {
+          "yi": 3,
+          "track": "h2"
+        },
+        {
+          "yi": 4,
+          "track": "h3"
+        },
+        {
+          "xi": 2,
+          "track": "v2"
+        },
+        {
+          "xi": 4,
+          "track": "v3"
+        },
+        {
+          "xi": 5,
+          "track": "v4"
+        },
+        {
+          "xi": 4,
+          "track": "v4s:budb.u"
+        }
+      ]
+    },
+    "l3": {
+      "startId": "buda__hub__down",
+      "endId": "buda2__hub__up",
+      "route": [
+        {
+          "xi": 0,
+          "track": "v0s:buda.d"
+        },
+        {
+          "yi": 4,
+          "track": "h3"
+        },
+        {
+          "yi": 6,
+          "track": "h4"
+        },
+        {
+          "yi": 7,
+          "track": "h5"
+        },
+        {
+          "yi": 9,
+          "track": "h6"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "xi": 0,
+          "track": "v1s:buda2.u"
+        }
+      ]
+    },
+    "l4": {
+      "startId": "budb__hub__down",
+      "endId": "budb2__hub__up",
+      "route": [
+        {
+          "xi": 4,
+          "track": "v4s:budb.d"
+        },
+        {
+          "yi": 7,
+          "track": "h5"
+        },
+        {
+          "yi": 9,
+          "track": "h6"
+        },
+        {
+          "xi": 6,
+          "track": "v5"
+        },
+        {
+          "xi": 8,
+          "track": "v6"
+        },
+        {
+          "xi": 7,
+          "track": "v6s:budb2.u"
+        }
+      ]
+    },
+    "l5": {
+      "startId": "mid1__hub__down",
+      "endId": "mid2__hub__up",
+      "route": [
+        {
+          "xi": 4,
+          "track": "v3s:mid1.d"
+        },
+        {
+          "yi": 9,
+          "track": "h6"
+        }
+      ]
+    },
+    "l6": {
+      "startId": "budb2__hub__left",
+      "endId": "mid2__hub__right",
+      "route": [
+        {
+          "yi": 10,
+          "track": "h6s:budb2.l"
+        },
+        {
+          "xi": 6,
+          "track": "v5"
+        }
+      ]
+    },
+    "l7": {
+      "startId": "buda2__hub__right",
+      "endId": "mid2__hub__left",
+      "route": [
+        {
+          "yi": 10,
+          "track": "h6s:buda2.r"
+        },
+        {
+          "xi": 2,
+          "track": "v2"
+        }
+      ]
+    }
+  }
+}

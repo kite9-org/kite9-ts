@@ -9,8 +9,6 @@ import type {
 } from "./position/RenderingInformation.js";
 import type {
   BorderTraversal,
-  ConnectionsSeparation,
-  DiagramElementSizing,
   DiagramElementType,
   End,
   HorizontalAlignment,
@@ -53,7 +51,6 @@ export interface SizedRectangular extends Rectangular {
   getMargin(d: Direction): number;
   getPadding(d: Direction): number;
   getMinimumSize(): Dimension2D;
-  getSizing(horiz: boolean): DiagramElementSizing;
 }
 
 export interface AlignedRectangular extends Rectangular {
@@ -65,13 +62,18 @@ export interface AlignedRectangular extends Rectangular {
 export interface Connected extends Positioned {
   getLinks(): ReadonlyArray<Connection>;
   isConnectedDirectlyTo(c: Connected): boolean;
-  getConnectionsSeparationApproach(): ConnectionsSeparation;
 }
+
+/**
+ * Marker for things that can be linked to in RHD grouping.
+ * Any links not meeting a GroupLinkNode must be transferred onto one.
+ * Layout hubs (`ConnectedGroupLinkNode`) and model `Port`s are the two kinds.
+ */
+export interface GroupLinkNode extends Connected {}
 
 export interface ConnectedRectangular extends Rectangular, Connected {
   getType(): DiagramElementType.CONNECTED_RECTANGULAR;
   getLinkGutter(): number;
-  getLinkInset(): number;
 }
 
 export interface Diagram extends Rectangular {
@@ -101,21 +103,16 @@ export interface Connection
   getRank(): number;
   getMargin(d: Direction): number;
   getPadding(d: Direction): number;
-  getMinimumLength(): number;
-  getCornerRadius(): number;
-  getFromArrivalSide(): Direction | null;
-  getToArrivalSide(): Direction | null;
 }
 
 /** Connection endpoint label (from/to). Rendered as SVG `foreignObject`. */
 export interface Label extends AlignedRectangular {
   getType(): DiagramElementType.LABEL;
   getEnd(): End;
-  getLabelPlacement(): Direction | null;
 }
 
 export interface Port
-  extends Omit<Connected, "getContainerPosition">, PlacementPositioned {
+  extends Omit<GroupLinkNode, "getContainerPosition">, PlacementPositioned {
   getType(): DiagramElementType.PORT;
   getPortDirection(): Direction;
   getParent(): Rectangular;
@@ -123,13 +120,6 @@ export interface Port
 
 export interface Terminator extends SizedRectangular {
   getType(): DiagramElementType.TERMINATOR;
-  getReservedLength(): number;
-  getMarkerReserve(): number;
-  styleMatches(t2: Terminator | null): boolean;
-  getArrivalSide(): Direction | null;
   getConnection(): Connection;
   getEnd(): End;
 }
-
-/** Marker for overlay content that consumes no layout space. */
-export interface Decal {}

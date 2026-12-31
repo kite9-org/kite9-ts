@@ -3,6 +3,7 @@
 CSS vocabulary and bridge for Kite9 diagrams. **No package dependencies** — `@kite9/model` imports style enums from here.
 
 - Style enums (`DiagramElementType`, `ConnectionsSeparation`, `ContentTransform`, …)
+- Direction / layout helpers (`rotateClockwise`, `reverseLayout`, …) next to those enums
 - Custom property names (`--kite9-type`, `--kite9-layout`, …)
 - Optional Houdini `CSS.registerProperty` registration (`registerKite9Properties`)
 - Lowercase kebab-case enum wire format

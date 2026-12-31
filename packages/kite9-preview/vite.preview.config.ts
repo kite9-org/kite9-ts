@@ -71,36 +71,8 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: "@kite9/test-template/fixtures/grid/card.json",
-        replacement: path.resolve(
-          packages,
-          "kite9-test-template/fixtures/grid/card.json",
-        ),
-      },
-      {
-        find: "@kite9/test-template/fixtures/grid/simple.json",
-        replacement: path.resolve(
-          packages,
-          "kite9-test-template/fixtures/grid/simple.json",
-        ),
-      },
-      {
-        find: "@kite9/test-template/fixtures/grid/empty.json",
-        replacement: path.resolve(
-          packages,
-          "kite9-test-template/fixtures/grid/empty.json",
-        ),
-      },
-      {
         find: "@kite9/preview",
         replacement: path.resolve(rootDir, "src/index.ts"),
-      },
-      {
-        find: "@kite9/test-template/functional",
-        replacement: path.resolve(
-          packages,
-          "kite9-test-template/functional",
-        ),
       },
       {
         find: "@kite9/test-template",

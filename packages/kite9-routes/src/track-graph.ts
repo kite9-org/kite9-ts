@@ -5,7 +5,8 @@ import {
   Direction,
   type Diagram,
   type DiagramElement,
-  type GridLayout,
+  type BoxInsets,
+  type GridSize,
   type LayoutData,
   type LayoutPlacement,
   type Rectangular,
@@ -13,8 +14,10 @@ import {
 } from "@kite9/model";
 import {
   buildTraversalTables,
+  canCrossAtPerimeter,
   canTraverseHorizontal,
   canTraverseVertical,
+  indexRectangulars,
   type TraversalTables,
 } from "./traversal-tables.js";
 
@@ -122,8 +125,18 @@ function edgeCoords(sizes: readonly number[]): number[] {
 }
 
 /** Pixel rect of a content cell span (1-based). */
+function sizeGrid(layout: LayoutData): GridSize {
+  const grid = layout.sizing?.grid;
+  if (!grid) throw new Error("routing requires LayoutData.sizing");
+  return grid;
+}
+
+function marginFor(layout: LayoutData, id: string): BoxInsets | undefined {
+  return layout.sizing?.elements.find((e) => e.id === id)?.margin;
+}
+
 export function cellPixelRect(
-  grid: GridLayout,
+  grid: GridSize,
   p: { col: number; row: number; colEnd?: number; rowEnd?: number },
 ): { x: number; y: number; w: number; h: number } {
   const xs = edgeCoords(grid.colSizes);
@@ -178,6 +191,90 @@ function collectContainerIds(diagram: Diagram): Set<string> {
   return out;
 }
 
+/**
+ * Remove content indices `[interiorFrom, interiorTo]` from a track’s segments,
+ * keeping coverage outside so perimeter intersections remain.
+ */
+function punchSegments(
+  t: Track,
+  interiorFrom: number,
+  interiorTo: number,
+): void {
+  if (interiorTo < interiorFrom) return;
+  const next: TrackSegment[] = [];
+  for (const seg of t.segments) {
+    if (seg.to < interiorFrom || seg.from > interiorTo) {
+      next.push(seg);
+      continue;
+    }
+    if (seg.from < interiorFrom) {
+      next.push({ from: seg.from, to: interiorFrom - 1 });
+    }
+    if (seg.to > interiorTo) {
+      next.push({ from: interiorTo + 1, to: seg.to });
+    }
+  }
+  t.segments = next.filter((s) => s.from <= s.to);
+}
+
+/**
+ * Seams that pass *between* cells of a multi-cell rectangular must not run
+ * through an impermeable body. Punch the interior so H×V intersections stop at
+ * the perimeter; {@link canCrossAtPerimeter} decides whether the body is open.
+ *
+ * Internal V seams (`after` in `[col, colEnd)`): punch rows `(row .. rowEnd-1]`
+ * when vertical entry is PREVENT. Internal H seams analogously for columns.
+ */
+function punchInternalSeamsForSolidBodies(
+  tracks: Track[],
+  layout: LayoutData,
+  diagram: Diagram,
+): void {
+  const byId = indexRectangulars(diagram);
+  for (const p of layout.placements) {
+    if (!isRect(p)) continue;
+    const el = byId.get(p.id);
+    if (!el) continue;
+
+    const c0 = p.col;
+    const c1 = p.colEnd ?? p.col;
+    const r0 = p.row;
+    const r1 = p.rowEnd ?? p.row;
+
+    const blockVertical =
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.UP), false) &&
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.DOWN), false);
+    const blockHorizontal =
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.LEFT), false) &&
+      !canCrossAtPerimeter(el.getTraversalRule(Direction.RIGHT), false);
+
+    for (const t of tracks) {
+      if (t.kind !== "seam") continue;
+      // V seams between the span’s columns (after = c0 .. c1-1).
+      if (
+        t.axis === "v" &&
+        c1 > c0 &&
+        t.after >= c0 &&
+        t.after < c1 &&
+        blockVertical
+      ) {
+        // Keep top (along r0-1) and bottom (along r1) perimeter coverage.
+        punchSegments(t, r0, r1 - 1);
+      }
+      // H seams between the span’s rows (after = r0 .. r1-1).
+      if (
+        t.axis === "h" &&
+        r1 > r0 &&
+        t.after >= r0 &&
+        t.after < r1 &&
+        blockHorizontal
+      ) {
+        punchSegments(t, c0, c1 - 1);
+      }
+    }
+  }
+}
+
 /** Build seam + inner-circuit tracks and their intersections. */
 export function buildTrackGraph(
   diagram: Diagram,
@@ -217,6 +314,11 @@ export function buildTrackGraph(
       usedBy: new Set(),
     });
   }
+
+  // Multi-cell PREVENT bodies: punch seams that run between their cells so
+  // routes meet the perimeter (where permeability is checked) instead of
+  // tunneling through the interior.
+  punchInternalSeamsForSolidBodies(tracks, layout, diagram);
 
   // Inner circuits for containers: tracks halfway through padding chrome.
   // Represented as seams just inside the container's content span.
@@ -260,8 +362,8 @@ export function buildTrackGraph(
     }
   }
 
-  const xs = edgeCoords(layout.grid.colSizes);
-  const ys = edgeCoords(layout.grid.rowSizes);
+  const xs = edgeCoords(sizeGrid(layout).colSizes);
+  const ys = edgeCoords(sizeGrid(layout).rowSizes);
 
   const hTracks = tracks.filter((t) => t.axis === "h");
   const vTracks = tracks.filter((t) => t.axis === "v");
@@ -345,18 +447,36 @@ export function wireIntersectionNeighbours(
   }
 }
 
-/** Hub id for a mid-edge terminal on a rectangular. */
-export function hubId(onId: string, edge: Direction): string {
-  return `${onId}__hub__${edge}`;
+/** Hub id for a mid-edge terminal on a rectangular (optional per-cell index). */
+export function hubId(onId: string, edge: Direction, cellIndex?: number): string {
+  return cellIndex === undefined
+    ? `${onId}__hub__${edge}`
+    : `${onId}__hub__${edge}__${cellIndex}`;
+}
+
+/** Mid-of-each-content-cell along% values for hubs on `edge` (single cell → `[50]`). */
+export function alongPercentsForEdge(
+  rect: RectangularConnectedLayoutPlacement,
+  edge: Direction,
+): number[] {
+  const c0 = rect.col;
+  const c1 = rect.colEnd ?? rect.col;
+  const r0 = rect.row;
+  const r1 = rect.rowEnd ?? rect.row;
+  const span =
+    edge === Direction.UP || edge === Direction.DOWN ? c1 - c0 + 1 : r1 - r0 + 1;
+  if (span <= 1) return [50];
+  return Array.from({ length: span }, (_, i) => ((i + 0.5) / span) * 100);
 }
 
 /** Content box (cell inset by margin) in pre-inflate pixels. */
 function contentBoxPx(
-  grid: GridLayout,
+  grid: GridSize,
   rect: RectangularConnectedLayoutPlacement,
+  margin: BoxInsets | undefined,
 ): { x: number; y: number; w: number; h: number } {
   const full = cellPixelRect(grid, rect);
-  const m = rect.margin;
+  const m = margin;
   const left = Math.max(0, m?.left ?? 0);
   const right = Math.max(0, m?.right ?? 0);
   const top = Math.max(0, m?.top ?? 0);
@@ -404,10 +524,10 @@ export function createHub(
   const c1 = rect.colEnd ?? rect.col;
   const r0 = rect.row;
   const r1 = rect.rowEnd ?? rect.row;
-  const grid = graph.layout.grid;
+  const grid = sizeGrid(graph.layout);
   const xs = edgeCoords(grid.colSizes);
   const ys = edgeCoords(grid.rowSizes);
-  const box = contentBoxPx(grid, rect);
+  const box = contentBoxPx(grid, rect, marginFor(graph.layout, rect.id));
   const hubPt = hubPointOnBox(box, edge, along);
   const hubIdent = id ?? hubId(rect.id, edge);
 
@@ -570,7 +690,8 @@ export function hubsOnRectangular(
 
 /**
  * Create left/right/up/down hubs for every rectangular, with stub spurs to the
- * facing main seams. Propagate stubs through traversable cells, then rewire.
+ * facing main seams. Multi-cell edges get one mid-cell hub per content cell.
+ * Propagate stubs through traversable cells, then rewire.
  */
 function attachAllHubs(graph: TrackGraph, diagram: Diagram): void {
   const hubs: HubTerminal[] = [];
@@ -581,8 +702,13 @@ function attachAllHubs(graph: TrackGraph, diagram: Diagram): void {
       Direction.UP,
       Direction.DOWN,
     ] as const) {
-      const hub = createHub(graph, rect, edge, 50);
-      if (hub) hubs.push(hub);
+      const alongs = alongPercentsForEdge(rect, edge);
+      alongs.forEach((along, i) => {
+        const id =
+          alongs.length === 1 ? hubId(rect.id, edge) : hubId(rect.id, edge, i);
+        const hub = createHub(graph, rect, edge, along, id);
+        if (hub) hubs.push(hub);
+      });
     }
   }
   graph.hubs = hubs;
@@ -682,8 +808,9 @@ export function propagateStubs(
   tables: TraversalTables,
 ): Map<HubTerminal, Set<string>> {
   const { contentCols, contentRows } = graph.layout.grid;
-  const xs = edgeCoords(graph.layout.grid.colSizes);
-  const ys = edgeCoords(graph.layout.grid.rowSizes);
+  const sized = sizeGrid(graph.layout);
+  const xs = edgeCoords(sized.colSizes);
+  const ys = edgeCoords(sized.rowSizes);
   const cellsByHub = new Map<HubTerminal, Set<string>>();
 
   const mark = (hub: HubTerminal, col: number, row: number) => {

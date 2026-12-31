@@ -10,15 +10,16 @@ export default defineConfig({
     alias: {
       "@kite9/css": path.resolve(packagesDir, "kite9-css/src/index.ts"),
       "@kite9/model": path.resolve(packagesDir, "kite9-model/src/index.ts"),
-      "@kite9/templating": path.resolve(
-        packagesDir,
-        "kite9-templating/src/index.ts",
-      ),
-      "@kite9/grid": path.resolve(packagesDir, "kite9-grid/src/index.ts"),
     },
   },
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.ts"],
+    },
   },
 });

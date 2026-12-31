@@ -12,13 +12,17 @@
       p.meta { margin: 0 0 1rem; color: #64748b; font-size: 0.9rem; }
       pre {
         margin: 0; padding: 1rem 1.1rem; overflow: auto;
+        min-height: calc(100vh - 8rem);
         background: #0f172a; color: #e2e8f0;
         border-radius: 8px; font-size: 0.85rem; line-height: 1.45;
       }
     </style>
   </head>
   <body>
-    <a class="back" href="/results/">← all results</a>
+    <div class="nav" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;margin-bottom:0.75rem">
+      <a class="back" href="/results/?kind=__KIND__">← all results</a>
+      <a class="back" href="__VIEW_URL__">← diagram</a>
+    </div>
     <h1>__NAME__</h1>
     <p class="meta">Original light-DOM input (<code>__SUITE__/__NAME__-input.html</code>)</p>
     <pre>__PRETTY__</pre>

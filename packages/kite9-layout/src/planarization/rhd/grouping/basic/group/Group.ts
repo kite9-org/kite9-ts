@@ -1,10 +1,31 @@
-import type { Deterministic, Layout } from "@kite9/model";
-import type { Hints } from "../../../../../common/hints/DistanceFunctions.js";
+import type { Deterministic, Direction, Layout, Rectangular } from "@kite9/model";
 import type { Kite9Log } from "../../../../../logging/Kite9Log.js";
-import type { GroupAxis } from "../../../GroupAxis.js";
 import type { LinkDetail, LinkManager, LinkProcessor } from "../../../links/LinkManager.js";
 import type { CompoundGroup } from "./CompoundGroup.js";
 import type { LeafGroup } from "./LeafGroup.js";
+
+/**
+ * Role of a group on one incomplete container.
+ *
+ * - `Direction` (L/R/U/D) — facing a container side: ports / `-dlN` ends / same-side compounds.
+ * - `"body"` — content inside the container, including former undirected hubs and promoted children.
+ */
+export type ContainerRole = Direction | "body";
+
+/**
+ * Attachment to one incomplete container. One entry per container on a group.
+ * `roles` is the set of sides and body this group still occupies.
+ */
+export type ContainerOrientation = {
+  readonly container: Rectangular;
+  readonly roles: readonly ContainerRole[];
+  /** Rank in the same-role bucket (0-based), or null if unordered. */
+  readonly order: number | null;
+  /** Live groups sharing this role bucket on this container. */
+  readonly total: number;
+  /** Leaf-groups aggregated in this group for this container. */
+  readonly count: number;
+};
 
 /**
  * Kotlin `sealed interface Group`. The `kind` discriminator stands in for `is LeafGroup` /
@@ -12,6 +33,12 @@ import type { LeafGroup } from "./LeafGroup.js";
  */
 export interface Group extends Deterministic {
   readonly kind: "leaf" | "compound";
+
+  /**
+   * Incomplete-container roles (empty = none left). See identifyCombinedGroupLayout hierarchy
+   * and {@link ./container-orientation.ts}.
+   */
+  containerOrientations: ContainerOrientation[];
 
   /**
    * Unique number for this group
@@ -33,8 +60,6 @@ export interface Group extends Deterministic {
   processAllLeavingLinks(compound: boolean, mask: number, lp: LinkProcessor): void;
 
   getLink(g: Group): LinkDetail | null;
-
-  readonly axis: GroupAxis;
 
   readonly linkManager: LinkManager;
 
@@ -66,16 +91,17 @@ export interface Group extends Deterministic {
   layout: Layout | null;
 
   /**
-   * Whether the group is ready to be merged
+   * In the merge pool (`MergeState.liveGroups`): still a merge candidate and a
+   * countable link endpoint. Cleared when fully absorbed into parent(s); stays
+   * set when kept for the other MergePlane after a one-axis merge.
+   * Not used by layout (`completedGroups` is separate).
    */
   live: boolean;
 
-  readonly hints: Hints;
+  getParents(): ReadonlySet<Group>;
 
-  /**
-   * Used for link-counting.  We only count links to active groups
-   */
-  isActive(): boolean;
+  /** Record a compound parent (idempotent). */
+  addParent(parent: Group): void;
 
   hashCode(): number;
 }

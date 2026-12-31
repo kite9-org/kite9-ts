@@ -35,6 +35,8 @@ export default defineConfig({
         path.join(packagesDir, "kite9-templating/src/**/*.{ts,tsx}"),
         path.join(packagesDir, "kite9-model/src/**/*.{ts,tsx}"),
         path.join(packagesDir, "kite9-css/src/**/*.{ts,tsx}"),
+        path.join(packagesDir, "kite9-layout/src/**/*.{ts,tsx}"),
+        path.join(packagesDir, "kite9-routes/src/**/*.{ts,tsx}"),
       ],
     },
   },

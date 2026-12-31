@@ -1,8 +1,9 @@
-import { ConnectionsSeparation, DiagramElementType, PLACEMENT_NONE } from "@kite9/model";
+import { DiagramElementType, PLACEMENT_NONE } from "@kite9/model";
 import type {
   Connected,
   Connection,
   Dimension,
+  GroupLinkNode,
   PlacementPositioned,
   Placement,
   RectangleRenderingInformation,
@@ -11,8 +12,7 @@ import type {
 } from "@kite9/model";
 import { AbstractDiagramElement } from "../../../common/elements/factory/AbstractDiagramElement.js";
 import { RectangleRenderingInformationImpl } from "../../../common/elements/RectangleRenderingInformationImpl.js";
-import { isAlignedRectangular, isConnected } from "../../../common/elements/TypeGuards.js";
-import type { GroupLinkNode } from "./GroupLinkNode.js";
+import { isAlignedRectangular } from "../../../common/elements/TypeGuards.js";
 
 /**
  * This is created for containers that need to participate in grouping,
@@ -32,6 +32,8 @@ export class ConnectedGroupLinkNode
     readonly c: Rectangular,
     suffix: string,
     readonly gridPosition: readonly [number, number] | null = null,
+    /** Empty grid cell. Holds a gap in the lattice and is not a placed element. */
+    readonly placeholder: boolean = false,
   ) {
     super(c);
     this.id = c.getID() + "-" + suffix;
@@ -70,14 +72,6 @@ export class ConnectedGroupLinkNode
 
   isConnectedDirectlyTo(c: Connected): boolean {
     return this.links.some((link) => link.meets(c));
-  }
-
-  getConnectionsSeparationApproach(): ConnectionsSeparation {
-    if (isConnected(this.c)) {
-      return this.c.getConnectionsSeparationApproach();
-    } else {
-      return ConnectionsSeparation.SAME_SIDE;
-    }
   }
 
   toString(): string {

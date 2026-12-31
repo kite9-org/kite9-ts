@@ -1,0 +1,478 @@
+{
+  "grid": {
+    "contentCols": 8,
+    "contentRows": 8
+  },
+  "placements": [
+    {
+      "id": "One",
+      "col": 1,
+      "row": 4,
+      "rowEnd": 6
+    },
+    {
+      "id": "Two",
+      "col": 3,
+      "row": 4,
+      "rowEnd": 8
+    },
+    {
+      "id": "meets",
+      "col": 5,
+      "row": 2,
+      "colEnd": 6,
+      "rowEnd": 4
+    },
+    {
+      "id": "eats",
+      "col": 8,
+      "row": 2,
+      "rowEnd": 4
+    },
+    {
+      "id": "One__hub__left__0",
+      "onId": "One",
+      "edge": "left",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "One__hub__left__1",
+      "onId": "One",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "One__hub__right__0",
+      "onId": "One",
+      "edge": "right",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "One__hub__right__1",
+      "onId": "One",
+      "edge": "right",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "One__hub__up",
+      "onId": "One",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "One__hub__down",
+      "onId": "One",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__left__0",
+      "onId": "Two",
+      "edge": "left",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__left__1",
+      "onId": "Two",
+      "edge": "left",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__left__2",
+      "onId": "Two",
+      "edge": "left",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__right__0",
+      "onId": "Two",
+      "edge": "right",
+      "along": 16.666666666666664,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__right__1",
+      "onId": "Two",
+      "edge": "right",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__right__2",
+      "onId": "Two",
+      "edge": "right",
+      "along": 83.33333333333334,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__up",
+      "onId": "Two",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "Two__hub__down",
+      "onId": "Two",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__left__0",
+      "onId": "meets",
+      "edge": "left",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__left__1",
+      "onId": "meets",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__right__0",
+      "onId": "meets",
+      "edge": "right",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__right__1",
+      "onId": "meets",
+      "edge": "right",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__up__0",
+      "onId": "meets",
+      "edge": "up",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__up__1",
+      "onId": "meets",
+      "edge": "up",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down__0",
+      "onId": "meets",
+      "edge": "down",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "meets__hub__down__1",
+      "onId": "meets",
+      "edge": "down",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__left__0",
+      "onId": "eats",
+      "edge": "left",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__left__1",
+      "onId": "eats",
+      "edge": "left",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__right__0",
+      "onId": "eats",
+      "edge": "right",
+      "along": 25,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__right__1",
+      "onId": "eats",
+      "edge": "right",
+      "along": 75,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__up",
+      "onId": "eats",
+      "edge": "up",
+      "along": 50,
+      "type": "percentage"
+    },
+    {
+      "id": "eats__hub__down",
+      "onId": "eats",
+      "edge": "down",
+      "along": 50,
+      "type": "percentage"
+    }
+  ],
+  "contradictions": {
+    "l3": {
+      "rendered": true
+    },
+    "l4": {
+      "rendered": true
+    },
+    "l1": {
+      "rendered": true
+    }
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [
+        72,
+        40,
+        73,
+        40,
+        40,
+        40,
+        40,
+        63
+      ],
+      "contentRowSizes": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "colSizes": [
+        72,
+        40,
+        73,
+        40,
+        40,
+        40,
+        40,
+        63
+      ],
+      "rowSizes": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": [
+      {
+        "id": "One",
+        "size": {
+          "w": 52,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "Two",
+        "size": {
+          "w": 53,
+          "h": 41
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "meets",
+        "size": {
+          "w": 55,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      },
+      {
+        "id": "eats",
+        "size": {
+          "w": 43,
+          "h": 27
+        },
+        "margin": {
+          "top": 10,
+          "right": 10,
+          "bottom": 10,
+          "left": 10
+        }
+      }
+    ]
+  },
+  "routes": {
+    "l1": {
+      "startId": "meets__hub__left__0",
+      "endId": "One__hub__right__0",
+      "route": [
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 1,
+          "track": "h0s:meets.l"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "yi": 2,
+          "track": "h1"
+        },
+        {
+          "yi": 3,
+          "track": "h1s:One.r"
+        }
+      ]
+    },
+    "l2": {
+      "startId": "meets__hub__left__1",
+      "endId": "Two__hub__right__0",
+      "route": [
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 3,
+          "track": "h1s:meets.l"
+        }
+      ]
+    },
+    "l3": {
+      "startId": "eats__hub__up",
+      "endId": "One__hub__down",
+      "route": [
+        {
+          "xi": 7,
+          "track": "v4s:eats.u"
+        },
+        {
+          "yi": 0,
+          "track": "h0"
+        },
+        {
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "xi": 5,
+          "track": "v3s:meets.u"
+        },
+        {
+          "xi": 4,
+          "track": "v2s:meets.u"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "yi": 1,
+          "track": "h0s:meets.l"
+        },
+        {
+          "yi": 2,
+          "track": "h1"
+        },
+        {
+          "yi": 3,
+          "track": "h1s:Two.r"
+        },
+        {
+          "yi": 4,
+          "track": "h2"
+        },
+        {
+          "yi": 5,
+          "track": "h2s:Two.r"
+        },
+        {
+          "yi": 6,
+          "track": "h3"
+        },
+        {
+          "xi": 1,
+          "track": "v1"
+        },
+        {
+          "xi": 0,
+          "track": "v0s:One.d"
+        }
+      ]
+    },
+    "l4": {
+      "startId": "eats__hub__down",
+      "endId": "Two__hub__up",
+      "route": [
+        {
+          "xi": 7,
+          "track": "v4s:eats.d"
+        },
+        {
+          "yi": 4,
+          "track": "h2"
+        },
+        {
+          "xi": 6,
+          "track": "v4"
+        },
+        {
+          "yi": 3,
+          "track": "h1s:eats.l"
+        },
+        {
+          "yi": 2,
+          "track": "h1"
+        },
+        {
+          "xi": 3,
+          "track": "v2"
+        },
+        {
+          "xi": 2,
+          "track": "v1s:Two.u"
+        }
+      ]
+    }
+  }
+}

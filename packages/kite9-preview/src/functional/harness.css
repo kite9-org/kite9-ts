@@ -1,0 +1,10 @@
+body {
+  margin: 1.25rem;
+  font-family: system-ui, sans-serif;
+  background: #f8fafc;
+}
+
+#mount {
+  display: inline-block;
+  background: #fff;
+}

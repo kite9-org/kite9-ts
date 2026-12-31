@@ -1,0 +1,19 @@
+{
+  "grid": {
+    "contentCols": 1,
+    "contentRows": 1
+  },
+  "sizing": {
+    "grid": {
+      "contentColSizes": [40],
+      "contentRowSizes": [40],
+      "colSizes": [40],
+      "rowSizes": [40],
+      "minCol": 40,
+      "minRow": 40
+    },
+    "elements": []
+  },
+  "placements": [],
+  "contradictions": {}
+}

@@ -20,17 +20,6 @@ export type SelectableOptions = {
   singleSelectMode?: boolean;
 };
 
-function enableLinkHitTesting(root: Element): void {
-  root.classList.add("edit-mode");
-  if (!root.hasAttribute("mode")) {
-    root.setAttribute("mode", "edit");
-  }
-}
-
-function disableLinkHitTesting(root: Element): void {
-  root.classList.remove("edit-mode");
-}
-
 export function createSelectableBehaviour(
   options: SelectableOptions = {},
 ): Behaviour {
@@ -41,7 +30,6 @@ export function createSelectableBehaviour(
     activate(ctx: BehaviourContext): () => void {
       const { root } = ctx;
       setDiagramRoot(root);
-      enableLinkHitTesting(root);
 
       const resolveHit = (event: Event): Element | null => {
         const path = typeof event.composedPath === "function" ? event.composedPath() : [];
@@ -98,7 +86,6 @@ export function createSelectableBehaviour(
         if (shadow) {
           removeNamedEventListener(shadow, "mousedown", "selectable-shadow");
         }
-        disableLinkHitTesting(root);
       };
     },
   };
