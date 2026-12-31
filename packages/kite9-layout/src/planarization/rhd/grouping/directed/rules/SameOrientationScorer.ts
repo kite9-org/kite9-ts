@@ -4,7 +4,7 @@ import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
 import {
   CONTAINER_SIDE_PERFECT,
   CONTAINER_SIDE_PERP_LINKS,
-} from "../merge/priorities.js";
+} from "../priorities.js";
 import { hasExternalPerpLinkedGroup, isContainerSidePair } from "./predicates.js";
 
 /**

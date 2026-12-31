@@ -10,7 +10,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { containerAxisSides } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_SIDE_PERFECT } from "../../directed/merge/priorities.js";
+import { CONTAINER_SIDE_PERFECT } from "../../directed/priorities.js";
 
 /**
  * Same construction-axis side on a live container: left/right on X-first,

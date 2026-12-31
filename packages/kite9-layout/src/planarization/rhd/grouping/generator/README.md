@@ -1,7 +1,7 @@
 # Merge generators
 
 Generators propose `DirectedMergeOption`s for `GeneratorGroupingStrategyImpl`.
-**Floor** below is each generator’s `getMyBestPriority` (queue pruning). Scoring lives in the directed package: [`directed/rules/README.md`](../directed/rules/README.md). All base values/names: [`priorities.ts`](../directed/merge/priorities.ts).
+**Floor** below is each generator’s `getMyBestPriority` (queue pruning). Scoring lives in the directed package: [`directed/rules/README.md`](../directed/rules/README.md). All base values/names: [`priorities.ts`](../directed/priorities.ts).
 
 **MergePlane of the poll group** decides which options fire:
 

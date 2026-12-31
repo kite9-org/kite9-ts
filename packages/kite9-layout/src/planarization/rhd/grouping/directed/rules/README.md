@@ -18,7 +18,7 @@ Scorers do **not** invent candidates — see [`../../generator/README.md`](../..
 
 Stage-3 scorers return a score only when `getCommonLiveContainers(a, b, mp)` is non-empty. Axis-side and perpendicular-side scorers are shared; layout assigns `CONTAINER_BOUNDS` when the ends have different container ids.
 
-Scores are exact bases from [`priorities.ts`](../merge/priorities.ts) — there is no container nudge.
+Scores are exact bases from [`priorities.ts`](../priorities.ts) — there is no container nudge.
 
 ## Live containers
 
@@ -28,7 +28,7 @@ Use **live container** as the term. Liveness is `isContainerLive(c, mp)` only �
 
 ## Priority scale
 
-Numeric bases, display names, and `ILLEGAL_PRIORITY`: see [`priorities.ts`](../merge/priorities.ts) only (`MERGE_PRIORITY_BASES` / `mergePriorityLabel`). Do not restate the ladder here.
+Numeric bases, display names, and `ILLEGAL_PRIORITY`: see [`priorities.ts`](../priorities.ts) only (`MERGE_PRIORITY_BASES` / `mergePriorityLabel`). Do not restate the ladder here.
 
 ## Summary
 
@@ -109,7 +109,7 @@ The real layout needs two qualifications:
 
 [Generators](../../generator/README.md) propose candidates; they don't guarantee that all safe pairs are proposed. [`canGroupsMerge`](../AbstractDirectedGroupingStrategy.ts) checks plane compatibility and existing axis parents, then looks for two different outgoing directions to the same external group. The latter can catch a visible `A < X < B` contradiction when A and B see X in opposite directions. It doesn't search for `A < X < Y < B`, and it can miss constraints represented by separate leaves or working groups. It can also flag a conflict between compound directions even when the underlying endpoint constraints are individually consistent.
 
-The queue compares exact base scores from [`priorities.ts`](../merge/priorities.ts), and candidates are checked again when polled. The table below is ordered by base preference, not by [rule registration order](#summary).
+The queue compares exact base scores from [`priorities.ts`](../priorities.ts), and candidates are checked again when polled. The table below is ordered by base preference, not by [rule registration order](#summary).
 
 `A`, `B`, `C`, and `H` name the groups in the ordinary merge scenario: `A` and `B` are the proposed pair, `C` is another participant when needed, and `H` is a hub. `X`, `Y`, and `Z` are reserved for confounding groups introduced to expose a possible unsafe merge. These are working groups, not necessarily separate glyphs or HTML IDs. Numbered names such as `A1` and `A2` are leaves of `A`.
 

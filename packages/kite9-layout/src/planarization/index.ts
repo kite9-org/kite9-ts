@@ -19,7 +19,7 @@ export * from "./rhd/grouping/directed/DirectedGroupingStrategy.js";
 export * from "./rhd/grouping/directed/AbstractDirectedGroupingStrategy.js";
 export * from "./rhd/grouping/directed/merge/DirectedMergeOption.js";
 export * from "./rhd/grouping/directed/merge/MergePlane.js";
-export * from "./rhd/grouping/directed/merge/priorities.js";
+export * from "./rhd/grouping/directed/priorities.js";
 export * from "./rhd/grouping/directed/DirectedMergeScorer.js";
 export * from "./rhd/grouping/directed/group/DirectedCompoundGroup.js";
 export * from "./rhd/grouping/directed/group/DirectedGroupAxis.js";

@@ -8,7 +8,7 @@ import { DirectedLinkManager } from "../group/DirectedLinkManager.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { MergePlane } from "../merge/MergePlane.js";
-import { AXIS_COMBINE } from "../merge/priorities.js";
+import { AXIS_COMBINE } from "../priorities.js";
 
 /**
  * Given a group that may have been merged, return the currently active version.

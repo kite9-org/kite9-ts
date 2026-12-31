@@ -16,7 +16,7 @@ import {
 import {
   mergePriorityBase,
   PERP_LINKED,
-} from "../../grouping/directed/merge/priorities.js";
+} from "../../grouping/directed/priorities.js";
 import { Layer } from "./Layer.js";
 
 export function collectLeaves(group: Group, out: LeafGroup[] = []): LeafGroup[] {

@@ -3,7 +3,7 @@ import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
 import { MergePlane } from "../merge/MergePlane.js";
-import { PERP_LINKED } from "../merge/priorities.js";
+import { PERP_LINKED } from "../priorities.js";
 import {
   axisDirectedAcceptsLink,
   compatibleDirectedSubgroup,

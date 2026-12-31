@@ -7,7 +7,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { isAxisSidesPair } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_AXIS_SIDE } from "../../directed/merge/priorities.js";
+import { CONTAINER_AXIS_SIDE } from "../../directed/priorities.js";
 
 /**
  * Merge one construction-axis side to its content: left/right to body on

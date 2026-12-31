@@ -1,7 +1,7 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_AXIS_SIDE } from "../merge/priorities.js";
+import { CONTAINER_AXIS_SIDE } from "../priorities.js";
 import { isAxisSidesPair, pairHasLiveSameSidePartner } from "./predicates.js";
 
 /**

@@ -11,8 +11,9 @@ import {
 /**
  * P-numbers are historical fixture ids. Current decades live in
  * `priorities.ts`. Multiple tests may share a rung.
- * Each fixture runs on both axes: `_H` keeps the authored directions
- * below; `_V` swaps right↔down and left↔up.
+ * Directed fixtures run on both axes: `_H` keeps the authored directions
+ * below; `_V` swaps right↔down and left↔up. Undirected-only fixtures
+ * run once, because the H and V diagrams would be identical.
  */
 type Axis = "H" | "V";
 
@@ -371,49 +372,6 @@ for (const axis of AXES) {
     },
   );
 
-  // --- CONTAINER_UNDIRECTED ---
-  checkLayout(
-    name("test_P0040_UndirectedSingleNeighbour", axis),
-    <kite9-diagram id="dia">
-      {glyph("A")}
-      {glyph("B")}
-      {link("ab", "A", "B")}
-    </kite9-diagram>,
-    {
-      assertRun({ layout }) {
-        expect(layout.placements.some((p) => p.id === "A")).toBe(true);
-        expect(layout.placements.some((p) => p.id === "B")).toBe(true);
-        const a = placementBounds(layout, "A");
-        const b = placementBounds(layout, "B");
-        const separated =
-          a.right <= b.left ||
-          b.right <= a.left ||
-          a.bottom <= b.top ||
-          b.bottom <= a.top;
-        expect(separated, "undirected A—B stay in separate rectangles").toBe(true);
-      },
-    },
-  );
-
-  // --- CONTAINER_UNDIRECTED (former undirected buddy) ---
-  checkLayout(
-    name("test_P0040_UndirectedAligned", axis),
-    <kite9-diagram id="dia">
-      {glyph("A")}
-      {glyph("B")}
-      {glyph("H")}
-      {link("ah", "A", "H")}
-      {link("bh", "B", "H")}
-    </kite9-diagram>,
-    {
-      assertRun({ layout }) {
-        expect(layout.placements.some((p) => p.id === "A")).toBe(true);
-        expect(layout.placements.some((p) => p.id === "B")).toBe(true);
-        expect(layout.placements.some((p) => p.id === "H")).toBe(true);
-      },
-    },
-  );
-
   // --- CONTAINER_NEIGHBOUR ---
   // Midchain must land before residual ordinal merges close the flat branches.
   checkLayout(
@@ -568,6 +526,265 @@ for (const axis of AXES) {
     },
   );
 
+  // --- 3-gang fan-in: three sources into one hub ---
+  checkLayout(
+    name("test_P0010_AxisMultiFanIn3", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("C")}
+      {glyph("H")}
+      {link("ah", "A", "H", { drawDirection: d(axis, "right") })}
+      {link("bh", "B", "H", { drawDirection: d(axis, "right") })}
+      {link("ch", "C", "H", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "H", d(axis, "right")],
+          ["B", "H", d(axis, "right")],
+          ["C", "H", d(axis, "right")],
+        ]);
+      },
+    },
+  );
+
+  // --- 3-gang fan-out: one hub to three targets ---
+  checkLayout(
+    name("test_P0010_AxisMultiFanOut3", axis),
+    <kite9-diagram id="dia">
+      {glyph("H")}
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("C")}
+      {link("ha", "H", "A", { drawDirection: d(axis, "right") })}
+      {link("hb", "H", "B", { drawDirection: d(axis, "right") })}
+      {link("hc", "H", "C", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["H", "A", d(axis, "right")],
+          ["H", "B", d(axis, "right")],
+          ["H", "C", d(axis, "right")],
+        ]);
+      },
+    },
+  );
+
+  // --- container layout orders three otherwise unlinked contents ---
+  checkLayout(
+    name("test_P0060_ContainerUnlinkedTriple", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="C" layout={axis === "H" ? "right" : "down"}>
+        {glyph("A")}
+        {glyph("B")}
+        {glyph("D")}
+      </kite9-container>
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectOrderAlong(layout, ["A", "B", "D"], along(axis, "horizontal"));
+      },
+    },
+  );
+
+  // --- nested: Inner A→B, Outer B→C and C→X ---
+  checkLayout(
+    name("test_P0060_NestedInnerOuterDirected", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="Outer">
+        <kite9-container id="Inner">
+          {glyph("A")}
+          {glyph("B")}
+        </kite9-container>
+        {glyph("C")}
+      </kite9-container>
+      {glyph("X")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("bc", "B", "C", { drawDirection: d(axis, "right") })}
+      {link("cx", "C", "X", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["B", "C", d(axis, "right")],
+          ["C", "X", d(axis, "right")],
+        ]);
+      },
+    },
+  );
+
+  // --- nested: Inner A→B down, glyph B→C, directed Outer→Y ---
+  checkLayout(
+    name("test_P0060_NestedCrossAxisDirected", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="Outer">
+        <kite9-container id="Inner">
+          {glyph("A")}
+          {glyph("B")}
+        </kite9-container>
+        {glyph("C")}
+      </kite9-container>
+      {glyph("Y")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "down") })}
+      {link("bc", "B", "C", { drawDirection: d(axis, "right") })}
+      {link("oy", "Outer", "Y", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "down")],
+          ["Outer", "Y", d(axis, "right")],
+        ]);
+      },
+    },
+  );
+
+  // --- nested: two inner containers, each with a directed edge, plus B→C ---
+  checkLayout(
+    name("test_P0060_NestedTwoInnersDirected", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="Outer">
+        <kite9-container id="Left">
+          {glyph("A")}
+          {glyph("B")}
+        </kite9-container>
+        <kite9-container id="Right">
+          {glyph("C")}
+          {glyph("D")}
+        </kite9-container>
+      </kite9-container>
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("bc", "B", "C", { drawDirection: d(axis, "right") })}
+      {link("cd", "C", "D", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["B", "C", d(axis, "right")],
+          ["C", "D", d(axis, "down")],
+        ]);
+      },
+    },
+  );
+
+  // --- nested: Inner undirected A—B, Outer directed B→C and C→X ---
+  checkLayout(
+    name("test_P0040_NestedInnerUndirectedOuterDirected", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="Outer">
+        <kite9-container id="Inner" layout={axis === "H" ? "down" : "right"}>
+          {glyph("A")}
+          {glyph("B")}
+        </kite9-container>
+        {glyph("C")}
+      </kite9-container>
+      {glyph("X")}
+      {link("ab", "A", "B")}
+      {link("bc", "B", "C", { drawDirection: d(axis, "right") })}
+      {link("cx", "C", "X", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [["C", "X", d(axis, "right")]]);
+        expectOrderAlong(layout, ["Inner", "C"], along(axis, "horizontal"));
+        expect(layout.placements.some((p) => p.id === "A")).toBe(true);
+        expect(layout.placements.some((p) => p.id === "B")).toBe(true);
+      },
+    },
+  );
+
+  // --- container contents with internal directed edges and external directed exits ---
+  checkLayout(
+    name("test_P0060_ContainerContentsDirectedExits", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="C">
+        {glyph("A")}
+        {glyph("B")}
+        {glyph("D")}
+      </kite9-container>
+      {glyph("X")}
+      {glyph("Y")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("bd", "B", "D", { drawDirection: d(axis, "down") })}
+      {link("bx", "B", "X", { drawDirection: d(axis, "right") })}
+      {link("dy", "D", "Y", { drawDirection: d(axis, "down") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["B", "D", d(axis, "down")],
+          ["B", "X", d(axis, "right")],
+          ["D", "Y", d(axis, "down")],
+        ]);
+      },
+    },
+  );
+
+  // --- mix of directed and undirected edges ---
+  checkLayout(
+    name("test_P0040_MixedDirectedUndirected", axis),
+    <kite9-diagram id="dia">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("C")}
+      {glyph("D")}
+      {glyph("E")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("bc", "B", "C")}
+      {link("cd", "C", "D", { drawDirection: d(axis, "down") })}
+      {link("de", "D", "E")}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["C", "D", d(axis, "down")],
+        ]);
+        expect(layout.placements.some((p) => p.id === "E")).toBe(true);
+      },
+    },
+  );
+
+  // --- nested mix: Inner directed A→B, Outer undirected B—C and directed C→X ---
+  checkLayout(
+    name("test_P0040_NestedMixedDirectedUndirected", axis),
+    <kite9-diagram id="dia">
+      <kite9-container id="Outer">
+        <kite9-container id="Inner">
+          {glyph("A")}
+          {glyph("B")}
+        </kite9-container>
+        {glyph("C")}
+      </kite9-container>
+      {glyph("X")}
+      {link("ab", "A", "B", { drawDirection: d(axis, "right") })}
+      {link("bc", "B", "C")}
+      {link("cx", "C", "X", { drawDirection: d(axis, "right") })}
+    </kite9-diagram>,
+    {
+      checks: soft,
+      assertRun({ layout }) {
+        expectDirectedPlacements(layout, [
+          ["A", "B", d(axis, "right")],
+          ["C", "X", d(axis, "right")],
+        ]);
+        expect(layout.placements.some((p) => p.id === "C")).toBe(true);
+      },
+    },
+  );
+
   // --- 1000 ILLEGAL_PRIORITY ---
   checkLayout(
     name("test_P1000_IllegalPriorityOppositeDirections", axis),
@@ -587,3 +804,68 @@ for (const axis of AXES) {
     },
   );
 }
+
+// --- CONTAINER_UNDIRECTED ---
+checkLayout(
+  "test_P0040_UndirectedSingleNeighbour",
+  <kite9-diagram id="dia">
+    {glyph("A")}
+    {glyph("B")}
+    {link("ab", "A", "B")}
+  </kite9-diagram>,
+  {
+    assertRun({ layout }) {
+      expect(layout.placements.some((p) => p.id === "A")).toBe(true);
+      expect(layout.placements.some((p) => p.id === "B")).toBe(true);
+      const a = placementBounds(layout, "A");
+      const b = placementBounds(layout, "B");
+      const separated =
+        a.right <= b.left ||
+        b.right <= a.left ||
+        a.bottom <= b.top ||
+        b.bottom <= a.top;
+      expect(separated, "undirected A—B stay in separate rectangles").toBe(true);
+    },
+  },
+);
+
+// --- CONTAINER_UNDIRECTED (former undirected buddy) ---
+checkLayout(
+  "test_P0040_UndirectedAligned",
+  <kite9-diagram id="dia">
+    {glyph("A")}
+    {glyph("B")}
+    {glyph("H")}
+    {link("ah", "A", "H")}
+    {link("bh", "B", "H")}
+  </kite9-diagram>,
+  {
+    assertRun({ layout }) {
+      expect(layout.placements.some((p) => p.id === "A")).toBe(true);
+      expect(layout.placements.some((p) => p.id === "B")).toBe(true);
+      expect(layout.placements.some((p) => p.id === "H")).toBe(true);
+    },
+  },
+);
+
+// --- container contents with undirected (direct) connections ---
+checkLayout(
+  "test_P0040_ContainerContentsUndirected",
+  <kite9-diagram id="dia">
+    <kite9-container id="C">
+      {glyph("A")}
+      {glyph("B")}
+      {glyph("D")}
+    </kite9-container>
+    {link("ab", "A", "B")}
+    {link("bd", "B", "D")}
+  </kite9-diagram>,
+  {
+    checks: soft,
+    assertRun({ layout }) {
+      for (const id of ["A", "B", "D"]) {
+        expect(layout.placements.some((p) => p.id === id)).toBe(true);
+      }
+    },
+  },
+);

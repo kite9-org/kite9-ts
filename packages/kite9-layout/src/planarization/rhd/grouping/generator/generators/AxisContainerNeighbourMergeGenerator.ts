@@ -10,7 +10,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { containerOtherSides } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { AXIS_CONTAINER_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { AXIS_CONTAINER_NEIGHBOUR } from "../../directed/priorities.js";
 
 /**
  * Edge nodes beside each other along the plane’s join axis: top/bottom

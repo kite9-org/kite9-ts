@@ -14,7 +14,7 @@ Production entry: `GeneratorGroupingStrategyImpl` extends [`AbstractDirectedGrou
 | `X_FIRST_MERGE` | Owns horizontal (L/R) completion |
 | `Y_FIRST_MERGE` | Owns vertical (U/D) completion |
 
-Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `isAxisCombineReady` is true on **both** twins: (1) no directed leavers leaving the compound, and (2) every other **compass-side** peer on any side container touched by its leaves is already in the compound. Body contents of those containers are not required. Proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (see [`merge/priorities.ts`](merge/priorities.ts)), after live-container work.
+Compatible merges stay in one plane (or absorb `UNDIRECTED`). X_FIRST and Y_FIRST combine only when `isAxisCombineReady` is true on **both** twins: (1) no directed leavers leaving the compound, and (2) every other **compass-side** peer on any side container touched by its leaves is already in the compound. Body contents of those containers are not required. Proposed by `AxisCombineMergeGenerator` at priority `AXIS_COMBINE` (see [`priorities.ts`](priorities.ts)), after live-container work.
 
 Container bookkeeping uses a **mode discriminant** on [`DirectedMergeState`](merge/DirectedMergeState.ts): each container is either **`UNDIRECTED`** (one CSI) or **`XY`** (`x` + `y` CSIs) — never mixed. Transitions only via `switchContainerMode` in [`containerLifecycle.ts`](helpers/containerLifecycle.ts). Entering XY dual-lists remaining undirected groups onto both X and Y (state stays `UNDIRECTED` until first axis merge). Finishing X still promotes only X-plane groups; Y continues independently while mode stays XY.
 
@@ -56,7 +56,7 @@ Always run `mergeOrientations` first, keeping entries for containers still incom
 
 **LAYER_ORDERING — construction-axis same-side and perpendicular merge.** Cross-axis directed links stay on the plane’s ordering axis: X-first → `VERTICAL` / `UP`/`DOWN`, Y-first → `HORIZONTAL` / `LEFT`/`RIGHT`. Construction-axis same-side stacks use the ordering axis so the ports share a rank: X-first left/right → `VERTICAL`, Y-first up/down → `HORIZONTAL`.
 
-**Live-container merge.** Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Purpose follows the winning merge kind in [`merge/priorities.ts`](merge/priorities.ts). A container merge is `CONTAINER_BOUNDS` when the two ends have different container-id sets; if the sets match, purpose is `CONTAINER_ORDERING`. Layout must stay on the axis that purpose owns for the merge plane:
+**Live-container merge.** Use the common live container from `getCommonLiveContainers`. If several live containers agree, use that layout; if they demand opposite polarities on the same axis, throw. Purpose follows the winning merge kind in [`priorities.ts`](priorities.ts). A container merge is `CONTAINER_BOUNDS` when the two ends have different container-id sets; if the sets match, purpose is `CONTAINER_ORDERING`. Layout must stay on the axis that purpose owns for the merge plane:
 
 | Type | Purpose | Layout |
 |------|---------|--------|

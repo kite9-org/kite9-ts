@@ -1,7 +1,7 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { AXIS_SINGLE_NEIGHBOUR } from "../merge/priorities.js";
+import { AXIS_SINGLE_NEIGHBOUR } from "../priorities.js";
 import { axisDirectedAcceptsLink, mutualDirectedNearest } from "./predicates.js";
 
 /**

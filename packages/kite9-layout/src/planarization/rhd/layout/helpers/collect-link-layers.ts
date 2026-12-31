@@ -30,7 +30,7 @@ import {
   AXIS_CONTAINER_NEIGHBOUR,
   AXIS_CONTAINER_OPPOSITE_SIDES,
   mergePriorityBase,
-} from "../../grouping/directed/merge/priorities.js";
+} from "../../grouping/directed/priorities.js";
 import type { LayerPlacementContext } from "../layer/LayerPlacementContext.js";
 import {
   isHorizontalLayout,

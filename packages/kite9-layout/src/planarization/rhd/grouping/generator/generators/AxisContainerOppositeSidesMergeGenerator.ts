@@ -7,7 +7,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { isAxisContainerOppositeSidesPair } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { AXIS_CONTAINER_OPPOSITE_SIDES } from "../../directed/merge/priorities.js";
+import { AXIS_CONTAINER_OPPOSITE_SIDES } from "../../directed/priorities.js";
 
 /**
  * Opposite construction-axis sides of a live container with an empty body.

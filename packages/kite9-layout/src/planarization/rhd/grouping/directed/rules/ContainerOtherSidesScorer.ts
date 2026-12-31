@@ -1,7 +1,7 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_PERP_SIDE } from "../merge/priorities.js";
+import { CONTAINER_PERP_SIDE } from "../priorities.js";
 import { isOtherSidesPair, isSideCompleteOnContainer } from "./predicates.js";
 
 /**

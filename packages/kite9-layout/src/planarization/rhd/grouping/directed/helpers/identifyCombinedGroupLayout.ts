@@ -48,7 +48,7 @@ import {
   PERP_LINKED,
   layoutPurposeForMergeKind,
   mergePriorityBase,
-} from "../merge/priorities.js";
+} from "../priorities.js";
 import {
   axisDirectedAcceptsLink,
   containerAxisSides,

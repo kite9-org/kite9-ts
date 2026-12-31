@@ -5,7 +5,7 @@ import { isAxisCombineReady } from "../../directed/helpers/axisCombineReady.js";
 import { DirectedMergeOption } from "../../directed/merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../../directed/merge/DirectedMergeState.js";
 import { MergePlane } from "../../directed/merge/MergePlane.js";
-import { AXIS_COMBINE } from "../../directed/merge/priorities.js";
+import { AXIS_COMBINE } from "../../directed/priorities.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
 

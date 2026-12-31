@@ -6,7 +6,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import type { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { AXIS_SINGLE_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { AXIS_SINGLE_NEIGHBOUR } from "../../directed/priorities.js";
 
 /**
  * Mutual single directed merge along the axis: A has exactly one directed partner in

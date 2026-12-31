@@ -7,7 +7,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { isOtherSidesPair } from "../../directed/rules/predicates.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_PERP_SIDE } from "../../directed/merge/priorities.js";
+import { CONTAINER_PERP_SIDE } from "../../directed/priorities.js";
 
 /**
  * Attach the perpendicular sides: up/down on X-first, left/right on Y-first.

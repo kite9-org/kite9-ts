@@ -7,7 +7,7 @@ import { MergePlane, mergePlaneMatches } from "../../directed/merge/MergePlane.j
 import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { CONTAINER_NEIGHBOUR } from "../../directed/merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../../directed/priorities.js";
 
 /**
  * Ordered body chains and unlinked body-only contents on a live container.

@@ -6,7 +6,7 @@ import { DirectedGroupAxis } from "../../directed/group/DirectedGroupAxis.js";
 import { DirectedLinkManager } from "../../directed/group/DirectedLinkManager.js";
 import { AbstractMergeGenerator } from "./AbstractMergeGenerator.js";
 import type { GeneratorGroupingStrategy } from "../GeneratorGroupingStrategy.js";
-import { PERP_LINKED } from "../../directed/merge/priorities.js";
+import { PERP_LINKED } from "../../directed/priorities.js";
 import {
   eitherInLiveContainer,
   perpLinkAllowsMerge,

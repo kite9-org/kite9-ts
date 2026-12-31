@@ -2,7 +2,7 @@ import { orientationFor } from "../../basic/group/container-orientation.js";
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_NEIGHBOUR } from "../merge/priorities.js";
+import { CONTAINER_NEIGHBOUR } from "../priorities.js";
 import { isContentsPair, orderedBodyOnPlane, passesLeaversGate } from "./predicates.js";
 
 /**

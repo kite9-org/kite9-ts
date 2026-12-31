@@ -1,7 +1,7 @@
 import type { DirectedMergeScorer } from "../DirectedMergeScorer.js";
 import type { DirectedMergeOption } from "../merge/DirectedMergeOption.js";
 import type { DirectedMergeState } from "../merge/DirectedMergeState.js";
-import { CONTAINER_UNDIRECTED } from "../merge/priorities.js";
+import { CONTAINER_UNDIRECTED } from "../priorities.js";
 import { passesLeaversGate, sharesLiveContainer } from "./predicates.js";
 
 /**
